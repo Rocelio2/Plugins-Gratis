@@ -220,7 +220,7 @@ inline constexpr ModuleInfo kModules[kAllModules] = {
     { 'B', "Digital",     0xff9a9235, "Pocos bits y muestreo bajo, como los samplers antiguos." },
     { 'M', "Magn\xc3\xa9tico", 0xff5e7189, "Cinta gastada: pierde brillo y se corta a ratos." },
     { 's', "Supresor de resonancias", 0xff3f9c86, "Busca frecuencias \xc3\xa1speras que sobresalen y baja solo esas, solo mientras molestan." },
-    { 'q', "Ecualizador", 0xffc98a1b, "Cuatro bandas y corte de graves. Anal\xc3\xb3gico a\xc3\xb1ade arm\xc3\xb3nicos, sobre todo en los graves." },
+    { 'q', "Ecualizador", 0xffc98a1b, "Cuatro bandas y corte de graves. Anal\xc3\xb3gico a\xc3\xb1" "ade arm\xc3\xb3nicos, sobre todo en los graves." },
     { 'k', "Compresor",   0xffc7622f, "Une la mezcla. Anal\xc3\xb3gico suelta seg\xc3\xban la m\xc3\xbasica y da calidez al comprimir." },
     { 'l', "Limitador",   0xffb23a3a, "Sube el volumen sin que ninguna muestra pase del techo." },
 };
