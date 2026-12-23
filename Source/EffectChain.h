@@ -4,6 +4,7 @@
 #include "Bands.h"
 #include "Color.h"
 #include "LoFi.h"
+#include "Pitch.h"
 #include "Tuner.h"
 
 using DelayLine = ReverbEngine::Delay;
@@ -62,6 +63,7 @@ public:
         digital.prepare (fs);
         magnetic.prepare (fs);
         brake.prepare (fs);
+        pitch.prepare (fs);
         beatStep = 2.0 / (double) fs;
         tamer.prepare (fs);
         limiter.prepare (fs);
@@ -209,6 +211,7 @@ private:
                 for (int c = 0; c < 2; ++c) { x[c] *= g; tail[c] *= g; }
                 break;
             }
+            case mPitch:  pitch.process (x, target[pISemi] + 0.01f * cur[pIFine], cur[pIGlide], 0.01f * cur[pIMix]); break;
             case mFilter: filter.process (x, fs, (int) target[pFType], cur[pFCut], 0.01f * cur[pFRes], 0.01f * cur[pFLfo], cur[pFLRate]); break;
             case mSpeaker: speaker.process (x, fs, (int) target[pOType], 0.01f * cur[pODrive], 0.01f * cur[pOMono], 0.01f * cur[pOMix]); break;
             case mPhaser: phaser.process (x, fs, cur[pHRate], 0.01f * cur[pHDepth], 0.01f * cur[pHFb], 0.01f * cur[pHMix]); break;
@@ -248,6 +251,7 @@ private:
             case mMagnet: magnetic.reset(); break;
             case mTrem:   tremolo.reset(); break;
             case mFilter: filter.reset(); break;
+            case mPitch:  pitch.reset(); break;
             case mSpeaker: speaker.reset(); break;
             case mPump:   pump.reset(); break;
             case mPhaser: phaser.reset(); break;
@@ -611,6 +615,7 @@ private:
     Pump pump;
     Phaser phaser;
     TapeStop brake;
+    PitchEffect pitch;
     ResonanceTamer tamer;
     std::array<Biquad, 10> masterEq;
     TransformerColour transformer;

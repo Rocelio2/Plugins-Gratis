@@ -8,7 +8,7 @@
 enum Module
 {
     mReverb, mDelay, mChorus, mSat, mEq, mComp, mGate, mAuto, mTune, mDist, mNoise, mWobble, mDigital, mMagnet,
-    mTrem, mFilter, mSpeaker, mPump, mPhaser, mBrake, mMulti,
+    mTrem, mFilter, mSpeaker, mPump, mPhaser, mBrake, mMulti, mPitch,
     kNumModules,
     mMRes = kNumModules, mMEq, mMComp, mMLim,
     kAllModules,
@@ -35,6 +35,7 @@ enum Param
     pHRate, pHDepth, pHFb, pHMix,
     pZGo, pZStop, pZStart,
     pJLThr, pJLRat, pJLGain, pJCLow, pJAtk, pJMThr, pJMRat, pJMGain, pJCHigh, pJRel, pJHThr, pJHRat, pJHGain, pJModel, pJAmt,
+    pISemi, pIFine, pIMix, pIGlide,
     pDTime, pDFb, pSync, pDTone, pDCut, pPing,
     pDLowG, pDLowF, pDMidG, pDMidF, pDHighG, pDHighF, pDEqModel, pDComp, pDCompModel, pDDuck, pDDuckRel, pDLevel,
     pCRate, pCDepth, pCMix, pCWidth,
@@ -48,7 +49,7 @@ enum Param
     pLGain, pLCeil, pLRel,
     pOnReverb, pOnDelay, pOnChorus, pOnSat, pOnEq, pOnComp, pOnGate,
     pOnAuto, pOnTune, pOnDist, pOnNoise, pOnWobble, pOnDigital, pOnMagnet,
-    pOnTrem, pOnFilter, pOnSpeaker, pOnPump, pOnPhaser, pOnBrake, pOnMulti, pOnMRes, pOnMEq, pOnMComp, pOnMLim,
+    pOnTrem, pOnFilter, pOnSpeaker, pOnPump, pOnPhaser, pOnBrake, pOnMulti, pOnPitch, pOnMRes, pOnMEq, pOnMComp, pOnMLim,
     kNumParams
 };
 
@@ -187,6 +188,11 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "jmod", "Modelo", 0, 4, 0, 2, "", mMulti, 1, kChoice, "Limpio|FET r\xc3\xa1pido|\xc3\x93ptico|Consola|V\xc3\xa1lvulas" },
     { "jamt",    "Cantidad",           0, 100, 100, 50, " %", mMulti, 2 },
 
+    { "isemi",   "Semitonos",          -24, 24, -5, 0, " st", mPitch, 2, kStep },
+    { "ifine",   "Ajuste fino",        -100, 100, 0, 0, " cents", mPitch, 1 },
+    { "imix",    "Mezcla",             0, 100, 100, 50, " %", mPitch, 1 },
+    { "iglide",  "Deslizar",           1, 2000, 30, 200, " ms", mPitch, 0 },
+
     { "dtime",   "Tiempo",             20, 1500, 375, 375, " ms", mDelay, 1 },
     { "dfb",     "Repetir",            0, 90, 35, 45, " %", mDelay, 1 },
     { "sync",    "Al tempo",           0, 6, 0, 3, "", mDelay, 0, kChoice, "Libre|1/2|1/4|1/8 punto|1/8|1/8 tresillo|1/16" },
@@ -299,6 +305,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "onpha", "Phaser activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onbrk", "Freno activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmul", "Multibanda activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
+    { "onpit", "Pitch activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmre", "Supresor activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmeq", "EQ m\xc3\xa1ster activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmco", "Compresor m\xc3\xa1ster activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
@@ -328,13 +335,14 @@ inline constexpr ModuleInfo kModules[kAllModules] = {
     { 'H', "Phaser",      0xff5a63a8, "Barrido suave y giratorio, muy usado en teclas y guitarras." },
     { 'Z', "Freno de cinta", 0xff7a4a4a, "Activa Frenar y la cinta se detiene; desact\xc3\xadvalo y vuelve a arrancar. Se puede automatizar." },
     { 'J', "Multibanda",  0xff4f7f5a, "Compresor por bandas: controla graves, medios y agudos por separado." },
+    { 'I', "Pitch",       0xff3f6f9c, "Baja o sube el tono sin cambiar la velocidad. Sirve con voces, acordes y pistas completas." },
     { 's', "Supresor de resonancias", 0xff3f9c86, "Busca frecuencias \xc3\xa1speras que sobresalen y baja solo esas, solo mientras molestan." },
     { 'q', "Ecualizador", 0xffc98a1b, "Cuatro bandas y corte de graves. Anal\xc3\xb3gico a\xc3\xb1" "ade arm\xc3\xb3nicos, sobre todo en los graves." },
     { 'k', "Compresor",   0xffc7622f, "Une la mezcla. Anal\xc3\xb3gico suelta seg\xc3\xban la m\xc3\xbasica y da calidez al comprimir." },
     { 'l', "Limitador",   0xffb23a3a, "Sube el volumen sin que ninguna muestra pase del techo." },
 };
 
-inline constexpr const char* kDefaultOrder = "TANXSOFWBMHVCDRGEKJPZ";
+inline constexpr const char* kDefaultOrder = "TAINXSOFWBMHVCDRGEKJPZ";
 
 inline int moduleFromLetter (char c)
 {

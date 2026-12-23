@@ -128,6 +128,14 @@ inline const std::vector<ModulePreset>& getModulePresets()
         { 'J', "Aplastar todo", "jlthr=-34 jlrat=8 jlgain=6 jmthr=-34 jmrat=8 jmgain=6 jhthr=-36 jhrat=8 jhgain=6 jatk=3 jrel=80" },
         { 'J', "Mezcla con v\xc3\xa1lvulas", "jmod=4 jlthr=-20 jlrat=2.5 jmthr=-18 jmrat=2 jhthr=-22 jhrat=2 jlgain=1 jhgain=1" },
         { 'J', "Bater\xc3\xad" "a con pegada", "jmod=3 jlthr=-22 jlrat=4 jlgain=2 jmthr=-20 jmrat=3 jhthr=-24 jhrat=2.5 jhgain=1 jatk=25 jrel=90" },
+        { 'I', "Octava abajo", "isemi=-12" },
+        { 'I', "Voz grave", "isemi=-4" },
+        { 'I', "Voz de monstruo", "isemi=-9 ifine=-30" },
+        { 'I', "Un poco m\xc3\xa1s grave (lo-fi)", "isemi=-2" },
+        { 'I', "Doblar una octava abajo", "isemi=-12 imix=40" },
+        { 'I', "Quinta abajo", "isemi=-7 imix=45" },
+        { 'I', "Octava arriba", "isemi=12" },
+        { 'I', "Engrosar", "isemi=0 ifine=-12 imix=50" },
     };
     return presets;
 }

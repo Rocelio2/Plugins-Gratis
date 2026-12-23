@@ -180,6 +180,13 @@ int main()
     { Setup s { "Z", "zstop=0.5 zstart=0.3" }; auto on = s.v, off = s.v; on[pZGo] = 1.f;
       const auto x = run (s, [] (float t) { return 0.4f * sine (440, t); }, 4, FS, [&] (EffectChain& c, int i) { if (i == 48000) c.setParams (on); if (i == 96000) c.setParams (off); });
       std::printf ("FRENO: antes %.1f, frenado %.0f, de vuelta %.1f dB a %.1f Hz\n", rms (x.l, 0.5f, 1), rms (x.l, 1.6f, 1.95f), rms (x.l, 3, 4), pitch (x.l, 3, 4)); check (rms (x.l, 1.6f, 1.95f) < -100 && std::abs (rms (x.l, 3, 4) - rms (x.l, 0.5f, 1)) < 0.1f, "freno de cinta"); }
+    { // Pitch: afinacion, volumen y acordes
+      for (int st : { -24, -12, -5, -1, 7, 12 })
+      { const auto o = run (Setup ("I", ("isemi=" + std::to_string (st)).c_str()), [] (float t) { return voice (220, t); }, 3); const float goal = 220 * std::pow (2.f, (float) st / 12), cents = 1200 * std::log2 (pitch (o.l, 0.5f, 2.9f) / goal);
+        std::printf ("PITCH %+d st: error %+.1f cents, nivel %.1f dB (entra -13.7)\n", st, cents, rms (o.l, 0.5f, 2.9f)); check (std::abs (cents) < 8 && std::abs (rms (o.l, 0.5f, 2.9f) + 13.7f) < 2, "pitch"); }
+      const Signal chord = [] (float t) { return 0.15f * (sine (220, t) + sine (277.18f, t) + sine (329.63f, t)); }; const auto o = run ({ "I", "isemi=-12" }, chord, 3); std::printf ("PITCH acorde una octava abajo (cada nota entra a -16.5 dB):");
+      for (float hz : { 110.f, 138.59f, 164.81f }) { double e = 0; for (int d = -8; d <= 8; ++d) e += std::pow (10., 0.1 * tone (o.l, hz + 0.45f * (float) d, 0.7f, 2.9f)); std::printf (" %.0f Hz %.1f", hz, 10 * std::log10 (e)); check (10 * std::log10 (e) > -22, "acorde"); } std::printf (", nivel total %.1f (entra -14.7)\n", rms (o.l, 0.7f, 2.9f));
+      const auto z = run ({ "I", "isemi=0" }, [] (float t) { return voice (220, t); }, 1), d = run ({ "", "" }, [] (float t) { return voice (220, t); }, 1); float w = 0; for (size_t i = 0; i < z.l.size(); ++i) w = std::max (w, std::abs (z.l[i] - d.l[i])); check (w < 1e-5f, "pitch en 0 debe ser transparente"); }
     { // Modelos de compresor: cuanto bajan, cuanto tardan en volver y su color
       const char* names[] = { "Limpio", "FET", "Optico", "Consola", "Valvulas" }; float back[5];
       for (int m = 0; m < 5; ++m)
@@ -245,7 +252,7 @@ int main()
     { const Signal in = [] (float t) { return 0.6f * drum (t) + 0.5f * voice (110, t) + 0.04f * rng.bi(); }; const auto x = run (Setup (p.active, p.values), in, 3), d = run ({ "", "" }, in, 3); const float diff = rms (x.l, 1, 3) - rms (d.l, 1, 3);
       std::printf ("PRESET DE MASTER %s: %+.1f dB, pico %.2f\n", p.name, diff, peak (x.l)); check (peak (x.l) < 1.3f && diff < 8 && diff > -12, p.name); }
 
-    { Setup all { "RDCSEKGATXNWBMVFOPHZJsqkl", "" }; const auto t0 = std::chrono::steady_clock::now(); run (all, noise, 5); const auto t1 = std::chrono::steady_clock::now(); run ({ "R", "shimmer=50" }, noise, 5); const auto t2 = std::chrono::steady_clock::now();
+    { Setup all { "RDCSEKGATXNWBMVFOPHZJIsqkl", "" }; const auto t0 = std::chrono::steady_clock::now(); run (all, noise, 5); const auto t1 = std::chrono::steady_clock::now(); run ({ "R", "shimmer=50" }, noise, 5); const auto t2 = std::chrono::steady_clock::now();
       std::printf ("CONSUMO de un nucleo: todo encendido %.0f%%, solo reverb con shimmer %.0f%%\n", 20 * std::chrono::duration<double> (t1 - t0).count(), 20 * std::chrono::duration<double> (t2 - t1).count()); }
     std::printf ("%s (%d fallos)\n", failures == 0 ? "TODO BIEN" : "HAY FALLOS", failures);
     return failures == 0 ? 0 : 1;

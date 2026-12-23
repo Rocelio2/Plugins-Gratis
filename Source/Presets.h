@@ -24,6 +24,7 @@ inline const std::vector<Preset>& getPresets()
         { "Voces", "Siempre al frente", "RD", nullptr, "rtype=1 rmix=34 decay=3 size=50 lowcut=250 rduck=75 rdrel=350 sync=2 dfb=35 dlevel=45 dduck=85 ddrel=400" },
         { "Voces", "Pop de ensue\xc3\xb1o", "RCD", nullptr, "rtype=4 rmix=42 decay=5 size=45 lowcut=250 rduck=35 cmix=40 cdepth=45 sync=3 dfb=40 dlevel=35 dduck=50" },
         { "Voces", "Trap oscuro", "RD", nullptr, "rtype=1 rmix=24 decay=2 size=30 warmth=70 highcut=6000 lowcut=300 rduck=45 sync=2 dfb=30 dlevel=35 dtone=25 dduck=70 ping=1" },
+        { "Voces", "Voz grave con cuerpo", "IR", nullptr, "isemi=-4 rtype=1 rmix=18 decay=1.8 size=35 lowcut=220 rduck=30" },
 
         { "Bater\xc3\xad" "a", "Puerta 80s", "RGS", "TANXWBMCDRGKSE", "rmix=42 decay=4 size=12 pre=0 attack=0 warmth=20 gate=280 rcomp=45 sdrive=25 smix=40" },
         { "Bater\xc3\xad" "a", "Caja gigante", "RG", nullptr, "rmix=45 decay=5 size=30 pre=8 attack=10 warmth=15 gate=420 grel=40 rlow=-3 rhigh=2" },
@@ -104,6 +105,7 @@ inline const std::vector<Preset>& getPresets()
         { "Retro y lo-fi", "Teclas con tr\xc3\xa9molo", "VSR", nullptr, "vrate=5 vdepth=60 vpan=100 stype=1 sdrive=25 smix=50 rmix=20 decay=1.8 size=22" },
         { "Retro y lo-fi", "Phaser so\xc3\xb1oliento", "HWR", nullptr, "hrate=0.25 hdepth=75 wdepth=30 rmix=30 decay=3 size=40" },
         { "Retro y lo-fi", "Tarde nublada", "FPRC", nullptr, "fcut=1800 flfo=20 flrate=0.1 pdepth=70 pcurve=40 rmix=40 decay=4 size=55 cmix=35" },
+        { "Retro y lo-fi", "Ralentizado con reverb", "IWR", nullptr, "isemi=-3 wdepth=25 rtype=1 rmix=38 decay=4 size=60 warmth=55 lowcut=180" },
 
         { "Movimiento y sidechain", "House cl\xc3\xa1sico", "P", nullptr, "pshape=0 pdiv=2 pdepth=80 pcurve=70" },
         { "Movimiento y sidechain", "Trance largo", "PR", nullptr, "pshape=1 pdiv=2 pdepth=90 pcurve=90 rmix=30 decay=4 size=60" },
