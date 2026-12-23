@@ -143,7 +143,7 @@ public:
     void reset() override { chainEngine.reset(); }
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return "Reverb Suave"; }
+    const juce::String getName() const override { return "Multi Efecto"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return juce::jmax (isOn (mReverb) ? value (pDecay) : 0.f, isOn (mDelay) ? 20.f : 0.f) + 0.5; }

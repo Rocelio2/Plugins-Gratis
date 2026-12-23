@@ -1,32 +1,28 @@
-# Reverb Suave
+# Multi Efecto
 
-Reverb en formato VST3 para Windows, pensada para no sonar metálica. Incluye delay, saturación, chorus, shimmer, lo-fi, un modo de batería de los 80 y presets para voz.
+Multiefectos en formato VST3 para Windows: 14 efectos que ordenas como quieras en una sola fila, una sección de máster y 53 presets por clase de instrumento.
 
 ## Instalación
 
 Todavía no hay una versión publicada para descargar. Con sesión iniciada en GitHub puedes bajar la última compilación desde la pestaña **Actions** (sección *Artifacts*).
 
 1. Extrae el ZIP.
-2. Copia `Reverb Suave.vst3` completo a `C:\Program Files\Common Files\VST3`.
+2. Copia `Multi Efecto.vst3` completo a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
-## Controles
+## Páginas
 
-| Sección | Qué hace |
-|---|---|
-| **Reverb** | Mezcla, duración, tamaño, retraso, estéreo, calidez (apaga agudos), movimiento (evita el sonido metálico) y corte de graves. **Congelar** mantiene la cola sonando. |
-| **Batería 80s** | Corta la cola de golpe. **Corte** decide cuándo y **Umbral** qué golpes la abren. En este modo no actúa **Duración**. |
-| **Delay** | Tiempo libre o al tempo, repeticiones, tono y nivel. |
-| **Compresión** | Solo en la reverb. **Bajar con voz** la reduce mientras cantas. |
-| **EQ** | Graves, medios y agudos, solo en la reverb. |
-| **Saturación** | Fuerza, brillo y mezcla. |
-| **Shimmer** | Añade octavas o quintas a la cola. |
-| **Chorus** | Velocidad, profundidad y mezcla. |
-| **Lo-fi** | Bits, vaivén de cinta y mezcla. |
+- **Principal:** busca un efecto, llévalo con el mouse y suéltalo en una casilla. Arrastra las tiras para cambiar el orden.
+- **Editar:** todos los parámetros del efecto elegido.
+- **Máster:** supresor de resonancias, ecualizador, compresor y limitador. El ecualizador y el compresor son limpios; la perilla **Analógico** les añade color.
 
-El delay, la saturación, el chorus y el lo-fi pueden ir **antes o después** de la reverb.
+## Efectos
 
-En un canal de envío, pon **Mezcla** al 100 %.
+Afinador, Autotune, Distorsión (6 modos), Saturación, Ruido, Vaivén, Digital, Magnético, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ y Compresor.
+
+- La afinación funciona con una sola voz o instrumento a la vez, no con acordes.
+- El EQ y el compresor de la fila pueden afectar a todo o solo a la cola de la reverb.
+- El supresor de resonancias añade unos 43 ms de retraso a 48 kHz, que el DAW compensa. Conviene apagarlo al grabar.
 
 ## Compilar
 
@@ -37,7 +33,7 @@ cmake -B build -A x64
 cmake --build build --config Release
 ```
 
-Cada cambio subido al repositorio se compila también en GitHub Actions y se prueba con pluginval.
+Cada cambio subido al repositorio se compila también en GitHub Actions y se prueba con pluginval. Las mediciones de sonido están en `pruebas/medir.cpp`.
 
 ## Licencia
 

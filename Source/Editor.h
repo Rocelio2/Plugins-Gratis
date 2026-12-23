@@ -572,7 +572,7 @@ public:
         g.fillRect (0, kHeight - 84, kWidth, 84);
         g.setColour (col::ink);
         g.setFont (juce::FontOptions (25.f, juce::Font::bold));
-        g.drawText ("REVERB SUAVE", 20, 8, 240, 28, juce::Justification::centredLeft);
+        g.drawText ("MULTI EFECTO", 20, 8, 240, 28, juce::Justification::centredLeft);
         g.setFont (juce::FontOptions (13.f));
         g.drawText ("todo en uno", 21, 33, 200, 16, juce::Justification::centredLeft);
         // Franja de colores bajo el titulo

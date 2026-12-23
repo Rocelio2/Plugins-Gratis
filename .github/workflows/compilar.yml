@@ -48,7 +48,7 @@ jobs:
       - name: Guardar el plugin
         uses: actions/upload-artifact@v4
         with:
-          name: ReverbSuave-Windows
+          name: MultiEfecto-Windows
           path: |
             build/ReverbSuave_artefacts/Release/VST3
             build/ReverbSuave_artefacts/Release/Standalone
@@ -74,7 +74,7 @@ jobs:
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
           Expand-Archive pluginval.zip -DestinationPath pluginval
-          $vst = (Resolve-Path "build/ReverbSuave_artefacts/Release/VST3/Reverb Suave.vst3").Path
+          $vst = (Resolve-Path "build/ReverbSuave_artefacts/Release/VST3/Multi Efecto.vst3").Path
           $p = Start-Process ./pluginval/pluginval.exe -ArgumentList "--strictness-level 5 --validate `"$vst`"" -Wait -PassThru -NoNewWindow
           exit $p.ExitCode
   # Deja las capturas de la ventana en la rama vista-previa

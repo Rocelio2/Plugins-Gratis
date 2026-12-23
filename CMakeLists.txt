@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(ReverbSuave VERSION 2.0.0 LANGUAGES C CXX)
+project(ReverbSuave VERSION 2.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,7 +18,8 @@ else()
 endif()
 
 juce_add_plugin(ReverbSuave
-    COMPANY_NAME "Reverb Suave"
+    COMPANY_NAME "Multi Efecto"
+    # Estos codigos identifican al plugin en los proyectos guardados: no cambiarlos
     PLUGIN_MANUFACTURER_CODE Rvsv
     PLUGIN_CODE Rsv1
     FORMATS VST3 Standalone
@@ -27,7 +28,7 @@ juce_add_plugin(ReverbSuave
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE
-    PRODUCT_NAME "Reverb Suave")
+    PRODUCT_NAME "Multi Efecto")
 
 target_sources(ReverbSuave PRIVATE Source/Plugin.cpp)
 target_compile_definitions(ReverbSuave PUBLIC
