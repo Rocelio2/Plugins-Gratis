@@ -346,7 +346,7 @@ private:
         shiftUp = std::pow (2.f, target[pShift] / 12.f);
         shiftDown = 1.f / shiftUp;
         // Con colas largas o intervalos cortos la energia tarda en salir del bucle: se baja para que siempre se apague
-        shGain = kShimmerGain * std::min (1.f, std::sqrt (6.f / cur[pDecay])) * (target[pShift] > 11.5f ? 1.f : 0.7f) * (target[pShMode] > 0.5f ? 0.8f : 1.f);
+        shGain = kShimmerGain * std::min (1.f, std::sqrt (6.f / cur[pDecay])) * (target[pShift] > 11.5f ? 1.f : std::abs (target[pShift]) < 0.5f ? 0.3f : 0.7f) * (target[pShMode] > 0.5f ? 0.8f : 1.f);
         shCoef = lowpass (1500.f * std::pow (8.f, 0.01f * cur[pShTone]));
         echoLpCoef = lowpass (1000.f * std::pow (12.f, 0.01f * cur[pDTone]));
         echoHpCoef = lowpass (cur[pDCut]);
