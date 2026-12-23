@@ -59,7 +59,18 @@ int main (int, char** argv)
     check (p.chain()[2] == mTune || p.chain()[3] == mTune, "soltar desde el buscador");
     content.showPage (1); shot ("4_editar.png");
     for (int m = 0; m < kNumModules; ++m) p.place (m, m);
-    content.showPage (0); play(); shot ("5_los_catorce.png");
+    content.showPage (0); play(); shot ("5_todos.png");
+    for (int m = mGate; m <= mSpeaker; ++m) p.removeFromChain (m);
+    p.setParam (pRType, 1.f); p.setParam (pRDuck, 80.f); p.setParam (pDDuck, 60.f); play(); shot ("7_ducking_y_sidechain.png");
+    content.showPage (1); shot ("8_editar_reverb.png");
+    check (p.ducks[mReverb].load() > 3.f && p.ducks[mDelay].load() > 3.f, "medidores de ducking");
+    { // Con la entrada de sidechain conectada: canales 3 y 4
+      ReverbProcessor q; auto layout = q.getBusesLayout(); check (layout.inputBuses.size() == 2 && layout.inputBuses[1].size() == 2, "entrada de sidechain");
+      q.setParam (pOnReverb, 0.f); q.setParam (pOnComp, 1.f); q.setParam (pCompSrc, 1.f); q.setParam (pCompTo, 1.f); q.prepareToPlay (48000, 512);
+      juce::AudioBuffer<float> four (4, 512); float quiet = 0.f, loud = 0.f;
+      for (int b = 0; b < 200; ++b) { for (int c = 0; c < 4; ++c) for (int i = 0; i < 512; ++i) four.setSample (c, i, c < 2 ? 0.2f : b < 100 ? 0.f : 0.8f); q.processBlock (four, midi); (b < 100 ? quiet : loud) = four.getSample (0, 511); }
+      check (std::abs (quiet - 0.2f) < 0.01f && loud < 0.12f, "otra pista baja el sonido"); }
+    content.showPage (0);
     for (int m : { mMRes, mMEq, mMComp, mMLim }) p.setParam (pOnReverb + m, 1.f);
     p.setParam (pQLow, 4.f); p.setParam (pQM2, -5.f); p.setParam (pQHigh, 3.f); p.setParam (pQCut, 40.f); p.setParam (pLGain, 8.f); p.setParam (pQAna, 50.f); p.setParam (pKAna, 50.f); p.setParam (pRDepth, 90.f);
     content.showPage (2); play(); shot ("6_master.png");

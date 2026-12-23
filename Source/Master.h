@@ -33,6 +33,11 @@ struct Biquad
         const float w = 6.2831853f * hz / fs, al = std::sin (w) * 0.70710678f, c = std::cos (w);
         set (0.5f * (1.f + c), -(1.f + c), 0.5f * (1.f + c), 1.f + al, -2.f * c, 1.f - al);
     }
+    void lowPass (float hz, float fs)
+    {
+        const float w = 6.2831853f * std::min (hz, 0.45f * fs) / fs, al = std::sin (w) * 0.70710678f, c = std::cos (w);
+        set (0.5f * (1.f - c), 1.f - c, 0.5f * (1.f - c), 1.f + al, -2.f * c, 1.f - al);
+    }
     float magnitudeDb (float hz, float fs) const
     {
         const float w = 6.2831853f * hz / fs, c1 = std::cos (w), s1 = std::sin (w), c2 = std::cos (2.f * w), s2 = std::sin (2.f * w);

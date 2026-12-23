@@ -1,6 +1,6 @@
 # Multi Efecto
 
-Multiefectos en formato VST3 para Windows: 14 efectos que ordenas como quieras en una sola fila, una sección de máster y 53 presets por clase de instrumento.
+Multiefectos en formato VST3 para Windows: 20 efectos que ordenas como quieras en una sola fila, una sección de máster y 98 presets por clase de instrumento.
 
 ## Instalación
 
@@ -18,8 +18,11 @@ Todavía no hay una versión publicada para descargar. Con sesión iniciada en G
 
 ## Efectos
 
-Afinador, Autotune, Distorsión (6 modos), Saturación, Ruido, Vaivén, Digital, Magnético, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ y Compresor.
+Afinador, Autotune, Distorsión (6 modos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ y Compresor.
 
+- **Reverb:** siete tipos (Sala, Plate, Habitación, Cámara, Catedral, Muelle y Shimmer).
+- **Ducking:** Reverb y Delay bajan solos mientras suena la voz o el instrumento, con medidor.
+- **Sidechain:** el efecto sigue el tempo con seis formas. El Compresor también puede dispararse con otra pista por la entrada *Sidechain* del plugin.
 - La afinación funciona con una sola voz o instrumento a la vez, no con acordes.
 - El EQ y el compresor de la fila pueden afectar a todo o solo a la cola de la reverb.
 - El supresor de resonancias añade unos 43 ms de retraso a 48 kHz, que el DAW compensa. Conviene apagarlo al grabar.

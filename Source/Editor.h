@@ -1,6 +1,33 @@
 #pragma once
 #include "Look.h"
 
+// Cuanto esta bajando un efecto en este momento
+inline void drawDuckMeter (juce::Graphics& g, juce::Rectangle<float> r, float db)
+{
+    g.setColour (col::ink.withAlpha (0.75f));
+    g.fillRoundedRectangle (r, 4.f);
+    g.setColour (juce::Colour (0xffe0a030));
+    g.fillRoundedRectangle (r.reduced (2.f).withWidth ((r.getWidth() - 4.f) * juce::jlimit (0.f, 1.f, db / 24.f)), 3.f);
+    g.setColour (col::cream);
+    g.setFont (juce::FontOptions (12.f));
+    g.drawFittedText (db < 0.05f ? juce::String ("0 dB") : "-" + juce::String (db, 1) + " dB", r.toNearestInt(), juce::Justification::centred, 1);
+}
+inline void drawPumpShape (juce::Graphics& g, juce::Rectangle<float> r, int shape, float length, float depth)
+{
+    g.setColour (col::ink.withAlpha (0.75f));
+    g.fillRoundedRectangle (r, 4.f);
+    r = r.reduced (4.f);
+    juce::Path p;
+    for (int i = 0; i <= 80; ++i)
+    {
+        const float t = (float) i / 80.f, v = 1.f - depth * (1.f - Pump::shapeAt (shape, juce::jmin (t, 0.9999f), length));
+        const juce::Point<float> pt (r.getX() + t * r.getWidth(), r.getBottom() - v * r.getHeight());
+        if (i == 0) p.startNewSubPath (pt); else p.lineTo (pt);
+    }
+    g.setColour (juce::Colour (0xffffe08a));
+    g.strokePath (p, juce::PathStrokeType (2.f));
+}
+
 // Una casilla de la fila con su efecto: lo basico y nada mas
 class Strip : public juce::Component
 {
@@ -27,6 +54,7 @@ public:
     juce::Colour colour() const { return juce::Colour (kModules[module].colour); }
     void refresh()
     {
+        if (! meter.isEmpty()) repaint (meter.getUnion (shape));
         const bool on = processor.isOn (module);
         if (on == lit) return;
         lit = on;
@@ -52,6 +80,8 @@ public:
         g.setColour (col::cream);
         g.setFont (juce::FontOptions (15.f, juce::Font::bold));
         g.drawFittedText (utf8 (kModules[module].name), getLocalBounds().withY (92).withHeight (22).reduced (6, 0), juce::Justification::centred, 1, 0.6f);
+        if (! meter.isEmpty()) drawDuckMeter (g, meter.toFloat(), processor.ducks[(size_t) module].load());
+        if (! shape.isEmpty()) drawPumpShape (g, shape.toFloat(), juce::roundToInt (processor.value (pPShape)), 0.01f * processor.value (pPCurve), 0.01f * processor.value (pPDepth));
     }
 
     void resized() override
@@ -63,6 +93,8 @@ public:
         auto band = r.removeFromBottom ((int) kBand - 6);
         if (main) main->setBounds (band.reduced (2, 8));
         r.removeFromTop (92);
+        if (ReverbProcessor::hasMeter (module)) meter = r.removeFromBottom (24).reduced (5, 3);
+        if (module == mPump) shape = r.removeFromBottom (56).reduced (5, 3);
         const int h = minor.isEmpty() ? 0 : juce::jmin (92, r.getHeight() / minor.size());
         for (auto* c : minor)
             c->setBounds (r.removeFromTop (h).reduced (2, 3));
@@ -86,6 +118,7 @@ private:
     CrossButton cross;
     juce::OwnedArray<ParamControl> minor;
     std::unique_ptr<ParamControl> main;
+    juce::Rectangle<int> meter, shape;
     bool lit = true, dragging = false;
 };
 
@@ -96,6 +129,7 @@ public:
     std::function<void()> onEmptyClick;
     int insertAt = -1; // casilla marcada mientras se arrastra algo
 
+    static constexpr int kMinSlot = 84;
     int slots() const { return juce::jlimit (6, (int) kNumModules, (int) shown.size() + 1); }
     juce::Rectangle<int> slotBounds (int i) const
     {
@@ -253,20 +287,24 @@ public:
         g.setFont (juce::FontOptions (26.f, juce::Font::bold));
         g.drawText (utf8 (kModules[module].name), 96, 14, 500, 32, juce::Justification::centredLeft);
         g.setFont (juce::FontOptions (15.f));
-        g.drawText (utf8 (kModules[module].help), 96, 46, getWidth() - 160, 22, juce::Justification::centredLeft);
+        g.drawText (utf8 (kModules[module].help), 96, 46, getWidth() - (ReverbProcessor::hasMeter (module) ? 420 : 160), 22, juce::Justification::centredLeft);
+        if (ReverbProcessor::hasMeter (module)) drawDuckMeter (g, meterArea().toFloat(), processor.ducks[(size_t) module].load());
+        if (module == mPump) drawPumpShape (g, meterArea().translated (0, 28).withHeight (44).toFloat(), juce::roundToInt (processor.value (pPShape)), 0.01f * processor.value (pPCurve), 0.01f * processor.value (pPDepth));
     }
     void resized() override
     {
         if (power) power->setBounds (getWidth() - 50, 24, 34, 34);
         if (controls.isEmpty()) return;
         auto r = getLocalBounds().reduced (24).withTrimmedTop (66);
-        const int n = controls.size(), columns = n > 10 ? 6 : n > 6 ? 4 : juce::jmin (n, 4), rows = (n + columns - 1) / columns;
+        const int n = controls.size(), columns = n > 18 ? 7 : n > 10 ? 6 : n > 6 ? 4 : juce::jmin (n, 4), rows = (n + columns - 1) / columns;
         const int h = juce::jmin (165, r.getHeight() / rows);
         r = r.withSizeKeepingCentre (r.getWidth(), h * rows);
         for (int i = 0; i < n; ++i)
             controls[i]->setBounds (juce::Rectangle<int> (r.getX() + (i % columns) * r.getWidth() / columns, r.getY() + (i / columns) * h, r.getWidth() / columns, h).reduced (6));
     }
     int current() const { return module; }
+    void refreshMeter() { if (module >= 0 && ReverbProcessor::hasMeter (module)) repaint (meterArea().withHeight (74)); }
+    juce::Rectangle<int> meterArea() const { return { getWidth() - 300, 28, 236, 24 }; }
 
 private:
     ReverbProcessor& processor;
@@ -284,6 +322,7 @@ public:
         if (modules != shown) { shown = modules; repaint(); }
         const bool known = std::find (shown.begin(), shown.end(), detail.current()) != shown.end();
         if (! known) select (shown.empty() ? -1 : shown.front());
+        detail.refreshMeter();
     }
     void select (int m) { detail.show (m); repaint(); }
     void paint (juce::Graphics& g) override
@@ -291,7 +330,7 @@ public:
         for (int i = 0; i < (int) shown.size(); ++i)
         {
             const int m = shown[(size_t) i];
-            const auto r = tab (i).toFloat().reduced (3.f);
+            const auto r = tab (i).toFloat().reduced (3.f, 2.f);
             const bool chosen = m == detail.current();
             g.setColour (juce::Colour (kModules[m].colour).withMultipliedBrightness (chosen ? 1.f : 0.5f));
             g.fillRoundedRectangle (r, 6.f);
@@ -309,7 +348,13 @@ public:
     }
 
 private:
-    juce::Rectangle<int> tab (int i) const { const int w = juce::jmin (160, getWidth() / juce::jmax (1, (int) shown.size())); return { i * w, 0, w, 42 }; }
+    juce::Rectangle<int> tab (int i) const 
+    {
+        // Con muchos efectos se reparten en dos lineas
+        const int n = juce::jmax (1, (int) shown.size()), lines = n > 12 ? 2 : 1, columns = (n + lines - 1) / lines;
+        const int w = juce::jmin (160, getWidth() / columns), h = 46 / lines;
+        return { (i % columns) * w, (i / columns) * h, w, h };
+    }
     std::vector<int> shown;
     DetailPanel detail;
 };
@@ -457,6 +502,9 @@ public:
             { juce::MessageManager::callAsync ([safe, module] { if (safe != nullptr) { safe->processor.removeFromChain (module); safe->refresh(); } }); };
             return s;
         };
+        rowView.setViewedComponent (&row, false);
+        rowView.setScrollBarsShown (false, true);
+        rowView.setScrollBarThickness (12);
         row.onEmptyClick = [this] { search.grabKeyboardFocus(); openList(); };
 
         search.setTextToShowWhenEmpty ("Buscar efecto...", col::faint);
@@ -479,7 +527,7 @@ public:
         ghost.setInterceptsMouseClicks (false, false);
         catcher.owner = this;
 
-        for (auto* c : std::initializer_list<juce::Component*> { &row, &edit, &master, &search, &mix, &out }) addAndMakeVisible (c);
+        for (auto* c : std::initializer_list<juce::Component*> { &rowView, &edit, &master, &search, &mix, &out }) addAndMakeVisible (c);
         for (auto* c : std::initializer_list<juce::Component*> { &list, &catcher, &ghost }) addChildComponent (c);
         setWantsKeyboardFocus (true);
         setSize (kWidth, kHeight);
@@ -491,7 +539,7 @@ public:
     {
         page = i;
         for (int t = 0; t < 3; ++t) tabs[t].setToggleState (t == i, juce::dontSendNotification);
-        row.setVisible (i == 0);
+        rowView.setVisible (i == 0);
         search.setVisible (i == 0);
         edit.setVisible (i == 1);
         master.setVisible (i == 2);
@@ -503,7 +551,11 @@ public:
     void refresh()
     {
         const auto chain = processor.chain();
-        if (carried < 0) row.update (chain);
+        if (carried < 0)
+        {
+            row.update (chain);
+            fitRow();
+        }
         edit.update (chain);
         const int index = processor.currentPreset();
         presetButton.setButtonText (index >= 0 && index < (int) getPresets().size() ? utf8 (getPresets()[(size_t) index].name) : juce::String ("Elegir preset"));
@@ -527,6 +579,8 @@ public:
     {
         if (carried < 0) return;
         ghost.setCentrePosition (pos);
+        const auto inView = rowView.getLocalPoint (this, pos);
+        if (rowView.getLocalBounds().contains (inView)) rowView.autoScroll (inView.x, inView.y, 50, 12);
         row.insertAt = targetSlot (pos);
         row.repaint();
     }
@@ -606,7 +660,8 @@ public:
         presetButton.setBounds (836, 13, 304, 32);
         next.setBounds (1144, 13, 32, 32);
         search.setBounds (16, 74, 330, 34);
-        row.setBounds (14, 116, kWidth - 28, kHeight - 84 - 116 - 8);
+        rowView.setBounds (14, 116, kWidth - 28, kHeight - 84 - 116 - 8);
+        fitRow();
         edit.setBounds (16, 76, kWidth - 32, kHeight - 84 - 76 - 10);
         master.setBounds (12, 70, kWidth - 24, kHeight - 84 - 70 - 6);
         mix.setBounds (kWidth - 230, kHeight - 82, 100, 80);
@@ -658,11 +713,17 @@ private:
     {
         return s.toLowerCase().replaceCharacters (utf8 ("\xc3\xa1\xc3\xa9\xc3\xad\xc3\xb3\xc3\xba"), "aeiou").trim();
     }
+    // Las tiras nunca bajan de un ancho comodo: si no caben, la fila se desplaza
+    void fitRow()
+    {
+        const int w = juce::jmax (rowView.getWidth(), row.slots() * ChainRow::kMinSlot);
+        row.setSize (w, rowView.getHeight() - (w > rowView.getWidth() ? rowView.getScrollBarThickness() : 0));
+    }
     int targetSlot (juce::Point<int> pos) const
     {
-        if (! row.getBounds().expanded (0, 20).contains (pos)) return -1;
+        if (! rowView.getBounds().expanded (0, 20).contains (pos)) return -1;
         const int others = (int) processor.chain().size() - (processor.isPresent (carried) ? 1 : 0);
-        return juce::jmin (others, row.slotAt (pos.x - row.getX()));
+        return juce::jmin (others, row.slotAt (row.getLocalPoint (this, pos).x));
     }
     void stepPreset (int d)
     {
@@ -689,13 +750,18 @@ private:
             [safe] (int result)
             { if (safe != nullptr && result > 0) { safe->processor.applyPreset (result - 1); safe->refresh(); } });
     }
-    void timerCallback() override { refresh(); }
+    void timerCallback() override
+    {
+        refresh();
+        if (carried >= 0) moveCarry (getMouseXYRelative()); // sigue desplazando la fila si el mouse espera en un borde
+    }
 
     const juce::Rectangle<int> kMeter { 24, kHeight - 40, 420, 14 };
     ReverbProcessor& processor;
     juce::TextButton tabs[3], previous, next, presetButton;
     juce::TextEditor search;
     ChainRow row;
+    juce::Viewport rowView; // despues de row: se destruye antes que ella
     EditPage edit;
     MasterPage master;
     ParamControl mix, out;

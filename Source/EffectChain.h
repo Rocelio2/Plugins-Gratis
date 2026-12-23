@@ -1,8 +1,8 @@
 #pragma once
-// Cadena de 14 efectos en cualquier orden, seguida del master. C++17 puro, sin JUCE.
+// Cadena de efectos en cualquier orden, seguida del master. C++17 puro, sin JUCE.
 #include "Params.h"
 #include "Color.h"
-#include "Master.h"
+#include "LoFi.h"
 #include "Tuner.h"
 
 using DelayLine = ReverbEngine::Delay;
@@ -47,6 +47,7 @@ public:
         target = cur = defaults();
         packOrder (kDefaultOrder, order);
         nextOrder = order;
+        sequence = decodeOrder (order);
     }
 
     void prepare (double sampleRate)
@@ -60,6 +61,8 @@ public:
         wobble.prepare (fs);
         digital.prepare (fs);
         magnetic.prepare (fs);
+        brake.prepare (fs);
+        beatStep = 2.0 / (double) fs;
         tamer.prepare (fs);
         limiter.prepare (fs);
         for (auto& s : shifter) s.prepare (fs);
@@ -72,8 +75,11 @@ public:
     {
         cur = target;
         order = nextOrder;
+        sequence = decodeOrder (order);
         orderFade = 1.f;
         dryEnv = gateEnv = 0.f;
+        duckEnv[0] = duckEnv[1] = external = 0.f;
+        for (auto& d : ducked) d = 0.f;
         counter = 0;
         pingNow = target[pPing];
         for (int m = 0; m < kAllModules; ++m)
@@ -89,6 +95,16 @@ public:
     }
 
     void setParams (const Values& v) { target = v; engine.setParams (reverbParams()); }
+    // Posicion en pulsos, para lo que va al tempo. Sin posicion (transporte parado) sigue sola.
+    void setTransport (double bpm, bool hasPosition, double position)
+    {
+        beatStep = bpm / 60.0 / (double) fs;
+        if (hasPosition) beat = position;
+    }
+    // Pista externa que dispara el compresor; se llama antes de cada muestra
+    void setSidechain (float l, float r) { external = std::max (std::abs (l), std::abs (r)); }
+    // Cuantos dB baja ahora un efecto, para su medidor
+    float duckDb (int m) const { return isOn (m) ? std::max (0.f, ducked[m]) : 0.f; }
     void setOrder (Order packed) { nextOrder = packed; }
 
     void process (float& left, float& right)
@@ -98,11 +114,13 @@ public:
         const float dry[2] = { left, right };
         dryPeak = std::max (std::abs (left), std::abs (right));
         dryEnv += (dryPeak > dryEnv ? duckAttack : duckRelease) * (dryPeak - dryEnv);
+        for (int i = 0; i < 2; ++i) duckEnv[i] += (dryPeak > duckEnv[i] ? duckAttack : autoDuckRelease[i]) * (dryPeak - duckEnv[i]);
         gateEnv = std::max (dryPeak, gateEnv * gateRelease);
 
         // Al cambiar el orden, lo procesado baja, se reordena y vuelve: asi no hace clic
         orderFade += fastSlew * ((order == nextOrder ? 1.f : 0.f) - orderFade);
-        if (order != nextOrder && orderFade < 0.002f) order = nextOrder;
+        if (order != nextOrder && orderFade < 0.002f) { order = nextOrder; sequence = decodeOrder (order); }
+        beat += beatStep;
 
         // La cola de la reverb viaja aparte (tail) para que EQ, compresor y puerta puedan tocar solo esa parte.
         // Un efecto que necesita el sonido junto (distorsion, chorus...) las une.
@@ -111,12 +129,12 @@ public:
         hasTail = false;
         for (int slot = 0; slot < kNumModules; ++slot)
         {
-            const int m = moduleAt (order, slot);
+            const int m = sequence[(size_t) slot];
             const bool on = isOn (m);
             amount[m] += fastSlew * ((on ? 1.f : 0.f) - amount[m]);
             if (! on && amount[m] < 0.0005f) { amount[m] = 0.f; running[m] = false; continue; }
             if (! running[m]) { resetModule (m); running[m] = true; }
-            const bool separate = m == mEq || m == mComp || m == mGate || m == mDelay || m == mNoise;
+            const bool separate = m == mEq || m == mComp || m == mGate || m == mDelay || m == mNoise || m == mTrem || m == mPump;
             if (! separate)
             {
                 for (int c = 0; c < 2; ++c) { w[c] += tail[c]; tail[c] = 0.f; }
@@ -162,6 +180,27 @@ private:
             case mWobble: wobble.process (x, cur[pWRate], 0.01f * cur[pWDepth], 0.01f * cur[pWFlut], 0.01f * cur[pWWidth]); break;
             case mDigital: digital.process (x, cur[pBBits], cur[pBRate], 0.01f * cur[pBSmooth], 0.01f * cur[pBMix]); break;
             case mMagnet: magnetic.process (x, 0.01f * cur[pMWear], 0.01f * cur[pMDrop], cur[pMRateD]); break;
+            case mTrem:
+            {
+                static constexpr float beats[] = { 0.f, 4.f, 2.f, 1.f, 0.5f, 1.f / 3.f, 0.25f };
+                const int sync = (int) target[pVSync];
+                float g[2];
+                tremolo.gains (g, fs, cur[pVRate], sync > 0 ? beatPhase (beats[sync]) : -1.f, 0.01f * cur[pVDepth], (int) target[pVShape], 0.01f * cur[pVPan]);
+                for (int c = 0; c < 2; ++c) { x[c] *= g[c]; tail[c] *= g[c]; }
+                break;
+            }
+            case mPump:
+            {
+                static constexpr float beats[] = { 4.f, 2.f, 1.f, 0.5f, 1.f / 3.f, 0.25f };
+                const float g = pump.gain (fs, beatPhase (beats[(int) target[pPDiv]]), 0.01f * cur[pPDepth], (int) target[pPShape], 0.01f * cur[pPCurve]);
+                ducked[mPump] = -toDb (g);
+                for (int c = 0; c < 2; ++c) { x[c] *= g; tail[c] *= g; }
+                break;
+            }
+            case mFilter: filter.process (x, fs, (int) target[pFType], cur[pFCut], 0.01f * cur[pFRes], 0.01f * cur[pFLfo], cur[pFLRate]); break;
+            case mSpeaker: speaker.process (x, fs, (int) target[pOType], 0.01f * cur[pODrive], 0.01f * cur[pOMono], 0.01f * cur[pOMix]); break;
+            case mPhaser: phaser.process (x, fs, cur[pHRate], 0.01f * cur[pHDepth], 0.01f * cur[pHFb], 0.01f * cur[pHMix]); break;
+            case mBrake:  brake.process (x, target[pZGo] > 0.5f, cur[pZStop], cur[pZStart]); break;
             case mEq:     runEq (x); break;
             case mComp:   runComp (x); break;
             case mGate:   runGate (x); break;
@@ -192,6 +231,12 @@ private:
             case mWobble: wobble.reset(); break;
             case mDigital: digital.reset(); break;
             case mMagnet: magnetic.reset(); break;
+            case mTrem:   tremolo.reset(); break;
+            case mFilter: filter.reset(); break;
+            case mSpeaker: speaker.reset(); break;
+            case mPump:   pump.reset(); break;
+            case mPhaser: phaser.reset(); break;
+            case mBrake:  brake.reset(); break;
             case mMRes:   tamer.reset(); break;
             case mMEq:    for (auto& b : masterEq) b.clear(); transformer.reset(); break;
             case mMComp:  masterComp.reset(); break;
@@ -209,7 +254,9 @@ private:
         engine.process (x[0] + shOut[0], x[1] + shOut[1], wet[0], wet[1]);
         // Shimmer: la cola vuelve a entrar transpuesta y sube en cada vuelta. tanh impide que se dispare.
         const int mode = (int) (target[pShMode] + 0.5f);
-        if (cur[pShimmer] > 0.01f)
+        // El tipo Shimmer ya trae brillo de octavas; la perilla lo aumenta
+        const float shimmer = isType (6) ? 35.f + 0.65f * cur[pShimmer] : cur[pShimmer];
+        if (shimmer > 0.01f)
         {
             for (int c = 0; c < 2; ++c)
             {
@@ -218,13 +265,13 @@ private:
                     s = 0.70710678f * (s + shifter[(size_t) (2 + c)].process (wet[c], shiftDown, false));
                 shLp[c] += shCoef * (s - shLp[c]);
             }
-            const float g = 2.f * shGain * cur[pShimmer] * 0.01f;
+            const float g = 2.f * shGain * shimmer * 0.01f;
             for (int c = 0; c < 2; ++c)
                 shOut[c] = 0.5f * std::tanh (g * shLp[c]);
         }
         else
             shOut[0] = shOut[1] = 0.f;
-        const float angle = cur[pRMix] * 0.015707963f, direct = std::cos (angle), level = std::sin (angle);
+        const float angle = cur[pRMix] * 0.015707963f, direct = std::cos (angle), level = std::sin (angle) * duckGain (mReverb, 0, cur[pRDuck]);
         for (int c = 0; c < 2; ++c) { x[c] *= direct; tail[c] = level * wet[c]; }
         hasTail = true;
     }
@@ -239,7 +286,7 @@ private:
             echoHp[c] += echoHpCoef * (e - echoHp[c]);
             echoLp[c] += echoLpCoef * (e - echoHp[c] - echoLp[c]);
         }
-        const float fb = cur[pDFb] * 0.01f, level = cur[pDLevel] * 0.01f;
+        const float fb = cur[pDFb] * 0.01f, level = cur[pDLevel] * 0.01f * duckGain (mDelay, 1, cur[pDDuck]);
         const float in[2] = { x[0] + tail[0], x[1] + tail[1] };
         echo[0].push (in[0] + pingNow * 0.5f * (in[1] - in[0]) + fb * (echoLp[0] + pingNow * (echoLp[1] - echoLp[0])));
         echo[1].push ((1.f - pingNow) * in[1] + fb * (echoLp[1] + pingNow * (echoLp[0] - echoLp[1])));
@@ -314,17 +361,27 @@ private:
         }
     }
 
+    // Baja el efecto mientras entra sonido al plugin, hasta 24 dB
+    float duckGain (int m, int i, float percent)
+    {
+        ducked[m] = 0.24f * percent * std::min (1.f, std::max (0.f, (toDb (duckEnv[i]) + 48.f) / 24.f));
+        return ducked[m] < 0.001f ? 1.f : std::pow (10.f, -0.05f * ducked[m]);
+    }
+
     void runComp (float* x)
     {
+        const bool fromOutside = target[pCompSrc] > 0.5f;
         const bool all = ! hasTail || target[pCompTo] > 0.5f;
         const float l = tail[0] + (all ? x[0] : 0.f), r = tail[1] + (all ? x[1] : 0.f);
-        const float level = std::max (std::abs (l), std::abs (r)), comp = 0.01f * cur[pComp], duck = 0.01f * cur[pDuck];
+        const float level = fromOutside ? external : std::max (std::abs (l), std::abs (r)), comp = 0.01f * cur[pComp], duck = 0.01f * cur[pDuck];
         wetEnv += (level > wetEnv ? compAttack : compRelease) * (level - wetEnv);
-        float gainDb = 16.f * comp;
+        float down = 0.f;
         const float over = toDb (wetEnv) + 12.f + 24.f * comp;
-        if (over > 0.f) gainDb -= over * (1.f - 1.f / (1.f + 3.f * comp));
-        gainDb -= 18.f * duck * std::min (1.f, std::max (0.f, (toDb (dryEnv) + 40.f) / 20.f));
-        const float g = std::pow (10.f, gainDb * 0.05f);
+        if (over > 0.f) down += over * (1.f - 1.f / (1.f + (fromOutside ? 7.f : 3.f) * comp));
+        down += 18.f * duck * std::min (1.f, std::max (0.f, (toDb (dryEnv) + 40.f) / 20.f));
+        ducked[mComp] = down;
+        // Con otra pista solo baja: subir el volumen no tendria sentido
+        const float g = std::pow (10.f, 0.05f * ((fromOutside ? 0.f : 16.f * comp) - down));
         for (int c = 0; c < 2; ++c) { tail[c] *= g; if (all) x[c] *= g; }
     }
 
@@ -349,7 +406,7 @@ private:
         shiftUp = std::pow (2.f, target[pShift] / 12.f);
         shiftDown = 1.f / shiftUp;
         // Con colas largas o intervalos cortos la energia tarda en salir del bucle: se baja para que siempre se apague
-        shGain = kShimmerGain * std::min (1.f, std::sqrt (6.f / cur[pDecay])) * (target[pShift] > 11.5f ? 1.f : std::abs (target[pShift]) < 0.5f ? 0.3f : 0.7f) * (target[pShMode] > 0.5f ? 0.8f : 1.f);
+        shGain = kShimmerGain * std::min (1.f, std::sqrt (6.f / cur[pDecay])) * (target[pShift] > 11.5f ? 1.f : std::abs (target[pShift]) < 0.5f ? 0.3f : 0.7f) * (target[pShMode] > 0.5f ? 0.8f : 1.f) * (isType (5) ? 0.35f : 1.f);
         shCoef = lowpass (1500.f * std::pow (8.f, 0.01f * cur[pShTone]));
         echoLpCoef = lowpass (1000.f * std::pow (12.f, 0.01f * cur[pDTone]));
         echoHpCoef = lowpass (cur[pDCut]);
@@ -370,6 +427,8 @@ private:
         compRelease = onePole (0.001f * cur[pCRel]);
         duckAttack = onePole (0.005f);
         duckRelease = onePole (0.001f * cur[pDRel]);
+        autoDuckRelease[0] = onePole (0.001f * cur[pRDuckRel]);
+        autoDuckRelease[1] = onePole (0.001f * cur[pDDuckRel]);
         gateThresh = std::pow (10.f, 0.05f * target[pSens]);
         gateOpen = onePole (0.001f);
         gateClose = onePole (0.001f * cur[pGRel]);
@@ -378,6 +437,7 @@ private:
     ReverbParams reverbParams() const
     {
         ReverbParams r;
+        r.type = std::min (kReverbTypes - 1, std::max (0, (int) (target[pRType] + 0.5f)));
         r.decay = target[pDecay];
         r.size = 0.01f * target[pSize];
         r.preDelayMs = target[pPre];
@@ -392,6 +452,8 @@ private:
         return r;
     }
 
+    float beatPhase (float beats) const { const double p = beat / (double) beats; return (float) (p - std::floor (p)); }
+    bool isType (int t) const { return (int) (target[pRType] + 0.5f) == t; }
     bool isOn (int m) const { return target[(size_t) (pOnReverb + m)] > 0.5f; }
 public:
     // Tambien la usa la interfaz para dibujar la curva
@@ -415,9 +477,12 @@ private:
     float fs = 48000.f;
     Values target, cur;
     Order order = 0, nextOrder = 0;
+    OrderList sequence {};
+    double beat = 0.0, beatStep = 0.0;
     float amount[kAllModules] {}, tail[2] {};
     bool running[kAllModules] {}, hasTail = false;
     int counter = 0, hold = 0;
+    float duckEnv[2] {}, autoDuckRelease[2] {}, ducked[kNumModules] {}, external = 0.f;
 
     ReverbEngine engine;
     std::array<PitchShifter, 4> shifter;
@@ -429,6 +494,12 @@ private:
     Wobble wobble;
     Digital digital;
     Magnetic magnetic;
+    Tremolo tremolo;
+    LofiFilter filter;
+    Speaker speaker;
+    Pump pump;
+    Phaser phaser;
+    TapeStop brake;
     ResonanceTamer tamer;
     std::array<Biquad, 5> masterEq;
     TransformerColour transformer;

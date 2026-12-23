@@ -22,6 +22,7 @@ public:
     ReverbProcessor()
         : AudioProcessor (BusesProperties()
                               .withInput ("Input", juce::AudioChannelSet::stereo(), true)
+                              .withInput ("Sidechain", juce::AudioChannelSet::stereo(), true)
                               .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
           state (*this, nullptr, "ReverbSuave", createLayout())
     {
@@ -37,14 +38,13 @@ public:
     float value (int p) const { return values[(size_t) p]->load(); }
     bool isOn (int module) const { return value (pOnReverb + module) > 0.5f; }
 
-    //== Fila de efectos: "order" ordena los 14; "present" dice cuales estan puestos en una casilla
+    //== Fila de efectos: "order" los ordena a todos; "present" dice cuales estan puestos en una casilla
     std::vector<int> chain() const
     {
         std::vector<int> out;
-        const Order o = order.load();
-        for (int i = 0; i < kNumModules; ++i)
-            if (isPresent (moduleAt (o, i)))
-                out.push_back (moduleAt (o, i));
+        for (int m : decodeOrder (order.load()))
+            if (isPresent (m))
+                out.push_back (m);
         return out;
     }
     bool isPresent (int m) const { return isOn (m) || ((present.load() >> m) & 1u) != 0; }
@@ -107,15 +107,32 @@ public:
             if (auto position = head->getPosition())
                 if (auto b = position->getBpm())
                     bpm = juce::jmax (20.0, *b);
+        double beat = 0.0;
+        bool moving = false;
+        if (auto* head = getPlayHead())
+            if (auto position = head->getPosition())
+                if (auto ppq = position->getPpqPosition(); ppq.hasValue() && position->getIsPlaying())
+                {
+                    beat = *ppq;
+                    moving = true;
+                }
         pushParams();
+        chainEngine.setTransport (bpm, moving, beat);
 
         auto* left = buffer.getWritePointer (0);
         auto* right = getTotalNumOutputChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
-        const bool stereoIn = right != nullptr && getTotalNumInputChannels() > 1;
+        const bool stereoIn = right != nullptr && getMainBusNumInputChannels() > 1;
+        // Entrada de sidechain: se lee antes de escribir, porque puede compartir canal con la salida
+        const float* side[2] = { nullptr, nullptr };
+        if (auto* bus = getBus (true, 1); bus != nullptr && bus->isEnabled())
+            for (int c = 0; c < juce::jmin (2, bus->getNumberOfChannels()); ++c)
+                if (const int ch = getChannelIndexInProcessBlockBuffer (true, 1, c); ch < buffer.getNumChannels())
+                    side[c] = buffer.getReadPointer (ch);
         float peak = 0.f, limited = 0.f;
         for (int i = 0; i < buffer.getNumSamples(); ++i)
         {
             float l = left[i], r = stereoIn ? right[i] : l;
+            chainEngine.setSidechain (side[0] != nullptr ? side[0][i] : 0.f, side[1] != nullptr ? side[1][i] : 0.f);
             chainEngine.process (l, r);
             left[i] = right != nullptr ? l : 0.5f * (l + r);
             if (right != nullptr)
@@ -124,6 +141,7 @@ public:
             limited = juce::jmax (limited, chainEngine.limiterReduction());
         }
         level = juce::jmax (peak, level.load() * 0.85f);
+        for (int m = 0; m < kNumModules; ++m) ducks[(size_t) m] = chainEngine.duckDb (m);
         compMeter = chainEngine.compReduction();
         limitMeter = juce::jmax (limited, limitMeter.load() * 0.9f);
         wantedLatency = chainEngine.latency();
@@ -137,6 +155,9 @@ public:
     {
         const auto in = layouts.getMainInputChannelSet(), out = layouts.getMainOutputChannelSet();
         const auto mono = juce::AudioChannelSet::mono(), stereo = juce::AudioChannelSet::stereo();
+        if (layouts.inputBuses.size() > 1)
+            if (const auto extra = layouts.getChannelSet (true, 1); ! extra.isDisabled() && extra != mono && extra != stereo)
+                return false;
         return (out == stereo && (in == stereo || in == mono)) || (out == mono && in == mono);
     }
     void releaseResources() override {}
@@ -157,8 +178,8 @@ public:
     {
         auto copy = state.copyState();
         juce::String text;
-        for (int i = 0; i < kNumModules; ++i)
-            text << kModules[moduleAt (order.load(), i)].letter;
+        for (int m : decodeOrder (order.load()))
+            text << juce::String::charToString ((juce::juce_wchar) kModules[m].letter);
         copy.setProperty ("order", text, nullptr);
         copy.setProperty ("present", (int) present.load(), nullptr);
         if (auto xml = copy.createXml())
@@ -180,6 +201,8 @@ public:
     juce::AudioProcessorValueTreeState state;
     std::atomic<float> level { 0.f }, compMeter { 0.f }, limitMeter { 0.f };
     std::array<std::atomic<float>, kBands> cuts {};
+    std::array<std::atomic<float>, kNumModules> ducks {};
+    static bool hasMeter (int m) { return m == mReverb || m == mDelay || m == mComp || m == mPump; }
     double rate = 48000.0;
 
 private:
@@ -209,15 +232,15 @@ private:
 
     void setChain (const std::vector<int>& list)
     {
-        Order o = 0;
+        OrderList all {};
         std::uint32_t mask = 0;
-        int n = 0;
-        auto add = [&] (int m) { o |= (Order) m << (4 * n++); mask |= 1u << m; };
+        size_t n = 0;
+        auto add = [&] (int m) { all[n++] = m; mask |= 1u << m; };
         for (int m : list) add (m);
         const std::uint32_t visible = mask;
-        for (int i = 0; i < kNumModules; ++i)
-            if (const int m = moduleAt (order.load(), i); ((mask >> m) & 1u) == 0) add (m);
-        order = o;
+        for (int m : decodeOrder (order.load()))
+            if (((mask >> m) & 1u) == 0) add (m);
+        order = encodeOrder (all);
         present = visible;
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }

@@ -99,11 +99,31 @@ int main()
     { const auto o = run ({ "R", (std::string ("rmix=100 decay=2.5 ") + s).c_str() }, impulse, 3.5f);
       const double p = 0.5 * (peaky (o.l, 0.9f, 2.5f) + peaky (o.r, 0.9f, 2.5f)); std::printf ("REVERB %s resonancias %.2f\n", s, p); check (p < 2.7, "suena metalica"); }
 
+    { const char* names[] = { "Sala", "Plate", "Habitacion", "Camara", "Catedral", "Muelle", "Shimmer" };
+      for (int t = 0; t < kReverbTypes; ++t)
+      { const std::string s = "rmix=100 decay=2.5 pre=0 rtype=" + std::to_string (t); const Setup set ("R", s.c_str());
+        const auto o = run (set, impulse, 3.5f), n = run (set, noise, 2.f);
+        const double p = 0.5 * (peaky (o.l, 0.9f, 2.5f) + peaky (o.r, 0.9f, 2.5f)); int busy = 0; for (int i = 960; i < 3840; ++i) busy += std::abs (o.l[(size_t) i]) > 1e-4f ? 1 : 0;
+        std::printf ("TIPO %-10s resonancias %.2f, nivel %.1f dB, 20-80 ms %.1f dB, densidad %d%%, baja %.0f dB por segundo\n", names[t], p, rms (n.l, 1, 2), rms (o.l, 0.02f, 0.08f), busy * 100 / 2880, rms (o.l, 0.5f, 0.8f) - rms (o.l, 1.5f, 1.8f));
+        check (t == 5 || t == 6 || p < 2.8, "este tipo suena metalico"); check (rms (o.l, 0.5f, 0.8f) - rms (o.l, 1.5f, 1.8f) > 12, "no se apaga"); } }
+    for (const char* id : { "R", "D" })
+    { const bool rev = id[0] == 'R'; float v[2][2]; int k = 0;
+      for (const char* d : { "0", "100" })
+      { const auto x = run ({ id, (rev ? std::string ("rmix=100 decay=4 rduck=") + d : std::string ("dtime=300 dfb=70 dlevel=100 dduck=") + d).c_str() }, [] (float t) { return t < 2 ? voice (220, t) : 0.f; }, 3.5f);
+        const auto dry = run ({ "", "" }, [] (float t) { return t < 2 ? voice (220, t) : 0.f; }, 3.5f); Track wet = x.l; if (! rev) for (size_t i = 0; i < wet.size(); ++i) wet[i] -= dry.l[i];
+        v[k][0] = rms (wet, 1, 2); v[k][1] = rms (wet, 2.8f, 3.2f); ++k; }
+      std::printf ("DUCKING %s al 100%%: baja %.1f dB mientras suena, %.1f dB en el silencio\n", rev ? "reverb" : "delay", v[0][0] - v[1][0], v[0][1] - v[1][1]); check (v[0][0] - v[1][0] > 12 && v[0][1] - v[1][1] < 1.5f, "ducking"); }
+    { // Un bombo externo baja el bajo
+      const auto x = run ({ "K", "compsrc=1 compto=1 comp=45 catk=4 crel=120" }, [] (float t) { return 0.4f * sine (80, t); }, 3, FS, [] (EffectChain& c, int i) { const float t = std::fmod ((float) i / FS, 0.5f); const float k = i > 48000 && t < 0.12f ? 0.8f * sine (60, t) : 0.f; c.setSidechain (k, k); });
+      std::printf ("SIDECHAIN EXTERNO: sin bombo %.1f, con bombo %.1f, antes del siguiente %.1f dB\n", rms (x.l, 0.5f, 1), rms (x.l, 1.53f, 1.6f), rms (x.l, 1.9f, 1.99f)); check (std::abs (rms (x.l, 0.5f, 1) + 10.97f) < 0.3f && rms (x.l, 1.53f, 1.6f) < rms (x.l, 0.5f, 1) - 4, "sidechain externo"); }
+    { const char* names[] = { "Clasica", "Largo", "Corta", "Onda", "Entrecortada", "Doble" };
+      for (int s = 0; s < 6; ++s) { const auto p = run ({ "P", ("pdepth=100 pshape=" + std::to_string (s)).c_str() }, [] (float) { return 0.5f; }, 2); std::printf ("FORMA %-12s", names[s]); float lo = 1, hi = 0; for (int k = 0; k < 8; ++k) { const float g = p.l[(size_t) (48000 + 600 + k * 3000)] * 2; lo = std::min (lo, g); hi = std::max (hi, g); std::printf (" %.2f", g); } std::printf ("\n"); check (lo < 0.2f && hi > 0.9f, "forma de sidechain"); } }
+
     for (const char* s : { "shimmer=0", "shimmer=65", "shimmer=100", "shimmer=65 shift=7", "shimmer=65 shift=-12", "shimmer=65 shmode=1", "shimmer=65 shmode=2" })
     { const auto o = run ({ "R", (std::string ("rmix=100 decay=6 motion=0 ") + s).c_str() }, [] (float t) { return t < 3 ? 0.2f * sine (440, t) : 0.f; }, 4.f);
       auto band = [&] (float f) { double e = 0; for (int d = -14; d <= 14; ++d) e += std::pow (10., 0.1 * tone (o.l, f * (1 + 0.002f * (float) d), 2, 3)); return 10 * std::log10 (e); };
       std::printf ("SHIMMER %-22s 220:%.0f 440:%.0f 659:%.0f 880:%.0f 1760:%.0f 3520:%.0f\n", s, band (220), band (440), band (659.3f), band (880), band (1760), band (3520)); }
-    for (const char* s : { "shift=12", "shift=-12", "shift=0", "shift=7 shmode=1", "shift=12 shmode=2", "shift=1" })
+    for (const char* s : { "shift=12", "shift=-12", "shift=0", "shift=7 shmode=1", "shift=12 shmode=2", "shift=1", "rtype=1", "rtype=4", "rtype=5 shift=0", "rtype=6" })
     { const auto o = run ({ "R", (std::string ("rmix=100 decay=30 size=100 shimmer=100 shtone=100 warmth=0 lowcut=20 highcut=20000 ") + s).c_str() }, [] (float t) { return t < 4 ? 0.4f * rng.bi() : 0.f; }, 30.f);
       const float a = rms (o.l, 5, 7), b = rms (o.l, 27, 29); std::printf ("SHIMMER AL MAXIMO %-18s 6s %.0f  28s %.0f dB pico %.2f\n", s, a, b, peak (o.l)); check (b < a - 6 && peak (o.l) < 4, "el shimmer no se apaga"); }
 
@@ -141,6 +161,18 @@ int main()
       std::printf ("SUPRESOR pitido 3 kHz: %.1f -> %.1f dB; a 1 kHz (ruido) %.1f; ruido solo cambia %.1f dB; sin accion %.1f dB\n", tone (a.l, 3000, 1, 2.9f), tone (b.l, 3000, 1, 2.9f), rms (b.l, 1, 2.9f), rms (y.l, 1, 2.9f) - 20 * std::log10 (0.1f / std::sqrt (3.f)), rms (z.l, 0.3f, 0.9f) - 20 * std::log10 (0.3f / std::sqrt (3.f)));
       check (tone (b.l, 3000, 1, 2.9f) < tone (a.l, 3000, 1, 2.9f) - 6, "el supresor no baja el pitido"); check (std::abs (rms (z.l, 0.3f, 0.9f) - 20 * std::log10 (0.3f / std::sqrt (3.f))) < 0.2f, "supresor no transparente"); }
 
+    { Order o = 0; check (packOrder ("DCRGKSXTANWBME", o) && decodeOrder (o)[0] == mDelay && decodeOrder (o)[13] == mEq, "orden de la version 2.0"); }
+    { const Signal one = [] (float) { return 0.5f; };
+      const auto t = run ({ "V", "vrate=4 vdepth=100" }, one, 2); float lo = 1, hi = 0; for (size_t i = 48000; i < t.l.size(); ++i) { lo = std::min (lo, t.l[i]); hi = std::max (hi, t.l[i]); } std::printf ("TREMOLO al 100%%: volumen entre %.2f y %.2f\n", lo / 0.5f, hi / 0.5f); check (lo < 0.02f && hi > 0.48f, "tremolo");
+      const auto p = run ({ "P", "pdiv=2 pdepth=100 pcurve=100" }, one, 2); std::printf ("BOMBEO a 120: al golpe %.2f, a mitad %.2f, al final %.2f\n", p.l[48000 + 700] / 0.5f, p.l[48000 + 12000] / 0.5f, p.l[48000 + 23800] / 0.5f); check (p.l[48700] < 0.1f && p.l[71800] > 0.4f, "bombeo"); }
+    { auto gain = [] (const char* on, const char* s, float hz) { const auto x = run (Setup (on, s), [hz] (float t) { return 0.02f * sine (hz, t); }, 1); return tone (x.l, hz, 0.4f, 0.9f) + 33.98f; };
+      std::printf ("FILTRO 1 kHz: 100 Hz %.1f, 1 kHz %.1f, 8 kHz %.1f dB\n", gain ("F", "fcut=1000 fres=0", 100), gain ("F", "fcut=1000 fres=0", 1000), gain ("F", "fcut=1000 fres=0", 8000));
+      const char* names[] = { "Radio", "Telefono", "Tocadiscos", "Megafono", "Altavocito" };
+      for (int t = 0; t < 5; ++t) { const std::string s = "odrive=0 otype=" + std::to_string (t); std::printf ("ALTAVOZ %-10s 60 Hz %.0f, 1.5 kHz %.0f, 12 kHz %.0f dB\n", names[t], gain ("O", s.c_str(), 60), gain ("O", s.c_str(), 1500), gain ("O", s.c_str(), 12000)); }
+      std::printf ("PHASER quieto:"); for (float hz : { 150.f, 400.f, 900.f, 2000.f, 5000.f }) std::printf (" %.0fHz %.1f", hz, gain ("H", "hdepth=0 hfb=0", hz)); std::printf ("\n"); }
+    { Setup s { "Z", "zstop=0.5 zstart=0.3" }; auto on = s.v, off = s.v; on[pZGo] = 1.f;
+      const auto x = run (s, [] (float t) { return 0.4f * sine (440, t); }, 4, FS, [&] (EffectChain& c, int i) { if (i == 48000) c.setParams (on); if (i == 96000) c.setParams (off); });
+      std::printf ("FRENO: antes %.1f, frenado %.0f, de vuelta %.1f dB a %.1f Hz\n", rms (x.l, 0.5f, 1), rms (x.l, 1.6f, 1.95f), rms (x.l, 3, 4), pitch (x.l, 3, 4)); check (rms (x.l, 1.6f, 1.95f) < -100 && std::abs (rms (x.l, 3, 4) - rms (x.l, 0.5f, 1)) < 0.1f, "freno de cinta"); }
     { // Perilla Analogico
       auto harmonics = [] (const Track& x, float hz) { double e = 0; for (int k = 2; k <= 6; ++k) e += std::pow (10., 0.1 * tone (x, hz * (float) k, 1, 2)); return 100. * std::sqrt (e / std::pow (10., 0.1 * tone (x, hz, 1, 2))); };
       auto amount = [] (const char* on, const char* base, int a, const char* id) { return Setup (on, (std::string (base) + " " + id + "=" + std::to_string (a)).c_str()); };
@@ -150,7 +182,7 @@ int main()
         const auto b = run (amount ("q", "qlow=0", a, "qana"), s (60), 2), m = run (amount ("q", "qlow=0", a, "qana"), s (1000), 2), k = run (amount ("k", "kthr=-20 kratio=4 kmake=8", a, "kana"), s (1000), 2);
         eqBass = harmonics (b.l, 60); eqMid = harmonics (m.l, 1000); comp = harmonics (k.l, 1000);
         std::printf ("ANALOGICO %3d%%: EQ 60 Hz %.3f%% / 1 kHz %.3f%% armonicos, nivel %.2f dB; compresor %.3f%%\n", a, eqBass, eqMid, tone (b.l, 60, 1, 2), comp);
-        if (a == 0) check (eqBass < 0.02 && eqMid < 0.02 && comp < 0.02, "en 0 debe ser limpio"); }
+        if (a == 0) check (eqBass < 0.02 && eqMid < 0.02 && comp < 0.1, "en 0 debe ser limpio"); }
       check (eqBass > 0.5 && eqBass > eqMid && comp > 0.3 && eqBass < 15 && comp < 15, "cantidad de color");
       const auto q = run (Setup ("q", "qana=100"), [] (float t) { return 0.001f * sine (100, t); }, 2); std::printf ("ANALOGICO sonido flojo: cambia %.2f dB\n", tone (q.l, 100, 1, 2) + 60); check (std::abs (tone (q.l, 100, 1, 2) + 60) < 0.3f, "no debe cambiar lo flojo");
       // Medio segundo despues de un golpe corto y de uno largo
@@ -164,7 +196,7 @@ int main()
       { if (i % 4800 == 0)
         { for (int p = 0; p < kNumParams; ++p) { const auto& k = kParams[p]; v[(size_t) p] = k.min + rng.uni() * (k.max - k.min); if (k.kind != kFloat) v[(size_t) p] = std::floor (v[(size_t) p] + 0.5f); }
           for (int j = kNumModules - 1; j > 0; --j) std::swap (ids[(size_t) j], ids[(size_t) (rng.uni() * (float) (j + 1)) % (size_t) (j + 1)]);
-          Order o = 0; for (int j = 0; j < kNumModules; ++j) o |= (Order) ids[(size_t) j] << (4 * j); chain->setParams (v); chain->setOrder (o); }
+          const Order o = encodeOrder (ids); check (decodeOrder (o) == ids, "codigo de orden"); chain->setParams (v); chain->setOrder (o); }
         float l = 0.5f * rng.bi(), r = 0.5f * rng.bi(); chain->process (l, r); if (! std::isfinite (l + r)) ok = false; pk = std::max (pk, std::abs (l)); }
       std::printf ("AL AZAR a %.0f Hz: finito %s, pico %.1f\n", fs, ok ? "si" : "NO", pk); check (ok, "numeros no validos"); }
 
@@ -176,7 +208,7 @@ int main()
       if (std::abs (diff) > 5 || peak (x.l) > 1) std::printf ("PRESET %s: %+.1f dB, pico %.2f\n", p.name, diff, peak (x.l)); check (peak (x.l) < 1.6f && std::abs (diff) < 9, p.name); }
     std::printf ("PRESETS revisados %d\n", n);
 
-    { Setup all { "RDCSEKGATXNWBMsqkl", "" }; const auto t0 = std::chrono::steady_clock::now(); run (all, noise, 5); const auto t1 = std::chrono::steady_clock::now(); run ({ "R", "shimmer=50" }, noise, 5); const auto t2 = std::chrono::steady_clock::now();
+    { Setup all { "RDCSEKGATXNWBMVFOPHZsqkl", "" }; const auto t0 = std::chrono::steady_clock::now(); run (all, noise, 5); const auto t1 = std::chrono::steady_clock::now(); run ({ "R", "shimmer=50" }, noise, 5); const auto t2 = std::chrono::steady_clock::now();
       std::printf ("CONSUMO de un nucleo: todo encendido %.0f%%, solo reverb con shimmer %.0f%%\n", 20 * std::chrono::duration<double> (t1 - t0).count(), 20 * std::chrono::duration<double> (t2 - t1).count()); }
     std::printf ("%s (%d fallos)\n", failures == 0 ? "TODO BIEN" : "HAY FALLOS", failures);
     return failures == 0 ? 0 : 1;

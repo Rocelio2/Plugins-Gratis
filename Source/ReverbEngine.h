@@ -25,7 +25,23 @@ struct ReverbParams
     float motionRate = 1.f;  // velocidad de la modulacion
     float highCutHz = 12000.f;
     bool freeze = false;     // cola infinita, sin entrada nueva
+    int type = 0;            // ver kReverbVoices
 };
+
+// Caracter de cada tipo. Los retardos nunca bajan de un tamaño seguro, para que no suene metalica.
+enum VoiceField { vBase, vSpan, vDiffuse, vEarly, vBright, vMotion, vAttack, vSpring, kVoiceFields };
+using ReverbVoice = std::array<float, kVoiceFields>;
+inline constexpr int kReverbTypes = 7;
+inline constexpr std::array<ReverbVoice, kReverbTypes> kReverbVoices {{
+    //  base  tam.  difus. ecos  brillo mov.  suav. muelle
+    { { 0.35f, 2.00f, 1.00f, 1.0f, 1.00f, 1.0f, 1.0f, 0.f } },  // Sala
+    { { 0.55f, 0.70f, 0.35f, 1.4f, 1.40f, 0.8f, 0.4f, 0.f } },  // Plate: densa al instante y brillante
+    { { 0.40f, 0.55f, 0.30f, 2.4f, 0.80f, 0.7f, 0.2f, 0.f } },  // Habitacion: manda el rebote cercano
+    { { 0.45f, 1.00f, 0.55f, 1.7f, 0.90f, 0.6f, 0.5f, 0.f } },  // Camara
+    { { 0.90f, 1.45f, 1.00f, 0.3f, 0.65f, 1.0f, 1.0f, 0.f } },  // Catedral: enorme y oscura
+    { { 0.40f, 0.45f, 0.30f, 1.8f, 0.80f, 0.5f, 0.1f, 1.f } },  // Muelle
+    { { 0.60f, 1.70f, 1.00f, 0.2f, 1.10f, 1.0f, 1.0f, 0.f } },  // Shimmer
+}};
 
 class ReverbEngine
 {
@@ -58,6 +74,9 @@ public:
         }
         pre[0].allocate ((int) (0.2f * fs) + 8);
         pre[1].allocate ((int) (0.2f * fs) + 8);
+        stretch = std::min (kMaxStretch, std::max (1, (int) (fs / 9600.f + 0.5f)));
+        for (int c = 0; c < 2; ++c) springLine[c].allocate ((int) (0.05f * fs) + 8);
+        springLpCoef = 1.f - std::exp (-6.2831853f * 4500.f / fs);
         rateNow = -1.f;
         slew = 1.f - std::exp (-1.f / (0.25f * fs));
         controlSlew = 1.f - std::exp (-(float) kControl / (0.05f * fs));
@@ -70,6 +89,11 @@ public:
         for (auto& d : line) d.clear();
         for (auto& d : pre) d.clear();
         lp.fill (0.f);
+        for (auto& d : springLine) d.clear();
+        for (auto& ch : springZ) for (auto& st : ch) st.fill (0.f);
+        for (auto& ch : springLp) ch.fill (0.f);
+        springPos = 0;
+        voice = kReverbVoices[(size_t) target.type];
         hpState.fill (0.f);
         toneState.fill (0.f);
         for (int c = 0; c < N; ++c)
@@ -81,6 +105,7 @@ public:
         cur = target;
         frozen = target.freeze ? 1.f : 0.f;
         scale = scaleFor (target.size);
+        diffScale = scale * voice[vDiffuse];
         preSamples = target.preDelayMs * 0.001f * fs;
         counter = 0;
         updateCoefficients();
@@ -95,12 +120,14 @@ public:
         counter = (counter + 1) % kControl;
 
         scale += slew * (scaleFor (target.size) - scale);
+        diffScale += slew * (scaleFor (target.size) * kReverbVoices[(size_t) target.type][vDiffuse] - diffScale);
         preSamples += slew * (target.preDelayMs * 0.001f * fs - preSamples);
 
         pre[0].push (inL);
         pre[1].push (inR);
-        const float l = (1.f - frozen) * pre[0].read (1.f + preSamples);
-        const float r = (1.f - frozen) * pre[1].read (1.f + preSamples);
+        float l = (1.f - frozen) * pre[0].read (1.f + preSamples);
+        float r = (1.f - frozen) * pre[1].read (1.f + preSamples);
+        if (voice[vSpring] > 0.001f) runSpring (l, r);
 
         std::array<float, N> x;
         for (int c = 0; c < N; ++c)
@@ -111,7 +138,7 @@ public:
             for (int c = 0; c < N; ++c)
             {
                 diff[s][c].push (x[c]);
-                x[c] = diffSign[s][c] * diff[s][c].read (1.f + diffBase[s][c] * scale);
+                x[c] = diffSign[s][c] * diff[s][c].read (1.f + diffBase[s][c] * diffScale);
             }
             hadamard (x);
         }
@@ -132,7 +159,7 @@ public:
         for (int c = 0; c < N; ++c)
             line[c].push (x[c] + fb[c]);
 
-        const float early = 0.4f * (1.f - cur.attack);
+        const float early = 0.4f * voice[vEarly] * (1.f - cur.attack * voice[vAttack]);
         float wl = 0.f, wr = 0.f;
         for (int c = 0; c < N; c += 2)
         {
@@ -188,7 +215,29 @@ public:
     };
 
 private:
-    static float scaleFor (float size) { return 0.35f + 2.f * size; }
+    float scaleFor (float size) const { const auto& v = kReverbVoices[(size_t) target.type]; return v[vBase] + v[vSpan] * size; }
+
+    // Muelle: los agudos viajan mas despacio que los graves, y en cada rebote se separan mas
+    void runSpring (float& l, float& r)
+    {
+        const float in = 0.5f * (l + r);
+        float* side[2] = { &l, &r };
+        for (int c = 0; c < 2; ++c)
+        {
+            float x = in - springFb * springLine[c].read ((c == 0 ? 0.033f : 0.041f) * fs);
+            for (auto& z : springLp[(size_t) c]) { z += springLpCoef * (x - z); x = z; }
+            for (auto& stage : springZ[(size_t) c])
+            {
+                float& z = stage[(size_t) springPos];
+                const float y = 0.6f * x + z;
+                z = x - 0.6f * y;
+                x = y;
+            }
+            springLine[c].push (x);
+            *side[c] += voice[vSpring] * (1.6f * springTrim * x - *side[c]);
+        }
+        if (++springPos >= stretch) springPos = 0;
+    }
 
     static void hadamard (std::array<float, N>& v)
     {
@@ -215,11 +264,14 @@ private:
         go (cur.motionRate, target.motionRate);
         go (cur.highCutHz, target.highCutHz);
         go (frozen, target.freeze ? 1.f : 0.f);
+        for (int i = 0; i < kVoiceFields; ++i) go (voice[(size_t) i], kReverbVoices[(size_t) target.type][(size_t) i]);
     }
 
     void updateCoefficients()
     {
-        const float ratio = 1.f - 0.85f * cur.warmth; // T60 a 6 kHz respecto a los graves
+        springFb = std::min (0.8f, std::pow (10.f, -0.18f / cur.decay));
+        springTrim = std::sqrt (1.f - springFb * springFb);
+        const float ratio = std::min (1.f, (1.f - 0.85f * cur.warmth) * voice[vBright]); // T60 a 6 kHz respecto a los graves
         const float cosRef = std::cos (6.2831853f * 6000.f / fs);
         for (int c = 0; c < N; ++c)
         {
@@ -244,7 +296,7 @@ private:
                 rotS[c] = std::sin (baseRate[c] * rateNow);
             }
         }
-        modDepth = cur.motion * 0.5f * kMaxModSec * fs;
+        modDepth = cur.motion * voice[vMotion] * 0.5f * kMaxModSec * fs;
         outGain = 0.8f * std::pow (1.f - g * g, 0.35f);
         hpCoef = 1.f - std::exp (-6.2831853f * cur.lowCutHz / fs);
         toneCoef = 1.f - std::exp (-6.2831853f * std::min (0.45f * fs, cur.highCutHz) / fs);
@@ -265,6 +317,13 @@ private:
     float diffBase[kSteps][N] {}, diffSign[kSteps][N] {}, lineBase[N] {};
     std::array<float, N> lp {}, gain {}, damp {}, oscC {}, oscS {}, rotC {}, rotS {}, baseRate {};
     std::array<float, 2> hpState {}, toneState {};
+    static constexpr int kSpringStages = 60, kMaxStretch = 24;
+    ReverbVoice voice = kReverbVoices[0];
+    std::array<Delay, 2> springLine;
+    std::array<std::array<std::array<float, kMaxStretch>, kSpringStages>, 2> springZ {};
+    std::array<std::array<float, 2>, 2> springLp {};
+    int stretch = 5, springPos = 0;
+    float springFb = 0.f, springTrim = 1.f, springLpCoef = 1.f, diffScale = 1.f;
     float rateNow = -1.f, frozen = 0.f, scale = 1.f, preSamples = 0.f, slew = 0.f, controlSlew = 0.f;
     float modDepth = 0.f, outGain = 1.f, hpCoef = 0.f, toneCoef = 1.f;
     int counter = 0;

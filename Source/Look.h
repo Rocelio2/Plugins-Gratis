@@ -31,6 +31,7 @@ public:
         setColour (juce::Slider::textBoxTextColourId, col::cream);
         setColour (juce::ToggleButton::textColourId, col::cream);
         setColour (juce::Label::textColourId, col::cream);
+        setColour (juce::ScrollBar::thumbColourId, col::creamDark);
         setColour (juce::TextButton::buttonColourId, col::creamDark);
         setColour (juce::TextButton::buttonOnColourId, col::ink);
         setColour (juce::TextButton::textColourOffId, col::ink);
@@ -149,6 +150,12 @@ inline void drawIcon (juce::Graphics& g, int m, juce::Rectangle<float> r, juce::
         case mWobble: wave (0.f, 0.3f, 1.5f, 0.f); p.addEllipse (r.reduced (s * 0.02f)); break;
         case mDigital: p.startNewSubPath (x, cy); { const float st[] = { -0.25f, -0.42f, -0.2f, 0.18f, 0.4f, 0.2f }; for (int i = 0; i < 6; ++i) { p.lineTo (x + s * (float) i / 6.f, cy + st[i] * s); p.lineTo (x + s * (float) (i + 1) / 6.f, cy + st[i] * s); } } break;
         case mMagnet: p.addEllipse (r.reduced (s * 0.03f)); for (int i = 0; i < 3; ++i) { const float a = 2.0944f * (float) i; p.addEllipse (juce::Rectangle<float> (s * 0.22f, s * 0.22f).withCentre ({ cx + s * 0.26f * std::sin (a), cy - s * 0.26f * std::cos (a) })); } break;
+        case mTrem:   for (int i = 0; i <= 90; ++i) { const float t = (float) i / 90.f, yy = cy + s * 0.42f * std::sin (3.1415927f * t) * std::sin (6.2831853f * 6.f * t); if (i == 0) p.startNewSubPath (x, yy); else p.lineTo (x + t * s, yy); } break;
+        case mFilter: p.startNewSubPath (x, y + s * 0.35f); p.lineTo (x + s * 0.4f, y + s * 0.35f); p.cubicTo (x + s * 0.55f, y + s * 0.35f, x + s * 0.55f, y + s * 0.08f, x + s * 0.65f, y + s * 0.15f); p.lineTo (x + s * 0.95f, y + s * 0.9f); break;
+        case mSpeaker: p.addRoundedRectangle (r.reduced (s * 0.08f, 0.f), s * 0.1f); p.addEllipse (juce::Rectangle<float> (s * 0.5f, s * 0.5f).withCentre ({ cx, cy + s * 0.14f })); p.addEllipse (juce::Rectangle<float> (s * 0.16f, s * 0.16f).withCentre ({ cx, cy + s * 0.14f })); p.addEllipse (juce::Rectangle<float> (s * 0.14f, s * 0.14f).withCentre ({ cx, y + s * 0.18f })); break;
+        case mPump:   p.startNewSubPath (x, y + s * 0.85f); for (int i = 0; i < 3; ++i) { const float a = x + s * (float) i / 3.f, b = a + s / 3.f; p.quadraticTo (a + s * 0.08f, y + s * 0.2f, b, y + s * 0.18f); p.lineTo (b, y + s * 0.85f); } break;
+        case mPhaser: for (int i = 0; i <= 90; ++i) { const float t = (float) i / 90.f, yy = y + s * (0.15f + 0.75f * std::pow (std::abs (std::cos (3.1415927f * 3.f * t)), 6.f)); if (i == 0) p.startNewSubPath (x, yy); else p.lineTo (x + t * s, yy); } break;
+        case mBrake:  p.addCentredArc (cx, cy, s * 0.46f, s * 0.46f, 0.f, 0.6f, 5.8f, true); p.addRectangle (juce::Rectangle<float> (s * 0.32f, s * 0.32f).withCentre ({ cx, cy })); break;
         case mMRes:   p.startNewSubPath (x, y + s * 0.75f); p.lineTo (x + s * 0.4f, y + s * 0.7f); p.lineTo (cx, y + s * 0.1f); p.lineTo (x + s * 0.6f, y + s * 0.7f); p.lineTo (x + s, y + s * 0.8f); p.startNewSubPath (x + s * 0.2f, y + s * 0.4f); p.lineTo (x + s * 0.8f, y + s * 0.4f); break;
         case mMLim:   p.startNewSubPath (x, y + s * 0.2f); p.lineTo (x + s, y + s * 0.2f); p.startNewSubPath (x, y + s * 0.9f); p.lineTo (x + s * 0.3f, y + s * 0.3f); p.lineTo (x + s * 0.7f, y + s * 0.3f); p.lineTo (x + s, y + s * 0.9f); break;
         default: break;
