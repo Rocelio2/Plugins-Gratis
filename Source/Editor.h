@@ -24,9 +24,17 @@ inline void drawDuckMeter (juce::Graphics& g, juce::Rectangle<float> r, float db
     g.fillRoundedRectangle (r, 4.f);
     g.setColour (juce::Colour (0xffe0a030));
     g.fillRoundedRectangle (r.reduced (2.f).withWidth ((r.getWidth() - 4.f) * juce::jlimit (0.f, 1.f, db / 24.f)), 3.f);
-    g.setColour (col::cream);
-    g.setFont (juce::FontOptions (12.f));
-    g.drawFittedText (prefix + (db < 0.05f ? juce::String ("0 dB") : "-" + juce::String (db, 1) + " dB"), r.toNearestInt(), juce::Justification::centred, 1);
+    const auto text = prefix + (db < 0.05f ? juce::String ("0 dB") : "-" + juce::String (db, 1) + " dB");
+    const auto fill = r.getX() + 2.f + (r.getWidth() - 4.f) * juce::jlimit (0.f, 1.f, db / 24.f);
+    g.setFont (juce::FontOptions (12.f, juce::Font::bold));
+    // Oscuro sobre la barra y claro fuera de ella, para que siempre se lea
+    for (bool onBar : { true, false })
+    {
+        juce::Graphics::ScopedSaveState save (g);
+        g.reduceClipRegion ((onBar ? r.withRight (fill) : r.withLeft (fill)).toNearestInt());
+        g.setColour (onBar ? col::ink : col::cream);
+        g.drawFittedText (text, r.toNearestInt(), juce::Justification::centred, 1);
+    }
 }
 // Medidor de un efecto; el compresor por bandas lleva tres
 inline void drawModuleMeter (juce::Graphics& g, juce::Rectangle<float> r, const ReverbProcessor& p, int module, bool stacked)
@@ -119,7 +127,7 @@ public:
         auto top = r.removeFromTop (24);
         power.setBounds (top.removeFromLeft (26));
         cross.setBounds (top.removeFromRight (26));
-        presets.setButtonText (top.getWidth() > 64 ? "Presets" : "...");
+        presets.setButtonText (top.getWidth() > 50 ? "Presets" : "...");
         presets.setBounds (top.withSizeKeepingCentre (juce::jmin (78, top.getWidth()), 19));
         auto band = r.removeFromBottom ((int) kBand - 6);
         if (main) main->setBounds (band.reduced (2, 8));
@@ -566,7 +574,7 @@ public:
             s->onDragStart = [this] (Strip& t, const juce::MouseEvent& e) { startCarry (t.module, e.getEventRelativeTo (this).getPosition(), false); };
             s->onDragMove = [this] (Strip&, const juce::MouseEvent& e) { moveCarry (e.getEventRelativeTo (this).getPosition()); };
             s->onDragEnd = [this] (Strip&, const juce::MouseEvent& e) { drop (e.getEventRelativeTo (this).getPosition()); };
-            s->onEdit = [this] (int module) { edit.select (module); showPage (1); };
+            s->onEdit = [this] (int module) { editModule (module); };
             // Se aplaza porque la casilla que lo pide se destruye al quitarla
             const juce::Component::SafePointer<Content> safe (this);
             s->onRemove = [safe] (int module)
@@ -606,6 +614,7 @@ public:
         startTimerHz (20);
     }
 
+    void editModule (int m) { edit.select (m); showPage (1); }
     void showPage (int i)
     {
         page = i;

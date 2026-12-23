@@ -77,7 +77,7 @@ int main (int, char** argv)
       check (b == 1, "encontrar el punto bajo el mouse"); graph.moveBand (1, from.translated (60.f, -40.f));
       check (p.value (pRMidG) > 6.f && p.value (pRMidF) > 1500.f && graph.pointOf (1).getDistanceFrom (from.translated (60.f, -40.f)) < 1.5f, "arrastrar un punto de la EQ");
       p.setParam (pRLowG, -8.f); p.setParam (pLow, 5.f); p.setParam (pMid, -6.f); }
-    p.place (mEq, 0); content.showPage (0); content.showPage (1); shot ("8_editar_reverb.png");
+    p.place (mEq, 0); content.showPage (0); content.editModule (mReverb); shot ("8_editar_reverb.png");
     p.removeFromChain (mReverb); p.removeFromChain (mDelay); content.refresh(); shot ("10_editar_eq.png"); p.place (mReverb, 1); p.place (mDelay, 2);
     content.showPage (0); play(); shot ("7_ducking_y_sidechain.png");
     for (int m : { mMRes, mMEq, mMComp, mMLim }) p.setParam (pOnReverb + m, 1.f);
