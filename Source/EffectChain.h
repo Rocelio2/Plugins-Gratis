@@ -114,7 +114,7 @@ public:
         const float dry[2] = { left, right };
         dryPeak = std::max (std::abs (left), std::abs (right));
         dryEnv += (dryPeak > dryEnv ? duckAttack : duckRelease) * (dryPeak - dryEnv);
-        for (int i = 0; i < 2; ++i) duckEnv[i] += (dryPeak > duckEnv[i] ? duckAttack : autoDuckRelease[i]) * (dryPeak - duckEnv[i]);
+        for (int i = 0; i < 2; ++i) duckEnv[i] += (dryPeak > duckEnv[i] ? duckAttack : duckHold) * (dryPeak - duckEnv[i]);
         gateEnv = std::max (dryPeak, gateEnv * gateRelease);
 
         // Al cambiar el orden, lo procesado baja, se reordena y vuelve: asi no hace clic
@@ -364,7 +364,8 @@ private:
     // Baja el efecto mientras entra sonido al plugin, hasta 24 dB
     float duckGain (int m, int i, float percent)
     {
-        ducked[m] = 0.24f * percent * std::min (1.f, std::max (0.f, (toDb (duckEnv[i]) + 48.f) / 24.f));
+        const float want = 0.24f * percent * std::min (1.f, std::max (0.f, (toDb (duckEnv[i]) + 48.f) / 24.f));
+        ducked[m] += (want > ducked[m] ? duckAttack : autoDuckRelease[i]) * (want - ducked[m]);
         return ducked[m] < 0.001f ? 1.f : std::pow (10.f, -0.05f * ducked[m]);
     }
 
@@ -427,8 +428,10 @@ private:
         compRelease = onePole (0.001f * cur[pCRel]);
         duckAttack = onePole (0.005f);
         duckRelease = onePole (0.001f * cur[pDRel]);
-        autoDuckRelease[0] = onePole (0.001f * cur[pRDuckRel]);
-        autoDuckRelease[1] = onePole (0.001f * cur[pDDuckRel]);
+        duckHold = onePole (0.03f);
+        // En el tiempo de la perilla ya ha vuelto el 90 %
+        autoDuckRelease[0] = onePole (0.000434f * cur[pRDuckRel]);
+        autoDuckRelease[1] = onePole (0.000434f * cur[pDDuckRel]);
         gateThresh = std::pow (10.f, 0.05f * target[pSens]);
         gateOpen = onePole (0.001f);
         gateClose = onePole (0.001f * cur[pGRel]);
@@ -482,7 +485,7 @@ private:
     float amount[kAllModules] {}, tail[2] {};
     bool running[kAllModules] {}, hasTail = false;
     int counter = 0, hold = 0;
-    float duckEnv[2] {}, autoDuckRelease[2] {}, ducked[kNumModules] {}, external = 0.f;
+    float duckHold = 0.f, duckEnv[2] {}, autoDuckRelease[2] {}, ducked[kNumModules] {}, external = 0.f;
 
     ReverbEngine engine;
     std::array<PitchShifter, 4> shifter;
