@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(ReverbSuave VERSION 1.0.0 LANGUAGES C CXX)
+project(ReverbSuave VERSION 2.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,4 +39,16 @@ target_link_libraries(ReverbSuave
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
 if(MSVC)
     target_compile_options(ReverbSuave PRIVATE /utf-8)
+endif()
+
+# Capturas de la interfaz y pruebas de la fila (solo para desarrollo)
+option(CAPTURAS "Compilar la herramienta de capturas" OFF)
+if(CAPTURAS)
+    juce_add_console_app(Captura PRODUCT_NAME "Captura")
+    target_sources(Captura PRIVATE pruebas/captura.cpp)
+    target_compile_definitions(Captura PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(Captura PRIVATE juce::juce_audio_utils juce::juce_recommended_config_flags)
+    if(MSVC)
+        target_compile_options(Captura PRIVATE /utf-8)
+    endif()
 endif()

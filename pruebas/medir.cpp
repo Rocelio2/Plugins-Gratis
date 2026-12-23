@@ -122,7 +122,7 @@ int main()
     { const auto o = run ({ "X", ("xtone=100 xlow=20 xdrive=70 xtype=" + std::to_string (m)).c_str() }, [] (float t) { return 0.3f * sine (5000, t); }, 1);
       float alias = -200; for (float f : { 2000.f, 3000.f, 7000.f, 8000.f, 12000.f, 13000.f }) alias = std::max (alias, tone (o.l, f, 0.3f, 0.9f));
       const auto g = run ({ "X", ("xdrive=70 xtype=" + std::to_string (m)).c_str() }, [] (float t) { return voice (110, t); }, 1);
-      std::printf ("DISTORSION %-9s nivel %.1f dB (entra %.1f), aliasing %.0f dB\n", modes[m], rms (g.l, 0.3f, 0.9f), rms (run ({ "", "" }, [] (float t) { return voice (110, t); }, 1).l, 0.3f, 0.9f), alias - tone (o.l, 5000, 0.3f, 0.9f)); }
+      std::printf ("DISTORSION %-9s nivel %.1f dB (entra %.1f), aliasing %.0f dB\n", modes[m], rms (g.l, 0.3f, 0.9f), rms (run ({ "", "" }, [] (float t) { return voice (110, t); }, 1).l, 0.3f, 0.9f), alias - rms (o.l, 0.3f, 0.9f)); }
 
     { const auto n = run ({ "N", "nfollow=0" }, [] (float) { return 0.f; }, 1), f = run ({ "N", "nfollow=100" }, [] (float) { return 0.f; }, 1); std::printf ("RUIDO solo %.0f dB, siguiendo silencio %.0f dB\n", rms (n.l, 0.2f, 1), rms (f.l, 0.2f, 1)); check (rms (f.l, 0.2f, 1) < -120, "seguir"); }
 

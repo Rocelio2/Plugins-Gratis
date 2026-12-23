@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configurar
-        run: cmake -B build -A x64
+        run: cmake -B build -A x64 -DCAPTURAS=ON
       - name: Compilar
         shell: pwsh
         run: |
@@ -53,6 +53,21 @@ jobs:
             build/ReverbSuave_artefacts/Release/VST3
             build/ReverbSuave_artefacts/Release/Standalone
           if-no-files-found: error
+      - name: Capturas y pruebas de la interfaz
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem build -Recurse -Filter Captura.exe | Select-Object -First 1).FullName
+          $r = & $exe capturas
+          $code = $LASTEXITCODE
+          $r
+          Write-Output "::notice title=interfaz::codigo $code%0A$($r -join '%0A')"
+          exit $code
+      - name: Guardar capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: capturas
       # Va despues de guardar: si falla, el plugin se puede descargar igual para revisarlo
       - name: Probar el VST3 con pluginval
         shell: pwsh
@@ -62,3 +77,26 @@ jobs:
           $vst = (Resolve-Path "build/ReverbSuave_artefacts/Release/VST3/Reverb Suave.vst3").Path
           $p = Start-Process ./pluginval/pluginval.exe -ArgumentList "--strictness-level 5 --validate `"$vst`"" -Wait -PassThru -NoNewWindow
           exit $p.ExitCode
+  # Deja las capturas de la ventana en la rama vista-previa
+  vista-previa:
+    needs: windows
+    if: always() && needs.windows.result != 'skipped' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: capturas
+          path: capturas
+      - name: Publicar capturas
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd capturas
+          git init -q -b vista-previa
+          git config user.name "Reverb Suave"
+          git config user.email "noreply@users.noreply.github.com"
+          git add .
+          git commit -q -m "Capturas de la interfaz"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" vista-previa

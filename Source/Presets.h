@@ -22,7 +22,7 @@ inline const std::vector<Preset>& getPresets()
         { "Bater\xc3\xad" "a", "Caja gigante", "RGE", nullptr, "rmix=45 decay=5 size=30 pre=8 attack=10 warmth=15 gate=420 grel=40 low=-3 high=2" },
         { "Bater\xc3\xad" "a", "Sala real", "RK", nullptr, "rmix=22 decay=0.9 size=12 pre=5 attack=0 lowcut=150 comp=30" },
         { "Bater\xc3\xad" "a", "Percusi\xc3\xb3n dub", "RDS", "TANXSDWBMCRGEK", "rmix=35 decay=1.6 size=20 sync=3 dfb=60 dtone=25 dlevel=60 sdrive=40" },
-        { "Bater\xc3\xad" "a", "Triturada", "RXK", "TANSWBMCDRXKGE", "rmix=30 decay=1.2 size=15 attack=0 xtype=2 xdrive=60 xmix=70 comp=80" },
+        { "Bater\xc3\xad" "a", "Triturada", "RXK", "TANSWBMCDRXKGE", "rmix=30 decay=1.2 size=15 attack=0 xtype=2 xdrive=60 xmix=70 xout=-5 comp=80" },
 
         { "Guitarra", "Ac\xc3\xbastica natural", "RE", nullptr, "rmix=20 decay=1.5 size=20 pre=18 lowcut=180 low=-2" },
         { "Guitarra", "Limpia con chorus", "RC", nullptr, "rmix=30 decay=2.2 size=28 lowcut=160 crate=0.5 cdepth=45 cmix=60" },

@@ -1,0 +1,730 @@
+#pragma once
+#include "Look.h"
+
+// Una casilla de la fila con su efecto: lo basico y nada mas
+class Strip : public juce::Component
+{
+public:
+    std::function<void (Strip&, const juce::MouseEvent&)> onDragStart, onDragMove, onDragEnd;
+    std::function<void (int)> onEdit, onRemove;
+
+    Strip (ReverbProcessor& p, int m) : module (m), processor (p), power (p, m)
+    {
+        for (int i = 0; i < kNumParams; ++i)
+            if (kParams[i].module == m && kParams[i].basic > 0)
+            {
+                auto* c = new ParamControl (p, i, colour(), kParams[i].basic == 2);
+                addAndMakeVisible (c);
+                if (kParams[i].basic == 2) main.reset (c); else minor.add (c);
+            }
+        addAndMakeVisible (power);
+        addAndMakeVisible (cross);
+        cross.onClick = [this] { if (onRemove) onRemove (module); };
+        setMouseCursor (juce::MouseCursor::DraggingHandCursor);
+        refresh();
+    }
+
+    juce::Colour colour() const { return juce::Colour (kModules[module].colour); }
+    void refresh()
+    {
+        const bool on = processor.isOn (module);
+        if (on == lit) return;
+        lit = on;
+        for (auto* c : minor) c->setAlpha (on ? 1.f : 0.4f);
+        if (main) main->setAlpha (on ? 1.f : 0.45f);
+        repaint();
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat().reduced (2.f);
+        juce::Path clip;
+        clip.addRoundedRectangle (r, 7.f);
+        g.reduceClipRegion (clip);
+        const auto c = lit ? colour() : colour().withMultipliedSaturation (0.25f).withMultipliedBrightness (0.6f);
+        g.setGradientFill ({ c.brighter (0.12f), 0.f, 0.f, c.darker (0.75f), 0.f, r.getBottom() - kBand, false });
+        g.fillRect (r);
+        g.setColour (lit ? col::cream : col::creamDark.withMultipliedBrightness (0.7f));
+        g.fillRect (r.withTop (r.getBottom() - kBand));
+        g.setColour (c);
+        g.fillRect (r.withTop (r.getBottom() - 5.f));
+        drawIcon (g, module, { r.getX(), 32.f, r.getWidth(), juce::jmin (54.f, r.getWidth() * 0.55f) }, col::cream.withAlpha (lit ? 0.95f : 0.5f));
+        g.setColour (col::cream);
+        g.setFont (juce::FontOptions (15.f, juce::Font::bold));
+        g.drawFittedText (utf8 (kModules[module].name), getLocalBounds().withY (92).withHeight (22).reduced (6, 0), juce::Justification::centred, 1, 0.6f);
+    }
+
+    void resized() override
+    {
+        auto r = getLocalBounds().reduced (4);
+        auto top = r.removeFromTop (24);
+        power.setBounds (top.removeFromLeft (26));
+        cross.setBounds (top.removeFromRight (26));
+        auto band = r.removeFromBottom ((int) kBand - 6);
+        if (main) main->setBounds (band.reduced (2, 8));
+        r.removeFromTop (92);
+        const int h = minor.isEmpty() ? 0 : juce::jmin (92, r.getHeight() / minor.size());
+        for (auto* c : minor)
+            c->setBounds (r.removeFromTop (h).reduced (2, 3));
+    }
+
+    void mouseDown (const juce::MouseEvent&) override { dragging = false; }
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        if (! dragging && e.getDistanceFromDragStart() > 5) { dragging = true; onDragStart (*this, e); }
+        if (dragging) onDragMove (*this, e);
+    }
+    void mouseUp (const juce::MouseEvent& e) override { if (dragging) { dragging = false; onDragEnd (*this, e); } }
+    void mouseDoubleClick (const juce::MouseEvent&) override { if (onEdit) onEdit (module); }
+
+    static constexpr float kBand = 158.f;
+    const int module;
+
+private:
+    ReverbProcessor& processor;
+    PowerButton power;
+    CrossButton cross;
+    juce::OwnedArray<ParamControl> minor;
+    std::unique_ptr<ParamControl> main;
+    bool lit = true, dragging = false;
+};
+
+// La fila completa, con casillas libres al final
+class ChainRow : public juce::Component
+{
+public:
+    std::function<void()> onEmptyClick;
+    int insertAt = -1; // casilla marcada mientras se arrastra algo
+
+    int slots() const { return juce::jlimit (6, (int) kNumModules, (int) shown.size() + 1); }
+    juce::Rectangle<int> slotBounds (int i) const
+    {
+        const int n = slots();
+        const int x0 = getWidth() * i / n, x1 = getWidth() * (i + 1) / n;
+        return { x0, 0, x1 - x0, getHeight() };
+    }
+    int slotAt (int x) const { return juce::jlimit (0, slots() - 1, x * slots() / juce::jmax (1, getWidth())); }
+
+    std::function<std::unique_ptr<Strip> (int)> makeStrip;
+    void update (const std::vector<int>& modules)
+    {
+        if (modules != shown)
+        {
+            shown = modules;
+            for (int m = 0; m < kNumModules; ++m)
+                if (std::find (shown.begin(), shown.end(), m) == shown.end())
+                    strips[(size_t) m].reset();
+            for (int m : shown)
+                if (strips[(size_t) m] == nullptr)
+                {
+                    strips[(size_t) m] = makeStrip (m);
+                    addAndMakeVisible (*strips[(size_t) m]);
+                }
+            resized();
+            repaint();
+        }
+        for (int m : shown) strips[(size_t) m]->refresh();
+    }
+    void setCarried (int module)
+    {
+        for (int m : shown) strips[(size_t) m]->setAlpha (m == module ? 0.35f : 1.f);
+        repaint();
+    }
+
+    void resized() override
+    {
+        for (size_t i = 0; i < shown.size(); ++i)
+            strips[(size_t) shown[i]]->setBounds (slotBounds ((int) i));
+    }
+    void paint (juce::Graphics& g) override
+    {
+        for (int i = (int) shown.size(); i < slots(); ++i)
+        {
+            const auto r = slotBounds (i).toFloat().reduced (3.f);
+            juce::Path outline, dashed;
+            outline.addRoundedRectangle (r, 7.f);
+            const float dash[] = { 6.f, 6.f };
+            juce::PathStrokeType (1.4f).createDashedStroke (dashed, outline, dash, 2);
+            g.setColour (col::faint.withAlpha (0.5f));
+            g.fillPath (dashed);
+            g.setFont (juce::FontOptions (34.f));
+            g.drawText ("+", r, juce::Justification::centred);
+        }
+    }
+    void paintOverChildren (juce::Graphics& g) override
+    {
+        if (insertAt < 0) return;
+        const auto r = slotBounds (insertAt).toFloat().reduced (2.f);
+        g.setColour (juce::Colour (0xffffe08a));
+        g.drawRoundedRectangle (r, 7.f, 3.f);
+    }
+    void mouseUp (const juce::MouseEvent&) override { if (onEmptyClick) onEmptyClick(); }
+
+private:
+    std::vector<int> shown;
+    std::array<std::unique_ptr<Strip>, kNumModules> strips;
+};
+
+// Lista que aparece al buscar
+class EffectList : public juce::Component
+{
+public:
+    std::function<void (int, const juce::MouseEvent&)> onPick, onDrag, onRelease;
+    std::vector<int> items;
+    static constexpr int kRow = 40;
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat();
+        g.setColour (col::cream);
+        g.fillRoundedRectangle (r, 7.f);
+        if (items.empty())
+        {
+            g.setColour (col::ink);
+            g.setFont (juce::FontOptions (14.f));
+            g.drawText (utf8 ("Ning\xc3\xban efecto con ese nombre"), getLocalBounds(), juce::Justification::centred);
+        }
+        const int columns = columnCount();
+        for (int i = 0; i < (int) items.size(); ++i)
+        {
+            const auto cell = juce::Rectangle<int> ((i % columns) * (getWidth() / columns), (i / columns) * kRow, getWidth() / columns, kRow).reduced (4);
+            g.setColour (juce::Colour (kModules[items[(size_t) i]].colour).brighter (i == hover ? 0.25f : 0.f));
+            g.fillRoundedRectangle (cell.toFloat(), 5.f);
+            drawIcon (g, items[(size_t) i], cell.toFloat().removeFromLeft (34.f).reduced (6.f), col::cream);
+            g.setColour (col::cream);
+            g.setFont (juce::FontOptions (14.f, juce::Font::bold));
+            g.drawFittedText (utf8 (kModules[items[(size_t) i]].name), cell.withTrimmedLeft (38), juce::Justification::centredLeft, 1);
+        }
+    }
+    static int columnCount() { return 3; }
+    static int heightFor (int n) { return juce::jmax (1, (n + columnCount() - 1) / columnCount()) * kRow; }
+    int itemAt (juce::Point<int> p) const
+    {
+        const int i = p.y / kRow * columnCount() + juce::jlimit (0, columnCount() - 1, p.x * columnCount() / juce::jmax (1, getWidth()));
+        return p.y >= 0 && i >= 0 && i < (int) items.size() ? i : -1;
+    }
+    void mouseMove (const juce::MouseEvent& e) override { const int i = itemAt (e.getPosition()); if (i != hover) { hover = i; repaint(); } }
+    void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
+    void mouseDown (const juce::MouseEvent& e) override { const int i = itemAt (e.getPosition()); picked = i < 0 ? -1 : items[(size_t) i]; if (picked >= 0) onPick (picked, e); }
+    void mouseDrag (const juce::MouseEvent& e) override { if (picked >= 0) onDrag (picked, e); }
+    void mouseUp (const juce::MouseEvent& e) override { if (picked >= 0) onRelease (picked, e); picked = -1; }
+
+private:
+    int hover = -1, picked = -1;
+};
+
+// Pagina Editar: todos los parametros del efecto elegido
+class DetailPanel : public juce::Component
+{
+public:
+    explicit DetailPanel (ReverbProcessor& p) : processor (p) {}
+    void show (int m)
+    {
+        if (m == module) return;
+        module = m;
+        controls.clear();
+        power.reset();
+        if (m >= 0)
+        {
+            power = std::make_unique<PowerButton> (processor, m);
+            addAndMakeVisible (*power);
+            for (int i = 0; i < kNumParams; ++i)
+                if (kParams[i].module == m)
+                    addAndMakeVisible (controls.add (new ParamControl (processor, i, juce::Colour (kModules[m].colour), false)));
+        }
+        resized();
+        repaint();
+    }
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat();
+        if (module < 0)
+        {
+            g.setColour (col::faint);
+            g.setFont (juce::FontOptions (17.f));
+            g.drawText (utf8 ("Pon un efecto en la fila de Principal para editarlo aqu\xc3\xad"), r, juce::Justification::centred);
+            return;
+        }
+        const juce::Colour c (kModules[module].colour);
+        g.setGradientFill ({ c, 0.f, 0.f, c.darker (0.8f), 0.f, r.getBottom(), false });
+        g.fillRoundedRectangle (r, 9.f);
+        drawIcon (g, module, { 24.f, 18.f, 52.f, 52.f }, col::cream);
+        g.setColour (col::cream);
+        g.setFont (juce::FontOptions (26.f, juce::Font::bold));
+        g.drawText (utf8 (kModules[module].name), 96, 14, 500, 32, juce::Justification::centredLeft);
+        g.setFont (juce::FontOptions (15.f));
+        g.drawText (utf8 (kModules[module].help), 96, 46, getWidth() - 160, 22, juce::Justification::centredLeft);
+    }
+    void resized() override
+    {
+        if (power) power->setBounds (getWidth() - 50, 24, 34, 34);
+        if (controls.isEmpty()) return;
+        auto r = getLocalBounds().reduced (24).withTrimmedTop (66);
+        const int n = controls.size(), columns = n > 10 ? 6 : n > 6 ? 4 : juce::jmin (n, 4), rows = (n + columns - 1) / columns;
+        const int h = juce::jmin (165, r.getHeight() / rows);
+        r = r.withSizeKeepingCentre (r.getWidth(), h * rows);
+        for (int i = 0; i < n; ++i)
+            controls[i]->setBounds (juce::Rectangle<int> (r.getX() + (i % columns) * r.getWidth() / columns, r.getY() + (i / columns) * h, r.getWidth() / columns, h).reduced (6));
+    }
+    int current() const { return module; }
+
+private:
+    ReverbProcessor& processor;
+    int module = -1;
+    juce::OwnedArray<ParamControl> controls;
+    std::unique_ptr<PowerButton> power;
+};
+
+class EditPage : public juce::Component
+{
+public:
+    explicit EditPage (ReverbProcessor& p) : detail (p) { addAndMakeVisible (detail); }
+    void update (const std::vector<int>& modules)
+    {
+        if (modules != shown) { shown = modules; repaint(); }
+        const bool known = std::find (shown.begin(), shown.end(), detail.current()) != shown.end();
+        if (! known) select (shown.empty() ? -1 : shown.front());
+    }
+    void select (int m) { detail.show (m); repaint(); }
+    void paint (juce::Graphics& g) override
+    {
+        for (int i = 0; i < (int) shown.size(); ++i)
+        {
+            const int m = shown[(size_t) i];
+            const auto r = tab (i).toFloat().reduced (3.f);
+            const bool chosen = m == detail.current();
+            g.setColour (juce::Colour (kModules[m].colour).withMultipliedBrightness (chosen ? 1.f : 0.5f));
+            g.fillRoundedRectangle (r, 6.f);
+            if (chosen) { g.setColour (col::cream); g.drawRoundedRectangle (r, 6.f, 2.f); }
+            g.setColour (col::cream);
+            g.setFont (juce::FontOptions (14.f, juce::Font::bold));
+            g.drawFittedText (utf8 (kModules[m].name), tab (i).reduced (6, 2), juce::Justification::centred, 1, 0.6f);
+        }
+    }
+    void resized() override { detail.setBounds (getLocalBounds().withTrimmedTop (50)); }
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        for (int i = 0; i < (int) shown.size(); ++i)
+            if (tab (i).contains (e.getPosition())) select (shown[(size_t) i]);
+    }
+
+private:
+    juce::Rectangle<int> tab (int i) const { const int w = juce::jmin (160, getWidth() / juce::jmax (1, (int) shown.size())); return { i * w, 0, w, 42 }; }
+    std::vector<int> shown;
+    DetailPanel detail;
+};
+
+// Pagina Master: cuatro modulos fijos con su dibujo en vivo
+class MasterPanel : public juce::Component
+{
+public:
+    MasterPanel (ReverbProcessor& p, int m) : processor (p), module (m), power (p, m)
+    {
+        addAndMakeVisible (power);
+        for (int i = 0; i < kNumParams; ++i)
+            if (kParams[i].module == m)
+                addAndMakeVisible (controls.add (new ParamControl (p, i, juce::Colour (kModules[m].colour), false)));
+    }
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat();
+        const bool on = processor.isOn (module);
+        const auto c = juce::Colour (kModules[module].colour).withMultipliedSaturation (on ? 1.f : 0.3f).withMultipliedBrightness (on ? 1.f : 0.6f);
+        g.setGradientFill ({ c, 0.f, 0.f, c.darker (0.85f), 0.f, r.getBottom(), false });
+        g.fillRoundedRectangle (r, 9.f);
+        g.setColour (col::cream);
+        g.setFont (juce::FontOptions (17.f, juce::Font::bold));
+        g.drawText (utf8 (kModules[module].name), 40, 8, getWidth() - 50, 22, juce::Justification::centredLeft);
+
+        const auto screen = graph().toFloat();
+        g.setColour (col::ink);
+        g.fillRoundedRectangle (screen, 5.f);
+        juce::Graphics::ScopedSaveState save (g);
+        g.reduceClipRegion (graph());
+        const auto bright = on ? juce::Colour (0xffffe08a) : col::faint;
+        if (module == mMEq)
+        {
+            EffectChain::Values v;
+            for (int i = 0; i < kNumParams; ++i) v[(size_t) i] = processor.value (i);
+            std::array<Biquad, 5> bands;
+            const float fs = (float) processor.rate;
+            EffectChain::setMasterEq (bands, v, fs);
+            g.setColour (col::faint.withAlpha (0.35f));
+            for (float db : { -12.f, 0.f, 12.f }) g.drawHorizontalLine ((int) (screen.getCentreY() - db * screen.getHeight() / 34.f), screen.getX(), screen.getRight());
+            for (float hz : { 100.f, 1000.f, 10000.f }) g.drawVerticalLine ((int) xFor (hz, screen), screen.getY(), screen.getBottom());
+            juce::Path curve;
+            for (int i = 0; i <= 160; ++i)
+            {
+                const float t = (float) i / 160.f, hz = juce::jmin (20.f * std::pow (1000.f, t), 0.49f * fs);
+                float db = 0.f;
+                for (auto& b : bands) db += b.magnitudeDb (hz, fs);
+                const juce::Point<float> pt (screen.getX() + t * screen.getWidth(), screen.getCentreY() - juce::jlimit (-30.f, 30.f, db) * screen.getHeight() / 34.f);
+                if (i == 0) curve.startNewSubPath (pt); else curve.lineTo (pt);
+            }
+            g.setColour (bright);
+            g.strokePath (curve, juce::PathStrokeType (2.2f));
+        }
+        else if (module == mMRes)
+        {
+            g.setColour (bright);
+            for (int b = 0; b < ReverbProcessor::kBands; ++b)
+            {
+                const float w = screen.getWidth() / (float) ReverbProcessor::kBands;
+                g.fillRect (screen.getX() + (float) b * w + 1.f, screen.getY(), w - 2.f, juce::jmax (2.f, screen.getHeight() * processor.cuts[(size_t) b].load() / 24.f));
+            }
+        }
+        else
+        {
+            const float db = (module == mMComp ? processor.compMeter : processor.limitMeter).load();
+            g.setColour (bright);
+            g.fillRect (screen.reduced (8.f, 0.f).withSizeKeepingCentre (screen.getWidth() - 16.f, 12.f).withWidth (juce::jlimit (0.f, 1.f, db / 20.f) * (screen.getWidth() - 16.f)));
+            g.setFont (juce::FontOptions (13.f));
+            g.drawText (utf8 ("Reducci\xc3\xb3n ") + juce::String (db, 1) + " dB", graph().reduced (10, 5), juce::Justification::topLeft);
+        }
+    }
+    void resized() override
+    {
+        power.setBounds (8, 6, 26, 26);
+        auto r = getLocalBounds().reduced (10);
+        r.removeFromTop (30 + graphHeight());
+        const int n = controls.size(), columns = module == mMRes ? 4 : module == mMEq ? 6 : n, rows = (n + columns - 1) / columns;
+        for (int i = 0; i < n; ++i)
+            controls[i]->setBounds (juce::Rectangle<int> (r.getX() + (i % columns) * r.getWidth() / columns, r.getY() + (i / columns) * r.getHeight() / rows, r.getWidth() / columns, r.getHeight() / rows).reduced (3));
+    }
+    juce::Rectangle<int> graph() const { return getLocalBounds().reduced (10).withTrimmedTop (26).withHeight (graphHeight()); }
+
+private:
+    int graphHeight() const { return module == mMRes || module == mMEq ? 90 : 52; }
+    static float xFor (float hz, juce::Rectangle<float> r) { return r.getX() + r.getWidth() * std::log (hz / 20.f) / std::log (1000.f); }
+    ReverbProcessor& processor;
+    const int module;
+    PowerButton power;
+    juce::OwnedArray<ParamControl> controls;
+};
+
+class MasterPage : public juce::Component
+{
+public:
+    explicit MasterPage (ReverbProcessor& p) { for (int m = mMRes; m <= mMLim; ++m) addAndMakeVisible (panels.add (new MasterPanel (p, m))); }
+    void resized() override
+    {
+        auto r = getLocalBounds();
+        auto top = r.removeFromTop (r.getHeight() * 61 / 100);
+        panels[0]->setBounds (top.removeFromLeft (top.getWidth() * 42 / 100).reduced (4));
+        panels[1]->setBounds (top.reduced (4));
+        panels[2]->setBounds (r.removeFromLeft (r.getWidth() * 62 / 100).reduced (4));
+        panels[3]->setBounds (r.reduced (4));
+    }
+
+private:
+    juce::OwnedArray<MasterPanel> panels;
+};
+
+// Todo el contenido, a tamaño fijo; el editor lo escala
+class Content : public juce::Component, private juce::Timer
+{
+public:
+    static constexpr int kWidth = 1200, kHeight = 740;
+
+    explicit Content (ReverbProcessor& p) : processor (p), edit (p), master (p),
+        mix (p, pMix, col::ink, true), out (p, pOut, col::ink, true)
+    {
+        const char* names[] = { "Principal", "Editar", "M\xc3\xa1ster" };
+        for (int i = 0; i < 3; ++i)
+        {
+            tabs[i].setButtonText (utf8 (names[i]));
+            tabs[i].setConnectedEdges ((i > 0 ? juce::Button::ConnectedOnLeft : 0) | (i < 2 ? juce::Button::ConnectedOnRight : 0));
+            tabs[i].onClick = [this, i] { showPage (i); };
+            addAndMakeVisible (tabs[i]);
+        }
+        previous.setButtonText ("<");
+        next.setButtonText (">");
+        previous.onClick = [this] { stepPreset (-1); };
+        next.onClick = [this] { stepPreset (1); };
+        presetButton.onClick = [this] { openPresets(); };
+        for (auto* b : { &previous, &next, &presetButton }) addAndMakeVisible (b);
+
+        row.makeStrip = [this] (int m)
+        {
+            auto s = std::make_unique<Strip> (processor, m);
+            s->onDragStart = [this] (Strip& t, const juce::MouseEvent& e) { startCarry (t.module, e.getEventRelativeTo (this).getPosition(), false); };
+            s->onDragMove = [this] (Strip&, const juce::MouseEvent& e) { moveCarry (e.getEventRelativeTo (this).getPosition()); };
+            s->onDragEnd = [this] (Strip&, const juce::MouseEvent& e) { drop (e.getEventRelativeTo (this).getPosition()); };
+            s->onEdit = [this] (int module) { edit.select (module); showPage (1); };
+            // Se aplaza porque la casilla que lo pide se destruye al quitarla
+            s->onRemove = [safe = juce::Component::SafePointer<Content> (this)] (int module)
+            { juce::MessageManager::callAsync ([safe, module] { if (safe != nullptr) { safe->processor.removeFromChain (module); safe->refresh(); } }); };
+            return s;
+        };
+        row.onEmptyClick = [this] { search.grabKeyboardFocus(); openList(); };
+
+        search.setTextToShowWhenEmpty ("Buscar efecto...", col::faint);
+        search.setFont (juce::FontOptions (16.f));
+        search.setIndents (12, 7);
+        search.onTextChange = [this] { openList(); };
+        search.onReturnKey = [this] { if (list.isVisible() && ! list.items.empty()) { const int m = list.items.front(); closeList(); startCarry (m, getMouseXYRelative(), true); } };
+        search.onEscapeKey = [this] { closeList(); };
+        search.addMouseListener (this, true);
+
+        list.onPick = [this] (int m, const juce::MouseEvent& e) { startCarry (m, e.getEventRelativeTo (this).getPosition(), false); };
+        list.onDrag = [this] (int, const juce::MouseEvent& e) { moveCarry (e.getEventRelativeTo (this).getPosition()); };
+        list.onRelease = [this] (int m, const juce::MouseEvent& e)
+        {
+            const auto pos = e.getEventRelativeTo (this).getPosition();
+            // Un clic lo deja pegado al mouse; arrastrar y soltar tambien vale
+            if (e.getDistanceFromDragStart() > 8) drop (pos); else startCarry (m, pos, true);
+            closeList();
+        };
+        ghost.setInterceptsMouseClicks (false, false);
+        catcher.owner = this;
+
+        for (auto* c : std::initializer_list<juce::Component*> { &row, &edit, &master, &search, &mix, &out }) addAndMakeVisible (c);
+        for (auto* c : std::initializer_list<juce::Component*> { &list, &catcher, &ghost }) addChildComponent (c);
+        setWantsKeyboardFocus (true);
+        setSize (kWidth, kHeight);
+        showPage (0);
+        startTimerHz (20);
+    }
+
+    void showPage (int i)
+    {
+        page = i;
+        for (int t = 0; t < 3; ++t) tabs[t].setToggleState (t == i, juce::dontSendNotification);
+        row.setVisible (i == 0);
+        search.setVisible (i == 0);
+        edit.setVisible (i == 1);
+        master.setVisible (i == 2);
+        closeList();
+        refresh();
+        repaint();
+    }
+
+    void refresh()
+    {
+        const auto chain = processor.chain();
+        if (carried < 0) row.update (chain);
+        edit.update (chain);
+        const int index = processor.currentPreset();
+        presetButton.setButtonText (index >= 0 && index < (int) getPresets().size() ? utf8 (getPresets()[(size_t) index].name) : juce::String ("Elegir preset"));
+        if (page == 2) master.repaint();
+        repaint (kMeter);
+    }
+
+    //== Efecto pegado al mouse
+    void startCarry (int module, juce::Point<int> pos, bool sticky)
+    {
+        carried = module;
+        ghost.module = module;
+        row.setCarried (module);
+        ghost.setVisible (true);
+        ghost.toFront (false);
+        catcher.setVisible (sticky);
+        if (sticky) { catcher.toFront (false); ghost.toFront (false); grabKeyboardFocus(); }
+        moveCarry (pos);
+    }
+    void moveCarry (juce::Point<int> pos)
+    {
+        if (carried < 0) return;
+        ghost.setCentrePosition (pos);
+        row.insertAt = targetSlot (pos);
+        row.repaint();
+    }
+    void drop (juce::Point<int> pos)
+    {
+        if (carried < 0) return;
+        const int slot = targetSlot (pos), module = carried;
+        endCarry();
+        if (slot >= 0) processor.place (module, slot);
+        refresh();
+    }
+    void endCarry()
+    {
+        carried = -1;
+        row.insertAt = -1;
+        row.setCarried (-1);
+        ghost.setVisible (false);
+        catcher.setVisible (false);
+    }
+    void openList()
+    {
+        const auto wanted = plain (search.getText());
+        list.items.clear();
+        for (int m = 0; m < kNumModules; ++m)
+            if (! processor.isPresent (m) && plain (utf8 (kModules[m].name)).contains (wanted))
+                list.items.push_back (m);
+        list.setBounds (search.getX(), search.getBottom() + 4, 560, EffectList::heightFor ((int) list.items.size()));
+        list.setVisible (true);
+        list.toFront (false);
+        list.repaint();
+    }
+    void closeList()
+    {
+        list.setVisible (false);
+        search.setText ({}, false);
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (col::back);
+        g.setColour (col::cream);
+        g.fillRect (0, 0, kWidth, 58);
+        g.fillRect (0, kHeight - 84, kWidth, 84);
+        g.setColour (col::ink);
+        g.setFont (juce::FontOptions (25.f, juce::Font::bold));
+        g.drawText ("REVERB SUAVE", 20, 8, 240, 28, juce::Justification::centredLeft);
+        g.setFont (juce::FontOptions (13.f));
+        g.drawText ("todo en uno", 21, 33, 200, 16, juce::Justification::centredLeft);
+        // Franja de colores bajo el titulo
+        const int stripes[] = { mDist, mSat, mWobble, mEq, mReverb, mDelay, mChorus };
+        for (int i = 0; i < 7; ++i)
+        {
+            g.setColour (juce::Colour (kModules[stripes[i]].colour));
+            g.fillRect (i * kWidth / 7, 58, kWidth / 7 + 1, 5);
+        }
+        if (page == 0)
+        {
+            g.setColour (col::faint);
+            g.setFont (juce::FontOptions (13.f));
+            g.drawText (utf8 ("Elige un efecto y su\xc3\xa9ltalo en una casilla. Arrastra las tiras para cambiar el orden. Doble clic para editar."),
+                        360, 72, kWidth - 380, 36, juce::Justification::centredLeft);
+        }
+        const float db = juce::Decibels::gainToDecibels (processor.level.load(), -60.f);
+        g.setColour (col::creamDark);
+        g.fillRoundedRectangle (kMeter.toFloat(), 4.f);
+        g.setColour (db > -0.1f ? juce::Colour (0xffb23a3a) : juce::Colour (0xff3f9c86));
+        g.fillRoundedRectangle (kMeter.toFloat().withWidth ((float) kMeter.getWidth() * juce::jlimit (0.f, 1.f, (db + 60.f) / 60.f)), 4.f);
+        g.setColour (col::ink);
+        g.setFont (juce::FontOptions (13.f));
+        g.drawText (utf8 ("Nivel de salida"), kMeter.getX(), kMeter.getY() - 22, 200, 18, juce::Justification::centredLeft);
+    }
+
+    void resized() override
+    {
+        for (int i = 0; i < 3; ++i) tabs[i].setBounds (330 + i * 110, 13, 110, 32);
+        previous.setBounds (800, 13, 32, 32);
+        presetButton.setBounds (836, 13, 304, 32);
+        next.setBounds (1144, 13, 32, 32);
+        search.setBounds (16, 74, 330, 34);
+        row.setBounds (14, 116, kWidth - 28, kHeight - 84 - 116 - 8);
+        edit.setBounds (16, 76, kWidth - 32, kHeight - 84 - 76 - 10);
+        master.setBounds (12, 70, kWidth - 24, kHeight - 84 - 70 - 6);
+        mix.setBounds (kWidth - 230, kHeight - 82, 100, 80);
+        out.setBounds (kWidth - 120, kHeight - 82, 100, 80);
+    }
+
+    bool keyPressed (const juce::KeyPress& k) override
+    {
+        if (k == juce::KeyPress::escapeKey && carried >= 0) { endCarry(); refresh(); return true; }
+        return false;
+    }
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (search.isParentOf (e.eventComponent) || e.eventComponent == &search) openList();
+        else closeList();
+    }
+
+private:
+    struct Ghost : public juce::Component
+    {
+        Ghost() { setSize (150, 56); setAlpha (0.92f); }
+        void paint (juce::Graphics& g) override
+        {
+            if (module < 0) return;
+            g.setColour (juce::Colour (kModules[module].colour));
+            g.fillRoundedRectangle (getLocalBounds().toFloat(), 8.f);
+            g.setColour (col::cream);
+            g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (1.f), 8.f, 2.f);
+            drawIcon (g, module, { 8.f, 10.f, 36.f, 36.f }, col::cream);
+            g.setFont (juce::FontOptions (15.f, juce::Font::bold));
+            g.drawFittedText (utf8 (kModules[module].name), 52, 0, 92, 56, juce::Justification::centredLeft, 1);
+        }
+        int module = -1;
+    };
+    // Recibe el mouse mientras hay un efecto pegado a el
+    struct Catcher : public juce::Component
+    {
+        void mouseMove (const juce::MouseEvent& e) override { owner->moveCarry (e.getPosition()); }
+        void mouseDrag (const juce::MouseEvent& e) override { owner->moveCarry (e.getPosition()); }
+        void mouseUp (const juce::MouseEvent& e) override
+        {
+            if (e.mods.isRightButtonDown()) { owner->endCarry(); owner->refresh(); }
+            else owner->drop (e.getPosition());
+        }
+        Content* owner = nullptr;
+    };
+
+    static juce::String plain (const juce::String& s)
+    {
+        return s.toLowerCase().replaceCharacters (utf8 ("\xc3\xa1\xc3\xa9\xc3\xad\xc3\xb3\xc3\xba"), "aeiou").trim();
+    }
+    int targetSlot (juce::Point<int> pos) const
+    {
+        if (! row.getBounds().expanded (0, 20).contains (pos)) return -1;
+        const int others = (int) processor.chain().size() - (processor.isPresent (carried) ? 1 : 0);
+        return juce::jmin (others, row.slotAt (pos.x - row.getX()));
+    }
+    void stepPreset (int d)
+    {
+        const int n = (int) getPresets().size(), now = processor.currentPreset();
+        processor.applyPreset (now < 0 ? (d > 0 ? 0 : n - 1) : (now + d + n) % n);
+        refresh();
+    }
+    void openPresets()
+    {
+        juce::PopupMenu menu, sub;
+        const auto& all = getPresets();
+        for (size_t i = 0; i < all.size(); ++i)
+        {
+            sub.addItem ((int) i + 1, utf8 (all[i].name), true, (int) i == processor.currentPreset());
+            if (i + 1 == all.size() || std::strcmp (all[i].category, all[i + 1].category) != 0)
+            {
+                menu.addSubMenu (utf8 (all[i].category), sub);
+                sub.clear();
+            }
+        }
+        menu.setLookAndFeel (&getLookAndFeel());
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (presetButton),
+            [safe = juce::Component::SafePointer<Content> (this)] (int result)
+            { if (safe != nullptr && result > 0) { safe->processor.applyPreset (result - 1); safe->refresh(); } });
+    }
+    void timerCallback() override { refresh(); }
+
+    const juce::Rectangle<int> kMeter { 24, kHeight - 40, 420, 14 };
+    ReverbProcessor& processor;
+    juce::TextButton tabs[3], previous, next, presetButton;
+    juce::TextEditor search;
+    ChainRow row;
+    EditPage edit;
+    MasterPage master;
+    ParamControl mix, out;
+    EffectList list;
+    Catcher catcher;
+    Ghost ghost;
+    int page = 0, carried = -1;
+};
+
+class ReverbEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit ReverbEditor (ReverbProcessor& p) : AudioProcessorEditor (p), content (p)
+    {
+        setLookAndFeel (&look);
+        addAndMakeVisible (content);
+        setResizable (true, true);
+        setResizeLimits (Content::kWidth * 6 / 10, Content::kHeight * 6 / 10, Content::kWidth * 2, Content::kHeight * 2);
+        getConstrainer()->setFixedAspectRatio ((double) Content::kWidth / Content::kHeight);
+        setSize (Content::kWidth, Content::kHeight);
+    }
+    ~ReverbEditor() override { setLookAndFeel (nullptr); }
+    void resized() override { content.setTransform (juce::AffineTransform::scale ((float) getWidth() / (float) Content::kWidth)); }
+
+private:
+    RetroLook look;
+    juce::TooltipWindow tooltips { this };
+
+public:
+    Content content;
+
+private:
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ReverbEditor)
+};

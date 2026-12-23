@@ -1,0 +1,252 @@
+#pragma once
+#include <juce_audio_utils/juce_audio_utils.h>
+#include "Presets.h"
+
+inline juce::String utf8 (const char* s) { return juce::String::fromUTF8 (s); }
+
+inline juce::String valueText (int p, float v)
+{
+    const juce::String unit (kParams[p].unit);
+    if (unit == " Hz" && kParams[p].max > 50.f)
+        return v >= 1000.f ? juce::String (v * 0.001f, 1) + " kHz" : juce::String (juce::roundToInt (v)) + unit;
+    const int decimals = unit == " s" || unit == " Hz" || unit == " Q" || unit == " x" ? 2 : unit == " dB" || unit == " :1" ? 1 : 0;
+    const juce::String number = decimals > 0 ? juce::String (v, decimals) : juce::String (juce::roundToInt (v));
+    return ((unit == " st" && v > 0.5f) ? "+" : "") + number + unit;
+}
+
+class ReverbProcessor : public juce::AudioProcessor, private juce::Timer
+{
+public:
+    static constexpr int kBands = 64;
+
+    ReverbProcessor()
+        : AudioProcessor (BusesProperties()
+                              .withInput ("Input", juce::AudioChannelSet::stereo(), true)
+                              .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+          state (*this, nullptr, "ReverbSuave", createLayout())
+    {
+        for (int p = 0; p < kNumParams; ++p)
+            values[(size_t) p] = state.getRawParameterValue (kParams[p].id);
+        Order o = 0;
+        packOrder (kDefaultOrder, o);
+        order = o;
+        startTimerHz (5);
+    }
+    ~ReverbProcessor() override { stopTimer(); }
+
+    float value (int p) const { return values[(size_t) p]->load(); }
+    bool isOn (int module) const { return value (pOnReverb + module) > 0.5f; }
+
+    //== Fila de efectos: "order" ordena los 14; "present" dice cuales estan puestos en una casilla
+    std::vector<int> chain() const
+    {
+        std::vector<int> out;
+        const Order o = order.load();
+        for (int i = 0; i < kNumModules; ++i)
+            if (isPresent (moduleAt (o, i)))
+                out.push_back (moduleAt (o, i));
+        return out;
+    }
+    bool isPresent (int m) const { return isOn (m) || ((present.load() >> m) & 1u) != 0; }
+
+    void place (int module, int position)
+    {
+        auto list = chain();
+        list.erase (std::remove (list.begin(), list.end(), module), list.end());
+        list.insert (list.begin() + juce::jlimit (0, (int) list.size(), position), module);
+        const bool wasPresent = isPresent (module);
+        setChain (list);
+        if (! wasPresent)
+            setParam (pOnReverb + module, 1.f);
+    }
+    void removeFromChain (int module)
+    {
+        auto list = chain();
+        list.erase (std::remove (list.begin(), list.end(), module), list.end());
+        setParam (pOnReverb + module, 0.f);
+        setChain (list);
+    }
+
+    void setParam (int p, float v)
+    {
+        auto* param = state.getParameter (kParams[p].id);
+        param->beginChangeGesture();
+        param->setValueNotifyingHost (param->convertTo0to1 (v));
+        param->endChangeGesture();
+    }
+
+    void applyPreset (int index)
+    {
+        EffectChain::Values v;
+        Order o = 0;
+        if (! readPreset (getPresets()[(size_t) index], v, o))
+            return;
+        for (int p = 0; p < kNumParams; ++p)
+            if (p != pOut)
+                setParam (p, v[(size_t) p]);
+        order = o;
+        present = 0;
+        state.state.setProperty ("preset", index, nullptr);
+        updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+    }
+    int currentPreset() const { return (int) state.state.getProperty ("preset", -1); }
+
+    //== Audio
+    void prepareToPlay (double sampleRate, int) override
+    {
+        pushParams();
+        chainEngine.prepare (sampleRate);
+        setLatencySamples (chainEngine.latency());
+        rate = sampleRate;
+    }
+
+    void processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) override
+    {
+        juce::ScopedNoDenormals noDenormals;
+        if (auto* head = getPlayHead())
+            if (auto position = head->getPosition())
+                if (auto b = position->getBpm())
+                    bpm = juce::jmax (20.0, *b);
+        pushParams();
+
+        auto* left = buffer.getWritePointer (0);
+        auto* right = getTotalNumOutputChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
+        const bool stereoIn = right != nullptr && getTotalNumInputChannels() > 1;
+        float peak = 0.f, limited = 0.f;
+        for (int i = 0; i < buffer.getNumSamples(); ++i)
+        {
+            float l = left[i], r = stereoIn ? right[i] : l;
+            chainEngine.process (l, r);
+            left[i] = right != nullptr ? l : 0.5f * (l + r);
+            if (right != nullptr)
+                right[i] = r;
+            peak = juce::jmax (peak, std::abs (l), std::abs (r));
+            limited = juce::jmax (limited, chainEngine.limiterReduction());
+        }
+        level = juce::jmax (peak, level.load() * 0.85f);
+        compMeter = chainEngine.compReduction();
+        limitMeter = juce::jmax (limited, limitMeter.load() * 0.9f);
+        wantedLatency = chainEngine.latency();
+        for (int b = 0; b < kBands; ++b)
+            cuts[(size_t) b] = isOn (mMRes) ? chainEngine.cutAt (bandHz ((float) b + 0.5f)) : 0.f;
+    }
+    // Banda 0..kBands repartida de 40 Hz a 20 kHz
+    static float bandHz (float band) { return 40.f * std::pow (500.f, band / (float) kBands); }
+
+    bool isBusesLayoutSupported (const BusesLayout& layouts) const override
+    {
+        const auto in = layouts.getMainInputChannelSet(), out = layouts.getMainOutputChannelSet();
+        const auto mono = juce::AudioChannelSet::mono(), stereo = juce::AudioChannelSet::stereo();
+        return (out == stereo && (in == stereo || in == mono)) || (out == mono && in == mono);
+    }
+    void releaseResources() override {}
+    void reset() override { chainEngine.reset(); }
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return "Reverb Suave"; }
+    bool acceptsMidi() const override { return false; }
+    bool producesMidi() const override { return false; }
+    double getTailLengthSeconds() const override { return juce::jmax (isOn (mReverb) ? value (pDecay) : 0.f, isOn (mDelay) ? 20.f : 0.f) + 0.5; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return {}; }
+    void changeProgramName (int, const juce::String&) override {}
+
+    void getStateInformation (juce::MemoryBlock& dest) override
+    {
+        auto copy = state.copyState();
+        juce::String text;
+        for (int i = 0; i < kNumModules; ++i)
+            text << kModules[moduleAt (order.load(), i)].letter;
+        copy.setProperty ("order", text, nullptr);
+        copy.setProperty ("present", (int) present.load(), nullptr);
+        if (auto xml = copy.createXml())
+            copyXmlToBinary (*xml, dest);
+    }
+    void setStateInformation (const void* data, int bytes) override
+    {
+        auto xml = getXmlFromBinary (data, bytes);
+        if (xml == nullptr || ! xml->hasTagName (state.state.getType()))
+            return;
+        const auto tree = juce::ValueTree::fromXml (*xml);
+        Order o = 0;
+        if (packOrder (tree.getProperty ("order").toString().toRawUTF8(), o))
+            order = o;
+        present = (std::uint32_t) (int) tree.getProperty ("present", 0);
+        state.replaceState (tree);
+    }
+
+    juce::AudioProcessorValueTreeState state;
+    std::atomic<float> level { 0.f }, compMeter { 0.f }, limitMeter { 0.f };
+    std::array<std::atomic<float>, kBands> cuts {};
+    double rate = 48000.0;
+
+private:
+    static juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
+    {
+        juce::AudioProcessorValueTreeState::ParameterLayout layout;
+        for (int p = 0; p < kNumParams; ++p)
+        {
+            const auto& k = kParams[p];
+            const juce::ParameterID id (k.id, 1);
+            const juce::String name = (k.module < kAllModules ? utf8 (kModules[k.module].name) + ": " : juce::String()) + utf8 (k.name);
+            if (k.kind == kBool)
+                layout.add (std::make_unique<juce::AudioParameterBool> (id, name, k.def > 0.5f));
+            else if (k.kind == kChoice)
+                layout.add (std::make_unique<juce::AudioParameterChoice> (id, name, juce::StringArray::fromTokens (utf8 (k.choices), "|", ""), (int) k.def));
+            else
+            {
+                juce::NormalisableRange<float> range (k.min, k.max, k.kind == kStep ? 1.f : 0.f);
+                if (k.kind == kFloat)
+                    range.setSkewForCentre (k.centre);
+                layout.add (std::make_unique<juce::AudioParameterFloat> (id, name, range, k.def,
+                    juce::AudioParameterFloatAttributes().withStringFromValueFunction ([p] (float v, int) { return valueText (p, v); })));
+            }
+        }
+        return layout;
+    }
+
+    void setChain (const std::vector<int>& list)
+    {
+        Order o = 0;
+        std::uint32_t mask = 0;
+        int n = 0;
+        auto add = [&] (int m) { o |= (Order) m << (4 * n++); mask |= 1u << m; };
+        for (int m : list) add (m);
+        const std::uint32_t visible = mask;
+        for (int i = 0; i < kNumModules; ++i)
+            if (const int m = moduleAt (order.load(), i); ((mask >> m) & 1u) == 0) add (m);
+        order = o;
+        present = visible;
+        updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+    }
+
+    void pushParams()
+    {
+        static constexpr float beats[] = { 0.f, 2.f, 1.f, 0.75f, 0.5f, 1.f / 3.f, 0.25f };
+        EffectChain::Values v;
+        for (int p = 0; p < kNumParams; ++p)
+            v[(size_t) p] = value (p);
+        const int division = juce::jlimit (0, 6, juce::roundToInt (v[pSync]));
+        if (division > 0)
+            v[pDTime] = (float) (60000.0 / bpm) * beats[division];
+        chainEngine.setParams (v);
+        chainEngine.setOrder (order.load());
+    }
+
+    void timerCallback() override
+    {
+        if (wantedLatency.load() != getLatencySamples())
+            setLatencySamples (wantedLatency.load());
+    }
+
+    EffectChain chainEngine;
+    double bpm = 120.0;
+    std::array<std::atomic<float>*, kNumParams> values {};
+    std::atomic<Order> order { 0 };
+    std::atomic<std::uint32_t> present { 0 };
+    std::atomic<int> wantedLatency { 0 };
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ReverbProcessor)
+};

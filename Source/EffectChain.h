@@ -142,6 +142,7 @@ public:
     // Retraso que añade la pestaña Master, para que el programa lo compense
     int latency() const { return (isOn (mMRes) ? ResonanceTamer::kLatency : 0) + (isOn (mMLim) ? limiter.latency() : 0); }
 
+    float cutAt (float hz) const { return tamer.reductionAt (std::min (ResonanceTamer::N / 2, (int) (hz * (float) ResonanceTamer::N / fs + 0.5f))); }
     float compReduction() const { return isOn (mMComp) ? masterComp.reduction : 0.f; }
     float limiterReduction() const { return isOn (mMLim) ? limiter.reduction : 0.f; }
 
@@ -217,7 +218,7 @@ private:
                     s = 0.70710678f * (s + shifter[(size_t) (2 + c)].process (wet[c], shiftDown, false));
                 shLp[c] += shCoef * (s - shLp[c]);
             }
-            const float g = 2.f * kShimmerGain * cur[pShimmer] * 0.01f;
+            const float g = 2.f * shGain * cur[pShimmer] * 0.01f;
             for (int c = 0; c < 2; ++c)
                 shOut[c] = 0.5f * std::tanh (g * shLp[c]);
         }
@@ -344,6 +345,8 @@ private:
         outGain = std::pow (10.f, 0.05f * cur[pOut]);
         shiftUp = std::pow (2.f, target[pShift] / 12.f);
         shiftDown = 1.f / shiftUp;
+        // Con colas largas o intervalos cortos la energia tarda en salir del bucle: se baja para que siempre se apague
+        shGain = kShimmerGain * std::min (1.f, std::sqrt (6.f / cur[pDecay])) * (target[pShift] > 11.5f ? 1.f : 0.7f) * (target[pShMode] > 0.5f ? 0.8f : 1.f);
         shCoef = lowpass (1500.f * std::pow (8.f, 0.01f * cur[pShTone]));
         echoLpCoef = lowpass (1000.f * std::pow (12.f, 0.01f * cur[pDTone]));
         echoHpCoef = lowpass (cur[pDCut]);
@@ -404,7 +407,7 @@ private:
     float onePole (float sec) const { return 1.f - std::exp (-1.f / (sec * fs)); }
     float clampDelay (float ms) const { return std::min (std::max (ms, 5.f) * 0.001f, kMaxDelaySec) * fs; }
 
-    static constexpr float kShimmerGain = 1.1f;
+    static constexpr float kShimmerGain = 1.3f;
 
     float fs = 48000.f;
     Values target, cur;
@@ -429,7 +432,7 @@ private:
     Limiter limiter;
     float shLp[2] {}, shOut[2] {}, echoHp[2] {}, echoLp[2] {}, satLp[2] {}, satDc[2] {};
     float orderFade = 1.f, fastSlew = 0.f, delaySlew = 0.f, delaySamples = 0.f, pingNow = 0.f, outGain = 1.f;
-    float shiftUp = 2.f, shiftDown = 0.5f, shCoef = 0.f, echoLpCoef = 0.f, echoHpCoef = 0.f, chorusPhase = 0.f;
+    float shiftUp = 2.f, shiftDown = 0.5f, shGain = 1.f, shCoef = 0.f, echoLpCoef = 0.f, echoHpCoef = 0.f, chorusPhase = 0.f;
     float satGain = 1.f, satTrim = 1.f, satLpCoef = 1.f, dcCoef = 0.f;
     float dryPeak = 0.f, dryEnv = 0.f, wetEnv = 0.f, compAttack = 0.f, compRelease = 0.f, duckAttack = 0.f, duckRelease = 0.f;
     float gateEnv = 0.f, gate = 0.f, gateRelease = 0.f, gateOpen = 0.f, gateClose = 0.f, gateThresh = 0.f;
