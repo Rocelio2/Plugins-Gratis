@@ -122,7 +122,7 @@ public:
         if (order != nextOrder && orderFade < 0.002f) { order = nextOrder; sequence = decodeOrder (order); }
         beat += beatStep;
 
-        // La cola de la reverb viaja aparte (tail) para que EQ, compresor y puerta puedan tocar solo esa parte.
+        // La cola de la reverb viaja aparte (tail) para que la puerta pueda cortar solo esa parte.
         // Un efecto que necesita el sonido junto (distorsion, chorus...) las une.
         float w[2] = { left, right };
         tail[0] = tail[1] = 0.f;
@@ -216,11 +216,13 @@ private:
                 engine.reset();
                 for (auto& s : shifter) s.reset();
                 for (int c = 0; c < 2; ++c) shLp[c] = shOut[c] = 0.f;
+                resetWet (0);
                 break;
             case mDelay:
                 for (auto& d : echo) d.clear();
                 delaySamples = clampDelay (target[pDTime]);
                 for (int c = 0; c < 2; ++c) echoHp[c] = echoLp[c] = 0.f;
+                resetWet (1);
                 break;
             case mChorus: for (auto& d : chorusLine) d.clear(); chorusPhase = 0.f; break;
             case mSat:    for (int c = 0; c < 2; ++c) satLp[c] = satDc[c] = 0.f; break;
@@ -271,6 +273,7 @@ private:
         }
         else
             shOut[0] = shOut[1] = 0.f;
+        shapeWet (0, wet, cur[pRComp]);
         const float angle = cur[pRMix] * 0.015707963f, direct = std::cos (angle), level = std::sin (angle) * duckGain (mReverb, 0, cur[pRDuck]);
         for (int c = 0; c < 2; ++c) { x[c] *= direct; tail[c] = level * wet[c]; }
         hasTail = true;
@@ -290,7 +293,9 @@ private:
         const float in[2] = { x[0] + tail[0], x[1] + tail[1] };
         echo[0].push (in[0] + pingNow * 0.5f * (in[1] - in[0]) + fb * (echoLp[0] + pingNow * (echoLp[1] - echoLp[0])));
         echo[1].push ((1.f - pingNow) * in[1] + fb * (echoLp[1] + pingNow * (echoLp[0] - echoLp[1])));
-        for (int c = 0; c < 2; ++c) x[c] += level * echoLp[c];
+        float wet[2] = { echoLp[0], echoLp[1] };
+        shapeWet (1, wet, cur[pDComp]);
+        for (int c = 0; c < 2; ++c) x[c] += level * wet[c];
     }
 
     // Dos lecturas por canal; en el derecho el vaiven va invertido, y eso abre el estereo
@@ -325,13 +330,30 @@ private:
         }
     }
 
-    // "Solo reverb" se aplica a la cola si existe en ese punto; si no, a todo
+    // EQ y compresor propios de la reverb (0) y del delay (1): solo tocan su efecto
+    void resetWet (int i) { for (auto& b : wetEq[i]) b.clear(); wetCompEnv[i] = 0.f; }
+    void shapeWet (int i, float* wet, float percent)
+    {
+        for (int c = 0; c < 2; ++c) for (auto& b : wetEq[i]) wet[c] = b.run (wet[c], c);
+        const float level = std::max (std::abs (wet[0]), std::abs (wet[1])), comp = 0.01f * percent;
+        wetCompEnv[i] += (level > wetCompEnv[i] ? wetCompAttack : wetCompRelease) * (level - wetCompEnv[i]);
+        if (comp < 0.0005f) return;
+        const float g = std::pow (10.f, 0.05f * (16.f * comp - squash (wetCompEnv[i], comp, 3.f)));
+        wet[0] *= g;
+        wet[1] *= g;
+    }
+    static float squash (float env, float comp, float strength)
+    {
+        const float over = toDb (env) + 12.f + 24.f * comp;
+        return over > 0.f ? over * (1.f - 1.f / (1.f + strength * comp)) : 0.f;
+    }
+
     void runEq (float* x)
     {
         for (int c = 0; c < 2; ++c)
         {
             if (hasTail) for (auto& b : eq[1]) tail[c] = b.run (tail[c], c);
-            if (! hasTail || target[pEqTo] > 0.5f) for (auto& b : eq[0]) x[c] = b.run (x[c], c);
+            for (auto& b : eq[0]) x[c] = b.run (x[c], c);
         }
     }
 
@@ -372,18 +394,14 @@ private:
     void runComp (float* x)
     {
         const bool fromOutside = target[pCompSrc] > 0.5f;
-        const bool all = ! hasTail || target[pCompTo] > 0.5f;
-        const float l = tail[0] + (all ? x[0] : 0.f), r = tail[1] + (all ? x[1] : 0.f);
-        const float level = fromOutside ? external : std::max (std::abs (l), std::abs (r)), comp = 0.01f * cur[pComp], duck = 0.01f * cur[pDuck];
+        const float l = tail[0] + x[0], r = tail[1] + x[1], comp = 0.01f * cur[pComp];
+        const float level = fromOutside ? external : std::max (std::abs (l), std::abs (r));
         wetEnv += (level > wetEnv ? compAttack : compRelease) * (level - wetEnv);
-        float down = 0.f;
-        const float over = toDb (wetEnv) + 12.f + 24.f * comp;
-        if (over > 0.f) down += over * (1.f - 1.f / (1.f + (fromOutside ? 7.f : 3.f) * comp));
-        down += 18.f * duck * std::min (1.f, std::max (0.f, (toDb (dryEnv) + 40.f) / 20.f));
+        const float down = squash (wetEnv, comp, fromOutside ? 7.f : 3.f);
         ducked[mComp] = down;
         // Con otra pista solo baja: subir el volumen no tendria sentido
         const float g = std::pow (10.f, 0.05f * ((fromOutside ? 0.f : 16.f * comp) - down));
-        for (int c = 0; c < 2; ++c) { tail[c] *= g; if (all) x[c] *= g; }
+        for (int c = 0; c < 2; ++c) { tail[c] *= g; x[c] *= g; }
     }
 
     void runGate (float* x)
@@ -427,7 +445,11 @@ private:
         compAttack = onePole (0.001f * cur[pCAtk]);
         compRelease = onePole (0.001f * cur[pCRel]);
         duckAttack = onePole (0.005f);
-        duckRelease = onePole (0.001f * cur[pDRel]);
+        duckRelease = onePole (0.12f);
+        wetCompAttack = onePole (0.01f);
+        wetCompRelease = onePole (0.15f);
+        if (isOn (mReverb)) setWetEq (0, pRLowG);
+        if (isOn (mDelay)) setWetEq (1, pDLowG);
         duckHold = onePole (0.03f);
         // En el tiempo de la perilla ya ha vuelto el 90 %
         autoDuckRelease[0] = onePole (0.000434f * cur[pRDuckRel]);
@@ -435,6 +457,13 @@ private:
         gateThresh = std::pow (10.f, 0.05f * target[pSens]);
         gateOpen = onePole (0.001f);
         gateClose = onePole (0.001f * cur[pGRel]);
+    }
+
+    void setWetEq (int i, int first)
+    {
+        wetEq[i][0].shelf (cur[(size_t) first + 1], cur[(size_t) first], -1.f, fs);
+        wetEq[i][1].peak (cur[(size_t) first + 3], cur[(size_t) first + 2], 0.7f, fs);
+        wetEq[i][2].shelf (cur[(size_t) first + 5], cur[(size_t) first + 4], 1.f, fs);
     }
 
     ReverbParams reverbParams() const
@@ -491,6 +520,8 @@ private:
     std::array<PitchShifter, 4> shifter;
     std::array<DelayLine, 2> echo, chorusLine;
     std::array<std::array<Biquad, 3>, 2> eq; // [0] sonido directo, [1] cola de la reverb
+    std::array<Biquad, 3> wetEq[2];
+    float wetCompEnv[2] {}, wetCompAttack = 0.f, wetCompRelease = 0.f;
     std::array<Tuner, 2> tuner;
     Distortion distortion;
     NoiseMaker noise;

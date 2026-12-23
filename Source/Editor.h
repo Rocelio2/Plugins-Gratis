@@ -1,5 +1,21 @@
 #pragma once
-#include "Look.h"
+#include "EqGraph.h"
+
+// Menu con los presets de un solo efecto
+inline void openModulePresets (ReverbProcessor& p, int module, juce::Component& button)
+{
+    juce::PopupMenu menu;
+    menu.addSectionHeader ("Presets de " + utf8 (kModules[module].name));
+    const auto& all = getModulePresets();
+    for (size_t i = 0; i < all.size(); ++i)
+        if (all[i].module == kModules[module].letter)
+            menu.addItem ((int) i + 1, utf8 (all[i].name));
+    menu.setLookAndFeel (&button.getLookAndFeel());
+    const juce::Component::SafePointer<juce::Component> safe (&button);
+    auto* processor = &p;
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (button),
+        [safe, processor] (int result) { if (safe != nullptr && result > 0) processor->applyModulePreset (result - 1); });
+}
 
 // Cuanto esta bajando un efecto en este momento
 inline void drawDuckMeter (juce::Graphics& g, juce::Rectangle<float> r, float db)
@@ -44,8 +60,12 @@ public:
                 addAndMakeVisible (c);
                 if (kParams[i].basic == 2) main.reset (c); else minor.add (c);
             }
+        if (m == mEq) { eq = std::make_unique<EqGraph> (p, m, true); addAndMakeVisible (*eq); }
         addAndMakeVisible (power);
         addAndMakeVisible (cross);
+        addAndMakeVisible (presets);
+        presets.setTooltip (utf8 ("Presets de este efecto"));
+        presets.onClick = [this] { openModulePresets (processor, module, presets); };
         cross.onClick = [this] { if (onRemove) onRemove (module); };
         setMouseCursor (juce::MouseCursor::DraggingHandCursor);
         refresh();
@@ -90,10 +110,13 @@ public:
         auto top = r.removeFromTop (24);
         power.setBounds (top.removeFromLeft (26));
         cross.setBounds (top.removeFromRight (26));
+        presets.setButtonText (top.getWidth() > 64 ? "Presets" : "...");
+        presets.setBounds (top.withSizeKeepingCentre (juce::jmin (78, top.getWidth()), 19));
         auto band = r.removeFromBottom ((int) kBand - 6);
         if (main) main->setBounds (band.reduced (2, 8));
         r.removeFromTop (92);
         if (ReverbProcessor::hasMeter (module)) meter = r.removeFromBottom (24).reduced (5, 3);
+        if (eq) eq->setBounds (r.removeFromBottom (72).reduced (5, 3));
         if (module == mPump) shape = r.removeFromBottom (56).reduced (5, 3);
         const int h = minor.isEmpty() ? 0 : juce::jmin (92, r.getHeight() / minor.size());
         for (auto* c : minor)
@@ -116,8 +139,10 @@ private:
     ReverbProcessor& processor;
     PowerButton power;
     CrossButton cross;
+    juce::TextButton presets;
     juce::OwnedArray<ParamControl> minor;
     std::unique_ptr<ParamControl> main;
+    std::unique_ptr<EqGraph> eq;
     juce::Rectangle<int> meter, shape;
     bool lit = true, dragging = false;
 };
@@ -251,13 +276,20 @@ private:
 class DetailPanel : public juce::Component
 {
 public:
-    explicit DetailPanel (ReverbProcessor& p) : processor (p) {}
+    explicit DetailPanel (ReverbProcessor& p) : processor (p)
+    {
+        presets.setButtonText ("Presets del efecto");
+        presets.onClick = [this] { if (module >= 0) openModulePresets (processor, module, presets); };
+        addChildComponent (presets);
+    }
     void show (int m)
     {
         if (m == module) return;
         module = m;
         controls.clear();
+        presets.setVisible (m >= 0);
         power.reset();
+        eq.reset();
         if (m >= 0)
         {
             power = std::make_unique<PowerButton> (processor, m);
@@ -266,6 +298,7 @@ public:
                 if (kParams[i].module == m)
                     addAndMakeVisible (controls.add (new ParamControl (processor, i, juce::Colour (kModules[m].colour), false)));
         }
+        if (! eqBandsOf (m).empty()) { eq = std::make_unique<EqGraph> (processor, m); addAndMakeVisible (*eq); }
         resized();
         repaint();
     }
@@ -282,6 +315,14 @@ public:
         const juce::Colour c (kModules[module].colour);
         g.setGradientFill ({ c, 0.f, 0.f, c.darker (0.8f), 0.f, r.getBottom(), false });
         g.fillRoundedRectangle (r, 9.f);
+        if (! ownBand.isEmpty())
+        {
+            g.setColour (col::ink.withAlpha (0.35f));
+            g.fillRoundedRectangle (ownBand.toFloat(), 8.f);
+            g.setColour (col::cream);
+            g.setFont (juce::FontOptions (14.f, juce::Font::bold));
+            g.drawText (utf8 (module == mReverb ? "EQ, compresor y ducking solo de la reverb" : "EQ, compresor y ducking solo del delay"), ownBand.withHeight (26).withTrimmedLeft (14), juce::Justification::centredLeft);
+        }
         drawIcon (g, module, { 24.f, 18.f, 52.f, 52.f }, col::cream);
         g.setColour (col::cream);
         g.setFont (juce::FontOptions (26.f, juce::Font::bold));
@@ -293,14 +334,39 @@ public:
     }
     void resized() override
     {
+        presets.setBounds (330, 16, 190, 28);
         if (power) power->setBounds (getWidth() - 50, 24, 34, 34);
         if (controls.isEmpty()) return;
         auto r = getLocalBounds().reduced (24).withTrimmedTop (66);
-        const int n = controls.size(), columns = n > 18 ? 7 : n > 10 ? 6 : n > 6 ? 4 : juce::jmin (n, 4), rows = (n + columns - 1) / columns;
-        const int h = juce::jmin (165, r.getHeight() / rows);
-        r = r.withSizeKeepingCentre (r.getWidth(), h * rows);
-        for (int i = 0; i < n; ++i)
-            controls[i]->setBounds (juce::Rectangle<int> (r.getX() + (i % columns) * r.getWidth() / columns, r.getY() + (i / columns) * h, r.getWidth() / columns, h).reduced (6));
+        const int n = controls.size();
+        auto place = [this] (int first, int last, juce::Rectangle<int> box, int columns)
+        {
+            const int rows = juce::jmax (1, (last - first + columns - 1) / columns), h = juce::jmin (165, box.getHeight() / rows);
+            box = box.withSizeKeepingCentre (box.getWidth(), h * rows);
+            for (int i = first; i < last; ++i)
+                controls[i]->setBounds (juce::Rectangle<int> (box.getX() + ((i - first) % columns) * box.getWidth() / columns, box.getY() + ((i - first) / columns) * h, box.getWidth() / columns, h).reduced (4));
+        };
+        ownBand = {};
+        if (module == mReverb || module == mDelay)
+        {
+            // Abajo, una franja con la EQ, el compresor y el ducking propios
+            int own = 0;
+            while (own < n && controls[own]->param != pRLowG && controls[own]->param != pDLowG) ++own;
+            ownBand = r.removeFromBottom (206).expanded (10, 6);
+            auto band = ownBand.withTrimmedTop (26).reduced (10, 6);
+            place (0, own, r.withTrimmedBottom (8), module == mReverb ? 8 : 6);
+            if (eq) eq->setBounds (band.removeFromLeft (band.getWidth() * 44 / 100));
+            band.removeFromLeft (8);
+            place (own, own + 6, band.removeFromTop (band.getHeight() / 2), 6);
+            place (own + 6, n, band, n - own - 6);
+        }
+        else if (module == mEq)
+        {
+            if (eq) eq->setBounds (r.removeFromTop (r.getHeight() - 150));
+            place (0, n, r, n);
+        }
+        else
+            place (0, n, r, n > 10 ? 6 : n > 6 ? 4 : juce::jmin (n, 4));
     }
     int current() const { return module; }
     void refreshMeter() { if (module >= 0 && ReverbProcessor::hasMeter (module)) repaint (meterArea().withHeight (74)); }
@@ -309,6 +375,9 @@ public:
 private:
     ReverbProcessor& processor;
     int module = -1;
+    juce::TextButton presets;
+    std::unique_ptr<EqGraph> eq;
+    juce::Rectangle<int> ownBand;
     juce::OwnedArray<ParamControl> controls;
     std::unique_ptr<PowerButton> power;
 };
@@ -366,6 +435,7 @@ public:
     MasterPanel (ReverbProcessor& p, int m) : processor (p), module (m), power (p, m)
     {
         addAndMakeVisible (power);
+        if (m == mMEq) { eq = std::make_unique<EqGraph> (p, m); addAndMakeVisible (*eq); }
         for (int i = 0; i < kNumParams; ++i)
             if (kParams[i].module == m)
                 addAndMakeVisible (controls.add (new ParamControl (p, i, juce::Colour (kModules[m].colour), false)));
@@ -381,35 +451,14 @@ public:
         g.setFont (juce::FontOptions (17.f, juce::Font::bold));
         g.drawText (utf8 (kModules[module].name), 40, 8, getWidth() - 50, 22, juce::Justification::centredLeft);
 
+        if (eq) return;
         const auto screen = graph().toFloat();
         g.setColour (col::ink);
         g.fillRoundedRectangle (screen, 5.f);
         juce::Graphics::ScopedSaveState save (g);
         g.reduceClipRegion (graph());
         const auto bright = on ? juce::Colour (0xffffe08a) : col::faint;
-        if (module == mMEq)
-        {
-            EffectChain::Values v;
-            for (int i = 0; i < kNumParams; ++i) v[(size_t) i] = processor.value (i);
-            std::array<Biquad, 5> bands;
-            const float fs = (float) processor.rate;
-            EffectChain::setMasterEq (bands, v, fs);
-            g.setColour (col::faint.withAlpha (0.35f));
-            for (float db : { -12.f, 0.f, 12.f }) g.drawHorizontalLine ((int) (screen.getCentreY() - db * screen.getHeight() / 34.f), screen.getX(), screen.getRight());
-            for (float hz : { 100.f, 1000.f, 10000.f }) g.drawVerticalLine ((int) xFor (hz, screen), screen.getY(), screen.getBottom());
-            juce::Path curve;
-            for (int i = 0; i <= 160; ++i)
-            {
-                const float t = (float) i / 160.f, hz = juce::jmin (20.f * std::pow (1000.f, t), 0.49f * fs);
-                float db = 0.f;
-                for (auto& b : bands) db += b.magnitudeDb (hz, fs);
-                const juce::Point<float> pt (screen.getX() + t * screen.getWidth(), screen.getCentreY() - juce::jlimit (-30.f, 30.f, db) * screen.getHeight() / 34.f);
-                if (i == 0) curve.startNewSubPath (pt); else curve.lineTo (pt);
-            }
-            g.setColour (bright);
-            g.strokePath (curve, juce::PathStrokeType (2.2f));
-        }
-        else if (module == mMRes)
+        if (module == mMRes)
         {
             g.setColour (bright);
             for (int b = 0; b < ReverbProcessor::kBands; ++b)
@@ -430,6 +479,7 @@ public:
     void resized() override
     {
         power.setBounds (8, 6, 26, 26);
+        if (eq) eq->setBounds (graph());
         auto r = getLocalBounds().reduced (10);
         r.removeFromTop (30 + graphHeight());
         const int n = controls.size(), columns = module == mMRes ? 4 : module == mMEq ? 6 : n, rows = (n + columns - 1) / columns;
@@ -439,8 +489,8 @@ public:
     juce::Rectangle<int> graph() const { return getLocalBounds().reduced (10).withTrimmedTop (26).withHeight (graphHeight()); }
 
 private:
-    int graphHeight() const { return module == mMRes || module == mMEq ? 90 : 52; }
-    static float xFor (float hz, juce::Rectangle<float> r) { return r.getX() + r.getWidth() * std::log (hz / 20.f) / std::log (1000.f); }
+    int graphHeight() const { return module == mMEq ? 124 : module == mMRes ? 90 : 52; }
+    std::unique_ptr<EqGraph> eq;
     ReverbProcessor& processor;
     const int module;
     PowerButton power;
@@ -487,7 +537,9 @@ public:
         previous.onClick = [this] { stepPreset (-1); };
         next.onClick = [this] { stepPreset (1); };
         presetButton.onClick = [this] { openPresets(); };
+        masterPresets.onClick = [this] { openMasterPresets(); };
         for (auto* b : { &previous, &next, &presetButton }) addAndMakeVisible (b);
+        addChildComponent (masterPresets);
 
         row.makeStrip = [this] (int m)
         {
@@ -543,6 +595,7 @@ public:
         search.setVisible (i == 0);
         edit.setVisible (i == 1);
         master.setVisible (i == 2);
+        masterPresets.setVisible (i == 2);
         closeList();
         refresh();
         repaint();
@@ -559,6 +612,8 @@ public:
         edit.update (chain);
         const int index = processor.currentPreset();
         presetButton.setButtonText (index >= 0 && index < (int) getPresets().size() ? utf8 (getPresets()[(size_t) index].name) : juce::String ("Elegir preset"));
+        const int m = processor.currentMasterPreset();
+        masterPresets.setButtonText (m >= 0 && m < (int) getMasterPresets().size() ? utf8 (getMasterPresets()[(size_t) m].name) : utf8 ("Presets de m\xc3\xa1ster y mezcla"));
         if (page == 2) master.repaint();
         repaint (kMeter);
     }
@@ -664,6 +719,7 @@ public:
         fitRow();
         edit.setBounds (16, 76, kWidth - 32, kHeight - 84 - 76 - 10);
         master.setBounds (12, 70, kWidth - 24, kHeight - 84 - 70 - 6);
+        masterPresets.setBounds (560, kHeight - 60, 340, 36);
         mix.setBounds (kWidth - 230, kHeight - 82, 100, 80);
         out.setBounds (kWidth - 120, kHeight - 82, 100, 80);
     }
@@ -750,6 +806,25 @@ private:
             [safe] (int result)
             { if (safe != nullptr && result > 0) { safe->processor.applyPreset (result - 1); safe->refresh(); } });
     }
+    void openMasterPresets()
+    {
+        juce::PopupMenu menu, sub;
+        const auto& all = getMasterPresets();
+        for (size_t i = 0; i < all.size(); ++i)
+        {
+            sub.addItem ((int) i + 1, utf8 (all[i].name), true, (int) i == processor.currentMasterPreset());
+            if (i + 1 == all.size() || std::strcmp (all[i].group, all[i + 1].group) != 0)
+            {
+                menu.addSubMenu (utf8 (all[i].group), sub);
+                sub.clear();
+            }
+        }
+        menu.setLookAndFeel (&getLookAndFeel());
+        const juce::Component::SafePointer<Content> safe (this);
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (masterPresets),
+            [safe] (int result)
+            { if (safe != nullptr && result > 0) { safe->processor.applyMasterPreset (result - 1); safe->refresh(); } });
+    }
     void timerCallback() override
     {
         refresh();
@@ -758,7 +833,7 @@ private:
 
     const juce::Rectangle<int> kMeter { 24, kHeight - 40, 420, 14 };
     ReverbProcessor& processor;
-    juce::TextButton tabs[3], previous, next, presetButton;
+    juce::TextButton tabs[3], previous, next, presetButton, masterPresets;
     juce::TextEditor search;
     ChainRow row;
     juce::Viewport rowView; // despues de row: se destruye antes que ella

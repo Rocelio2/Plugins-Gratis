@@ -62,18 +62,32 @@ int main (int, char** argv)
     content.showPage (0); play(); shot ("5_todos.png");
     for (int m = mGate; m <= mSpeaker; ++m) p.removeFromChain (m);
     p.setParam (pRType, 1.f); p.setParam (pRDuck, 80.f); p.setParam (pDDuck, 60.f); play(); shot ("7_ducking_y_sidechain.png");
-    content.showPage (1); shot ("8_editar_reverb.png");
+    content.showPage (1);
+    p.removeFromChain (mReverb); shot ("9_editar_delay.png"); p.place (mReverb, 0); play();
     check (p.ducks[mReverb].load() > 3.f && p.ducks[mDelay].load() > 3.f, "medidores de ducking");
     { // Con la entrada de sidechain conectada: canales 3 y 4
       ReverbProcessor q; auto layout = q.getBusesLayout(); check (layout.inputBuses.size() == 2 && layout.inputBuses[1].size() == 2, "entrada de sidechain");
-      q.setParam (pOnReverb, 0.f); q.setParam (pOnComp, 1.f); q.setParam (pCompSrc, 1.f); q.setParam (pCompTo, 1.f); q.prepareToPlay (48000, 512);
+      q.setParam (pOnReverb, 0.f); q.setParam (pOnComp, 1.f); q.setParam (pCompSrc, 1.f); q.prepareToPlay (48000, 512);
       juce::AudioBuffer<float> four (4, 512); float quiet = 0.f, loud = 0.f;
       for (int b = 0; b < 200; ++b) { for (int c = 0; c < 4; ++c) for (int i = 0; i < 512; ++i) four.setSample (c, i, c < 2 ? 0.2f : b < 100 ? 0.f : 0.8f); q.processBlock (four, midi); (b < 100 ? quiet : loud) = four.getSample (0, 511); }
       check (std::abs (quiet - 0.2f) < 0.01f && loud < 0.12f, "otra pista baja el sonido"); }
-    content.showPage (0);
+    { // Mover un punto de la EQ con el mouse
+      EqGraph graph (p, mReverb); graph.setSize (500, 160);
+      p.setParam (pRMidG, 0.f); const auto from = graph.pointOf (1); const int b = graph.bandAt (from.translated (4.f, 3.f));
+      check (b == 1, "encontrar el punto bajo el mouse"); graph.moveBand (1, from.translated (60.f, -40.f));
+      check (p.value (pRMidG) > 6.f && p.value (pRMidF) > 1500.f && graph.pointOf (1).getDistanceFrom (from.translated (60.f, -40.f)) < 1.5f, "arrastrar un punto de la EQ");
+      p.setParam (pRLowG, -8.f); p.setParam (pLow, 5.f); p.setParam (pMid, -6.f); }
+    p.place (mEq, 0); content.showPage (0); content.showPage (1); shot ("8_editar_reverb.png");
+    p.removeFromChain (mReverb); p.removeFromChain (mDelay); content.refresh(); shot ("10_editar_eq.png"); p.place (mReverb, 1); p.place (mDelay, 2);
+    content.showPage (0); play(); shot ("7_ducking_y_sidechain.png");
     for (int m : { mMRes, mMEq, mMComp, mMLim }) p.setParam (pOnReverb + m, 1.f);
     p.setParam (pQLow, 4.f); p.setParam (pQM2, -5.f); p.setParam (pQHigh, 3.f); p.setParam (pQCut, 40.f); p.setParam (pLGain, 8.f); p.setParam (pQAna, 50.f); p.setParam (pKAna, 50.f); p.setParam (pRDepth, 90.f);
     content.showPage (2); play(); shot ("6_master.png");
+    { const float before = p.value (pDTime), bass = p.value (pQLow); p.setParam (pAKey, 5.f);
+      int last = 0; for (int i = 0; i < (int) getModulePresets().size(); ++i) if (getModulePresets()[(size_t) i].module == 'R') last = i;
+      p.applyModulePreset (last); check (p.value (pDecay) > 20.f && p.value (pDTime) == before && p.value (pQLow) == bass, "un preset de efecto no toca los demas");
+      for (int i = 0; i < (int) getModulePresets().size(); ++i) p.applyModulePreset (i); check (p.value (pAKey) == 5.f, "los presets respetan la nota");
+      const float decay = p.value (pDecay); p.applyMasterPreset (0); check (p.isOn (mMLim) && p.value (pDecay) == decay && p.currentMasterPreset() == 0, "preset de master"); play(); shot ("11_master_con_preset.png"); }
     for (int i = 0; i < (int) getPresets().size(); ++i) p.applyPreset (i);
     check (p.currentPreset() == (int) getPresets().size() - 1, "cargar todos los presets");
     return failures;

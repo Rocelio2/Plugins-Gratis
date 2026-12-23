@@ -1,6 +1,6 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
-#include "Presets.h"
+#include "MorePresets.h"
 
 inline juce::String utf8 (const char* s) { return juce::String::fromUTF8 (s); }
 
@@ -87,8 +87,34 @@ public:
         order = o;
         present = 0;
         state.state.setProperty ("preset", index, nullptr);
+        state.state.setProperty ("masterPreset", -1, nullptr);
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
+    // Solo cambia un efecto. La nota y la escala de tu cancion se respetan.
+    void applyModulePreset (int index)
+    {
+        const auto& preset = getModulePresets()[(size_t) index];
+        const int module = moduleFromLetter (preset.module);
+        auto v = EffectChain::defaults();
+        if (! readValues (preset.values, v)) return;
+        for (int p = 0; p < kNumParams; ++p)
+            if (kParams[p].module == module && p != pAKey && p != pAScale && p != pTKey && p != pTScale && p != pZGo)
+                setParam (p, v[(size_t) p]);
+        setParam (pOnReverb + module, 1.f);
+    }
+    void applyMasterPreset (int index)
+    {
+        const auto& preset = getMasterPresets()[(size_t) index];
+        auto v = EffectChain::defaults();
+        if (! readValues (preset.values, v)) return;
+        for (int p = 0; p < kNumParams; ++p)
+            if (kParams[p].module >= mMRes && kParams[p].module <= mMLim)
+                setParam (p, v[(size_t) p]);
+        for (int m = mMRes; m <= mMLim; ++m)
+            setParam (pOnReverb + m, std::strchr (preset.active, kModules[m].letter) != nullptr ? 1.f : 0.f);
+        state.state.setProperty ("masterPreset", index, nullptr);
+    }
+    int currentMasterPreset() const { return (int) state.state.getProperty ("masterPreset", -1); }
     int currentPreset() const { return (int) state.state.getProperty ("preset", -1); }
 
     //== Audio
