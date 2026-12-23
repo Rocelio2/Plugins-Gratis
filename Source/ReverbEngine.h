@@ -21,6 +21,9 @@ struct ReverbParams
     float motion = 0.5f;     // 0..1, modulacion
     float lowCutHz = 120.f;  // 20..500
     float width = 1.f;       // 0..1
+    float attack = 0.4f;     // 0..1, cuanto tarda en florecer
+    float motionRate = 1.f;  // velocidad de la modulacion
+    float highCutHz = 12000.f;
     bool freeze = false;     // cola infinita, sin entrada nueva
 };
 
@@ -51,12 +54,11 @@ public:
             lineBase[c] = kLineMs[c] * 0.001f * fs;
             line[c].allocate ((int) (lineBase[c] * kMaxScale + kMaxModSec * fs) + 8);
             const float rate = 0.13f + 0.6f * (float) ((c * 7) % N) / (float) N;
-            const float w = 6.2831853f * rate / fs;
-            rotC[c] = std::cos (w);
-            rotS[c] = std::sin (w);
+            baseRate[c] = 6.2831853f * rate / fs;
         }
         pre[0].allocate ((int) (0.2f * fs) + 8);
         pre[1].allocate ((int) (0.2f * fs) + 8);
+        rateNow = -1.f;
         slew = 1.f - std::exp (-1.f / (0.25f * fs));
         controlSlew = 1.f - std::exp (-(float) kControl / (0.05f * fs));
         reset();
@@ -130,12 +132,13 @@ public:
         for (int c = 0; c < N; ++c)
             line[c].push (x[c] + fb[c]);
 
+        const float early = 0.4f * (1.f - cur.attack);
         float wl = 0.f, wr = 0.f;
         for (int c = 0; c < N; c += 2)
         {
             const float sg = (c & 4) ? -1.f : 1.f;
-            wl += sg * (y[c] + 0.4f * x[c]);
-            wr += sg * (y[c + 1] + 0.4f * x[c + 1]);
+            wl += sg * (y[c] + early * x[c]);
+            wr += sg * (y[c + 1] + early * x[c + 1]);
         }
         wl = tone (wl * outGain, 0);
         wr = tone (wr * outGain, 1);
@@ -147,8 +150,8 @@ public:
     }
 
 private:
-    static constexpr float kMaxScale = 1.5f;
-    static constexpr float kMaxModSec = 0.0016f;
+    static constexpr float kMaxScale = 2.4f;
+    static constexpr float kMaxModSec = 0.003f;
     static constexpr float kStepMs[kSteps] = { 23.f, 47.f, 79.f };
     static constexpr float kLineMs[N] = { 31.3f, 34.7f, 37.9f, 41.1f, 44.9f, 48.7f, 52.3f, 56.9f,
                                           60.7f, 65.3f, 69.1f, 74.3f, 79.7f, 84.1f, 90.1f, 96.7f };
@@ -185,7 +188,7 @@ public:
     };
 
 private:
-    static float scaleFor (float size) { return 0.35f + 1.15f * size; }
+    static float scaleFor (float size) { return 0.35f + 2.f * size; }
 
     static void hadamard (std::array<float, N>& v)
     {
@@ -208,6 +211,9 @@ private:
         go (cur.motion, target.motion);
         go (cur.lowCutHz, target.lowCutHz);
         go (cur.width, target.width);
+        go (cur.attack, target.attack);
+        go (cur.motionRate, target.motionRate);
+        go (cur.highCutHz, target.highCutHz);
         go (frozen, target.freeze ? 1.f : 0.f);
     }
 
@@ -229,10 +235,19 @@ private:
             gain[c] += frozen * (0.99995f - gain[c]);
             damp[c] *= 1.f - frozen;
         }
+        if (std::abs (cur.motionRate - rateNow) > 0.001f)
+        {
+            rateNow = cur.motionRate;
+            for (int c = 0; c < N; ++c)
+            {
+                rotC[c] = std::cos (baseRate[c] * rateNow);
+                rotS[c] = std::sin (baseRate[c] * rateNow);
+            }
+        }
         modDepth = cur.motion * 0.5f * kMaxModSec * fs;
         outGain = 0.8f * std::pow (1.f - g * g, 0.35f);
         hpCoef = 1.f - std::exp (-6.2831853f * cur.lowCutHz / fs);
-        toneCoef = 1.f - std::exp (-6.2831853f * std::min (0.45f * fs, 18000.f - 12000.f * cur.warmth) / fs);
+        toneCoef = 1.f - std::exp (-6.2831853f * std::min (0.45f * fs, cur.highCutHz) / fs);
     }
 
     float tone (float v, int ch)
@@ -248,9 +263,9 @@ private:
     std::array<Delay, N> line;
     std::array<Delay, 2> pre;
     float diffBase[kSteps][N] {}, diffSign[kSteps][N] {}, lineBase[N] {};
-    std::array<float, N> lp {}, gain {}, damp {}, oscC {}, oscS {}, rotC {}, rotS {};
+    std::array<float, N> lp {}, gain {}, damp {}, oscC {}, oscS {}, rotC {}, rotS {}, baseRate {};
     std::array<float, 2> hpState {}, toneState {};
-    float frozen = 0.f, scale = 1.f, preSamples = 0.f, slew = 0.f, controlSlew = 0.f;
+    float rateNow = -1.f, frozen = 0.f, scale = 1.f, preSamples = 0.f, slew = 0.f, controlSlew = 0.f;
     float modDepth = 0.f, outGain = 1.f, hpCoef = 0.f, toneCoef = 1.f;
     int counter = 0;
 };

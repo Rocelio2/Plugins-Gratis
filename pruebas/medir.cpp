@@ -1,0 +1,166 @@
+// Mide el motor real del plugin. Termina con error si algo no cumple.
+#include "../Source/Presets.h"
+#include <chrono>
+#include <cstdio>
+#include <memory>
+#include <functional>
+#include <string>
+
+static const float FS = 48000.f;
+static int failures = 0;
+static void check (bool ok, const char* what) { if (! ok) { ++failures; std::printf ("  >>> FALLA: %s\n", what); } }
+using Signal = std::function<float (float)>;
+using Track = std::vector<float>;
+struct Stereo { Track l, r; };
+static Random rng { 7 };
+
+struct Setup
+{
+    EffectChain::Values v = EffectChain::defaults();
+    Order order = 0;
+    Setup (const char* active, const char* values, const char* chain = nullptr)
+    { check (readPreset ({ "", "", active, chain, values }, v, order), values); }
+};
+static Stereo run (const Setup& s, const Signal& f, float seconds, float fs = FS, const std::function<void (EffectChain&, int)>& change = {})
+{
+    auto chain = std::make_unique<EffectChain>();
+    chain->setParams (s.v);
+    chain->setOrder (s.order);
+    chain->prepare (fs);
+    Stereo o;
+    for (int i = 0; i < (int) (seconds * fs); ++i)
+    {
+        if (change) change (*chain, i);
+        float l = f ((float) i / fs), r = l;
+        chain->process (l, r);
+        o.l.push_back (l); o.r.push_back (r);
+    }
+    return o;
+}
+static float rms (const Track& x, float a, float b)
+{
+    double s = 0; int n = 0;
+    for (int i = (int) (a * FS); i < (int) (b * FS) && i < (int) x.size(); ++i) { s += (double) x[(size_t) i] * x[(size_t) i]; ++n; }
+    return (float) (10. * std::log10 (s / std::max (1, n) + 1e-18));
+}
+static float peak (const Track& x) { float p = 0; for (float v : x) { if (! std::isfinite (v)) return 1e9f; p = std::max (p, std::abs (v)); } return p; }
+static float tone (const Track& x, float hz, float a, float b)
+{
+    double c = 0, s = 0; int n = 0;
+    for (int i = (int) (a * FS); i < (int) (b * FS); ++i, ++n) { const double p = 6.283185307179586 * hz * i / FS; c += x[(size_t) i] * std::cos (p); s += x[(size_t) i] * std::sin (p); }
+    return (float) (20. * std::log10 (2. * std::sqrt (c * c + s * s) / n + 1e-9));
+}
+static float pitch (const Track& x, float a, float b)
+{
+    double first = -1, last = 0; int n = 0; double lp = 0, prev = 0;
+    for (int i = (int) (a * FS); i < (int) (b * FS); ++i)
+    {
+        lp += 0.06 * (x[(size_t) i] - lp);
+        if (prev < 0 && lp >= 0) { const double t = i - lp / (lp - prev); if (first < 0) first = t; else ++n; last = t; }
+        prev = lp;
+    }
+    return n > 0 ? (float) (n * FS / (last - first)) : 0.f;
+}
+static void fft (std::vector<double>& re, std::vector<double>& im)
+{
+    const size_t n = re.size();
+    for (size_t i = 1, j = 0; i < n; ++i) { size_t b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { std::swap (re[i], re[j]); std::swap (im[i], im[j]); } }
+    for (size_t l = 2; l <= n; l *= 2) for (size_t k = 0; k < l / 2; ++k)
+    {
+        const double a = -6.283185307179586 * (double) k / (double) l, c = std::cos (a), s = std::sin (a);
+        for (size_t i = k; i < n; i += l) { const size_t j = i + l / 2; const double x = re[j] * c - im[j] * s, y = re[j] * s + im[j] * c; re[j] = re[i] - x; im[j] = im[i] - y; re[i] += x; im[i] += y; }
+    }
+}
+// Resonancias fijas en la cola: 2.0 = lisa como ruido
+static double peaky (const Track& x, float at, float T)
+{
+    const int n = 65536; std::vector<double> re (n), im (n), P (n / 2);
+    for (int i = 0; i < n; ++i) { const size_t j = (size_t) (at * FS) + (size_t) i; re[(size_t) i] = (j < x.size() ? x[j] : 0.) * std::pow (10., 3. * i / FS / T) * (0.5 - 0.5 * std::cos (6.283185307 * i / n)); }
+    fft (re, im);
+    for (size_t k = 0; k < P.size(); ++k) P[k] = re[k] * re[k] + im[k] * im[k];
+    double a = 0, b = 0; int c = 0;
+    for (int k = 410; k < 8192; k += 1) { double m = 0; for (int j = k - 140; j <= k + 140; ++j) m += P[(size_t) j]; const double v = P[(size_t) k] / (m / 281.); a += v; b += v * v; ++c; }
+    return (b / c) / ((a / c) * (a / c));
+}
+static float sine (float hz, float t) { return std::sin (6.2831853f * std::fmod (hz * t, 1.f)); }
+static float voice (float hz, float t) { return 0.25f * (sine (hz, t) + 0.5f * sine (2 * hz, t) + 0.3f * sine (3 * hz, t) + 0.15f * sine (4 * hz, t)); }
+static float drum (float t) { const float s = std::fmod (t, 1.5f); return s < 0.2f ? 0.45f * rng.bi() * std::exp (-28 * s) + 0.4f * std::sin (1193.8f * s) * std::exp (-22 * s) : 0.f; }
+
+int main()
+{
+    const Signal impulse = [] (float t) { return t == 0.f ? 1.f : 0.f; };
+    const Signal noise = [] (float) { return 0.3f * rng.bi(); };
+
+    { auto o = run ({ "", "" }, noise, 0.5f); rng.state = 7; rng.state = 7; Track in; rng.state = 7;
+      auto o2 = run ({ "", "" }, noise, 0.5f); rng.state = 7; float d = 0; for (float v : o2.l) d = std::max (d, std::abs (v - 0.3f * rng.bi()));
+      std::printf ("TODO APAGADO diferencia con la entrada %.1e\n", d); check (d < 1e-6f, "apagado debe ser transparente"); }
+
+    for (const char* s : { "size=5", "size=40", "size=100" })
+    { const auto o = run ({ "R", (std::string ("rmix=100 decay=2.5 ") + s).c_str() }, impulse, 3.5f);
+      const double p = 0.5 * (peaky (o.l, 0.9f, 2.5f) + peaky (o.r, 0.9f, 2.5f)); std::printf ("REVERB %s resonancias %.2f\n", s, p); check (p < 2.7, "suena metalica"); }
+
+    for (const char* s : { "shimmer=0", "shimmer=65", "shimmer=100", "shimmer=65 shift=7", "shimmer=65 shift=-12", "shimmer=65 shmode=1", "shimmer=65 shmode=2" })
+    { const auto o = run ({ "R", (std::string ("rmix=100 decay=6 motion=0 ") + s).c_str() }, [] (float t) { return t < 3 ? 0.2f * sine (440, t) : 0.f; }, 4.f);
+      auto band = [&] (float f) { double e = 0; for (int d = -14; d <= 14; ++d) e += std::pow (10., 0.1 * tone (o.l, f * (1 + 0.002f * (float) d), 2, 3)); return 10 * std::log10 (e); };
+      std::printf ("SHIMMER %-22s 220:%.0f 440:%.0f 659:%.0f 880:%.0f 1760:%.0f 3520:%.0f\n", s, band (220), band (440), band (659.3f), band (880), band (1760), band (3520)); }
+    for (const char* s : { "shift=12", "shift=-12", "shift=0", "shift=7 shmode=1", "shift=12 shmode=2", "shift=1" })
+    { const auto o = run ({ "R", (std::string ("rmix=100 decay=30 size=100 shimmer=100 shtone=100 warmth=0 lowcut=20 highcut=20000 ") + s).c_str() }, [] (float t) { return t < 4 ? 0.4f * rng.bi() : 0.f; }, 30.f);
+      const float a = rms (o.l, 5, 7), b = rms (o.l, 27, 29); std::printf ("SHIMMER AL MAXIMO %-18s 6s %.0f  28s %.0f dB pico %.2f\n", s, a, b, peak (o.l)); check (b < a - 6 && peak (o.l) < 4, "el shimmer no se apaga"); }
+
+    for (float cents : { -45.f, -30.f, 20.f, 45.f }) for (float base : { 110.f, 220.f, 440.f })
+    { const float hz = base * std::pow (2.f, cents / 1200.f); auto c = [&] (const Track& x) { return 1200.f * std::log2 (pitch (x, 0.5f, 1.9f) / base); };
+      const auto a = run ({ "A", "" }, [=] (float t) { return voice (hz, t); }, 2), b = run ({ "T", "tuamt=100 tutol=5" }, [=] (float t) { return voice (hz, t); }, 2);
+      if (base == 220.f || std::abs (c (a.l)) > 4) std::printf ("AFINACION %.0f Hz entra %+.0f -> autotune %+.1f, afinador %+.1f cents\n", base, cents, c (a.l), c (b.l));
+      check (std::abs (c (a.l)) < 6, "autotune no afina"); check (std::abs (c (b.l)) < 12, "afinador no afina"); }
+    { // Pureza: lo que queda fuera de los armonicos de la nota corregida
+      const auto o = run ({ "T", "tuamt=100 tutol=0" }, [] (float t) { return voice (226.f, t); }, 2); const float f = pitch (o.l, 0.5f, 1.9f); double h = 0; for (int k = 1; k <= 4; ++k) h += std::pow (10., 0.1 * tone (o.l, f * (float) k, 0.5f, 1.5f)) / 2;
+      std::printf ("AFINADOR limpieza: total %.1f dB, solo armonicos %.1f dB\n", rms (o.l, 0.5f, 1.5f), 10 * std::log10 (h)); }
+    { const auto o = run ({ "A", "attrans=12" }, [] (float t) { return voice (220, t); }, 2); std::printf ("AUTOTUNE +12: %.1f Hz (440)\n", pitch (o.l, 0.5f, 1.9f)); check (std::abs (pitch (o.l, 0.5f, 1.9f) - 440) < 5, "transponer"); }
+
+    const char* modes[] = { "Overdrive", "Fuzz", "Metal", "Tubo", "Pliegue", "Octava" };
+    for (int m = 0; m < 6; ++m)
+    { const auto o = run ({ "X", ("xtone=100 xlow=20 xdrive=70 xtype=" + std::to_string (m)).c_str() }, [] (float t) { return 0.3f * sine (5000, t); }, 1);
+      float alias = -200; for (float f : { 2000.f, 3000.f, 7000.f, 8000.f, 12000.f, 13000.f }) alias = std::max (alias, tone (o.l, f, 0.3f, 0.9f));
+      const auto g = run ({ "X", ("xdrive=70 xtype=" + std::to_string (m)).c_str() }, [] (float t) { return voice (110, t); }, 1);
+      std::printf ("DISTORSION %-9s nivel %.1f dB (entra %.1f), aliasing %.0f dB\n", modes[m], rms (g.l, 0.3f, 0.9f), rms (run ({ "", "" }, [] (float t) { return voice (110, t); }, 1).l, 0.3f, 0.9f), alias - tone (o.l, 5000, 0.3f, 0.9f)); }
+
+    { const auto n = run ({ "N", "nfollow=0" }, [] (float) { return 0.f; }, 1), f = run ({ "N", "nfollow=100" }, [] (float) { return 0.f; }, 1); std::printf ("RUIDO solo %.0f dB, siguiendo silencio %.0f dB\n", rms (n.l, 0.2f, 1), rms (f.l, 0.2f, 1)); check (rms (f.l, 0.2f, 1) < -120, "seguir"); }
+
+    { const Signal v = [] (float t) { return t < 1.5f ? 0.3f * rng.bi() : 0.f; };
+      for (const char* s : { "duck=0", "duck=100" }) { const auto o = run ({ "RK", (std::string ("rmix=100 comp=0 decay=2.5 ") + s).c_str() }, v, 2.6f); std::printf ("DAR PASO %-8s sonando %.1f, despues %.1f dB\n", s, rms (o.l, 0.8f, 1.4f), rms (o.l, 1.8f, 2.1f)); } }
+    { const auto o = run ({ "RG", "rmix=100 decay=4 size=12 pre=0 gate=280" }, drum, 1.4f); std::printf ("PUERTA 80s dB cada 100ms:"); for (int k = 0; k < 8; ++k) std::printf (" %.0f", rms (o.l, 0.1f * (float) k, 0.1f * (float) k + 0.1f)); std::printf ("\n"); check (rms (o.l, 0.2f, 0.3f) > rms (o.l, 0.6f, 0.7f) + 40, "la puerta no corta"); }
+    { const Signal in = [] (float t) { return 0.2f * sine (100, t); }; const auto a = run ({ "RE", "rmix=0 low=-12" }, in, 1), b = run ({ "RE", "rmix=0 low=-12 eqto=1" }, in, 1);
+      std::printf ("EQ solo reverb: el directo queda en %.1f dB; en todo baja a %.1f\n", tone (a.l, 100, 0.4f, 0.9f), tone (b.l, 100, 0.4f, 0.9f)); check (std::abs (tone (a.l, 100, 0.4f, 0.9f) + 13.98f) < 0.2f, "la EQ toco el directo"); }
+
+    { Setup a { "XR", "xdrive=40 rmix=50" }, b { "XR", "", "RTANXSWBMCDGEK" }; const auto o = run (a, [] (float t) { return 0.3f * sine (200, t); }, 2, FS, [&] (EffectChain& c, int i) { if (i == 48000) c.setOrder (b.order); });
+      float n = 0, w = 0; for (size_t i = 24000; i < o.l.size(); ++i) { float& d = i > 47900 && i < 60000 ? w : n; d = std::max (d, std::abs (o.l[i] - 2 * o.l[i - 1] + o.l[i - 2])); } std::printf ("CAMBIAR ORDEN en vivo: escalon %.4f (normal %.4f)\n", w, n); check (w < 4 * n + 0.01f, "clic al reordenar"); }
+
+    { const Signal hot = [] (float t) { return 0.9f * sine (70, t) + 0.6f * rng.bi(); }; const auto o = run ({ "l", "lgain=12 lceil=-1" }, hot, 2); std::printf ("LIMITADOR techo -1.0 dB: pico %.3f dB, nivel %.1f dB\n", 20 * std::log10 (peak (o.l)), rms (o.l, 0.5f, 2)); check (peak (o.l) <= 0.8914f, "pasa del techo"); }
+    { const auto o = run ({ "k", "kthr=-20 kratio=4 katk=5" }, [] (float t) { return sine (1000, t); }, 2); std::printf ("COMPRESOR 0 dB, umbral -20, 4:1 -> %.1f dB (ideal -15, algo mas por medir picos)\n", tone (o.l, 1000, 1, 2)); }
+    { const Signal in = [] (float t) { return 0.05f * rng.bi() + 0.12f * sine (3000, t); }; auto a = run ({ "", "" }, in, 3), b = run ({ "s", "rsdepth=80" }, in, 3), z = run ({ "s", "rsdepth=0" }, noise, 1), y = run ({ "s", "rsdepth=80" }, [] (float) { return 0.1f * rng.bi(); }, 3);
+      std::printf ("SUPRESOR pitido 3 kHz: %.1f -> %.1f dB; a 1 kHz (ruido) %.1f; ruido solo cambia %.1f dB; sin accion %.1f dB\n", tone (a.l, 3000, 1, 2.9f), tone (b.l, 3000, 1, 2.9f), rms (b.l, 1, 2.9f), rms (y.l, 1, 2.9f) - 20 * std::log10 (0.1f / std::sqrt (3.f)), rms (z.l, 0.3f, 0.9f) - 20 * std::log10 (0.3f / std::sqrt (3.f)));
+      check (tone (b.l, 3000, 1, 2.9f) < tone (a.l, 3000, 1, 2.9f) - 6, "el supresor no baja el pitido"); check (std::abs (rms (z.l, 0.3f, 0.9f) - 20 * std::log10 (0.3f / std::sqrt (3.f))) < 0.2f, "supresor no transparente"); }
+
+    for (float fs : { 44100.f, 96000.f, 192000.f })
+    { auto chain = std::make_unique<EffectChain>(); chain->prepare (fs); auto v = EffectChain::defaults(); bool ok = true; float pk = 0; std::array<int, kNumModules> ids; for (int i = 0; i < kNumModules; ++i) ids[(size_t) i] = i;
+      for (int i = 0; i < (int) (fs * 8); ++i)
+      { if (i % 4800 == 0)
+        { for (int p = 0; p < kNumParams; ++p) { const auto& k = kParams[p]; v[(size_t) p] = k.min + rng.uni() * (k.max - k.min); if (k.kind != kFloat) v[(size_t) p] = std::floor (v[(size_t) p] + 0.5f); }
+          for (int j = kNumModules - 1; j > 0; --j) std::swap (ids[(size_t) j], ids[(size_t) (rng.uni() * (float) (j + 1)) % (size_t) (j + 1)]);
+          Order o = 0; for (int j = 0; j < kNumModules; ++j) o |= (Order) ids[(size_t) j] << (4 * j); chain->setParams (v); chain->setOrder (o); }
+        float l = 0.5f * rng.bi(), r = 0.5f * rng.bi(); chain->process (l, r); if (! std::isfinite (l + r)) ok = false; pk = std::max (pk, std::abs (l)); }
+      std::printf ("AL AZAR a %.0f Hz: finito %s, pico %.1f\n", fs, ok ? "si" : "NO", pk); check (ok, "numeros no validos"); }
+
+    int n = 0;
+    for (auto& p : getPresets())
+    { ++n; EffectChain::Values v; Order o; if (! readPreset (p, v, o)) { check (false, p.name); continue; }
+      const bool drums = std::strncmp (p.category, "Bater", 5) == 0; const Signal in = [=] (float t) { return drums ? drum (t) : voice (220, t) * (std::fmod (t, 1.6f) < 1.1f ? 1.f : 0.f); };
+      const auto x = run ({ p.active, p.values, p.order }, in, 5), d = run ({ "", "" }, in, 5); const float diff = rms (x.l, 1, 5) - rms (d.l, 1, 5);
+      if (std::abs (diff) > 5 || peak (x.l) > 1) std::printf ("PRESET %s: %+.1f dB, pico %.2f\n", p.name, diff, peak (x.l)); check (peak (x.l) < 1.6f && std::abs (diff) < 9, p.name); }
+    std::printf ("PRESETS revisados %d\n", n);
+
+    { Setup all { "RDCSEKGATXNWBMsqkl", "" }; const auto t0 = std::chrono::steady_clock::now(); run (all, noise, 5); const auto t1 = std::chrono::steady_clock::now(); run ({ "R", "shimmer=50" }, noise, 5); const auto t2 = std::chrono::steady_clock::now();
+      std::printf ("CONSUMO de un nucleo: todo encendido %.0f%%, solo reverb con shimmer %.0f%%\n", 20 * std::chrono::duration<double> (t1 - t0).count(), 20 * std::chrono::duration<double> (t2 - t1).count()); }
+    std::printf ("%s (%d fallos)\n", failures == 0 ? "TODO BIEN" : "HAY FALLOS", failures);
+    return failures == 0 ? 0 : 1;
+}
