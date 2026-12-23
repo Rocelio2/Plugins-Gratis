@@ -117,11 +117,6 @@ inline const std::vector<Preset>& getPresets()
         { "Creativo", "Muro de fuzz", "XRK", nullptr, "xtype=1 xdrive=65 xtone=55 rmix=35 decay=5 size=60 attack=60 comp=50" },
         { "Creativo", "Bajo el agua", "RCEW", nullptr, "rmix=70 decay=5 size=50 attack=60 highcut=2500 cdepth=90 crate=0.3 cmix=80 high=-10 wdepth=45" },
         { "Creativo", "Pliegues", "XCDR", nullptr, "xtype=4 xdrive=45 xmix=60 cmix=50 sync=3 ping=1 dfb=50 dlevel=45 rmix=40 decay=6 size=65" },
-
-        { "M\xc3\xa1ster", "Pulido suave", "sqkl", nullptr, "rsdepth=30 qcut=25 qhigh=1 qlow=0.5 kthr=-14 kratio=1.6 katk=30 kmake=1 lgain=2" },
-        { "M\xc3\xa1ster", "Fuerte y firme", "qkl", nullptr, "qcut=28 qlow=1 qm1=-1 qhigh=1.5 kthr=-18 kratio=2.5 katk=15 kmake=3 lgain=6" },
-        { "M\xc3\xa1ster", "Quitar aspereza", "s", nullptr, "rsdepth=60 rssens=60 rslow=1500 rshigh=12000" },
-        { "M\xc3\xa1ster", "Cinta c\xc3\xa1lida", "Sqkl", nullptr, "stype=1 sdrive=15 smix=40 qlow=1 qhigh=-1 qana=60 kthr=-16 kratio=2 kmake=1 kana=60 lgain=2" },
     };
     return presets;
 }

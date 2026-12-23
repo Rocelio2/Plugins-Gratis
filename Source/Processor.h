@@ -75,6 +75,7 @@ public:
         param->endChangeGesture();
     }
 
+    // Cambia la fila de efectos; la pestaña Master se queda como esta
     void applyPreset (int index)
     {
         EffectChain::Values v;
@@ -82,12 +83,11 @@ public:
         if (! readPreset (getPresets()[(size_t) index], v, o))
             return;
         for (int p = 0; p < kNumParams; ++p)
-            if (p != pOut)
+            if (p != pOut && ! (kParams[p].module >= mMRes && kParams[p].module <= mMLim) && p < pOnMRes)
                 setParam (p, v[(size_t) p]);
         order = o;
         present = 0;
         state.state.setProperty ("preset", index, nullptr);
-        state.state.setProperty ("masterPreset", -1, nullptr);
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
     // Solo cambia un efecto. La nota y la escala de tu cancion se respetan.

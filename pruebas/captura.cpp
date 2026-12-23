@@ -88,6 +88,10 @@ int main (int, char** argv)
       p.applyModulePreset (last); check (p.value (pDecay) > 20.f && p.value (pDTime) == before && p.value (pQLow) == bass, "un preset de efecto no toca los demas");
       for (int i = 0; i < (int) getModulePresets().size(); ++i) p.applyModulePreset (i); check (p.value (pAKey) == 5.f, "los presets respetan la nota");
       const float decay = p.value (pDecay); p.applyMasterPreset (0); check (p.isOn (mMLim) && p.value (pDecay) == decay && p.currentMasterPreset() == 0, "preset de master"); play(); shot ("11_master_con_preset.png"); }
+    { std::vector<float> before; auto master = [&] { std::vector<float> v; for (int i = 0; i < kNumParams; ++i) if ((kParams[i].module >= mMRes && kParams[i].module <= mMLim) || i >= pOnMRes) v.push_back (p.value (i)); return v; };
+      auto effects = [&] { std::vector<float> v; for (int i = 0; i < pOnMRes; ++i) if (kParams[i].module < mMRes || kParams[i].module == mGlobal) v.push_back (p.value (i)); return v; };
+      before = master(); for (int i = 0; i < (int) getPresets().size(); ++i) p.applyPreset (i); check (master() == before, "los presets de efectos no tocan Master");
+      before = effects(); const auto row = p.chain(); for (int i = 0; i < (int) getMasterPresets().size(); ++i) p.applyMasterPreset (i); check (effects() == before && p.chain() == row, "los presets de Master no tocan los efectos"); }
     for (int i = 0; i < (int) getPresets().size(); ++i) p.applyPreset (i);
     check (p.currentPreset() == (int) getPresets().size() - 1, "cargar todos los presets");
     return failures;
