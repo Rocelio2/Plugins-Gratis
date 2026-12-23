@@ -32,8 +32,8 @@ enum Param
     pComp, pDuck, pCAtk, pCRel, pDRel, pCompTo,
     pGate, pSens, pGRel,
     pRDepth, pRSharp, pRSens, pRSpeed, pRLow, pRHigh, pRMixM, pRDelta,
-    pQCut, pQLowF, pQLow, pQM1F, pQM1, pQM1Q, pQM2F, pQM2, pQM2Q, pQHighF, pQHigh,
-    pKThr, pKRatio, pKAtk, pKRel, pKMake, pKMix,
+    pQCut, pQLowF, pQLow, pQM1F, pQM1, pQM1Q, pQM2F, pQM2, pQM2Q, pQHighF, pQHigh, pQAna,
+    pKThr, pKRatio, pKAtk, pKRel, pKMake, pKMix, pKAna,
     pLGain, pLCeil, pLRel,
     pOnReverb, pOnDelay, pOnChorus, pOnSat, pOnEq, pOnComp, pOnGate,
     pOnAuto, pOnTune, pOnDist, pOnNoise, pOnWobble, pOnDigital, pOnMagnet, pOnMRes, pOnMEq, pOnMComp, pOnMLim,
@@ -169,6 +169,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "qm2q",    "Ancho 2",            0.3f, 6, 0.8f, 1.2f, " Q", mMEq, 1 },
     { "qhighf",  "Agudos Hz",          2000, 16000, 10000, 8000, " Hz", mMEq, 1 },
     { "qhigh",   "Agudos",             -12, 12, 0, 0, " dB", mMEq, 1 },
+    { "qana",    "Anal\xc3\xb3gico",   0, 100, 0, 50, " %", mMEq, 1 },
 
     { "kthr",    "Umbral",             -48, 0, -16, -18, " dB", mMComp, 2 },
     { "kratio",  "Relaci\xc3\xb3n",    1, 20, 2, 4, " :1", mMComp, 1 },
@@ -176,6 +177,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "krel",    "Soltar",             20, 1000, 150, 200, " ms", mMComp, 1 },
     { "kmake",   "Compensar",          0, 18, 0, 6, " dB", mMComp, 1 },
     { "kmix",    "Mezcla",             0, 100, 100, 50, " %", mMComp, 1 },
+    { "kana",    "Anal\xc3\xb3gico",   0, 100, 0, 50, " %", mMComp, 1 },
 
     { "lgain",   "Empuje",             0, 18, 0, 6, " dB", mMLim, 2 },
     { "lceil",   "Techo",              -12, 0, -1, -3, " dB", mMLim, 1 },
@@ -218,8 +220,8 @@ inline constexpr ModuleInfo kModules[kAllModules] = {
     { 'B', "Digital",     0xff9a9235, "Pocos bits y muestreo bajo, como los samplers antiguos." },
     { 'M', "Magn\xc3\xa9tico", 0xff5e7189, "Cinta gastada: pierde brillo y se corta a ratos." },
     { 's', "Supresor de resonancias", 0xff3f9c86, "Busca frecuencias \xc3\xa1speras que sobresalen y baja solo esas, solo mientras molestan." },
-    { 'q', "Ecualizador", 0xffc98a1b, "Cuatro bandas y corte de graves para todo el sonido." },
-    { 'k', "Compresor",   0xffc7622f, "Une la mezcla y controla los picos." },
+    { 'q', "Ecualizador", 0xffc98a1b, "Cuatro bandas y corte de graves. Anal\xc3\xb3gico a\xc3\xb1ade arm\xc3\xb3nicos, sobre todo en los graves." },
+    { 'k', "Compresor",   0xffc7622f, "Une la mezcla. Anal\xc3\xb3gico suelta seg\xc3\xban la m\xc3\xbasica y da calidez al comprimir." },
     { 'l', "Limitador",   0xffb23a3a, "Sube el volumen sin que ninguna muestra pase del techo." },
 };
 

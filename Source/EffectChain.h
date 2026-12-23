@@ -193,7 +193,7 @@ private:
             case mDigital: digital.reset(); break;
             case mMagnet: magnetic.reset(); break;
             case mMRes:   tamer.reset(); break;
-            case mMEq:    for (auto& b : masterEq) b.clear(); break;
+            case mMEq:    for (auto& b : masterEq) b.clear(); transformer.reset(); break;
             case mMComp:  masterComp.reset(); break;
             case mMLim:   limiter.reset(); break;
             case mEq:     for (auto& bus : eq) for (auto& b : bus) b.clear(); break;
@@ -301,9 +301,12 @@ private:
                 tamer.process (x, 0.01f * cur[pRDepth], 0.01f * cur[pRSharp], 0.01f * cur[pRSens], cur[pRSpeed], cur[pRLow], cur[pRHigh],
                                0.01f * cur[pRMixM], target[pRDelta] > 0.5f);
             else if (m == mMEq)
+            {
                 for (int c = 0; c < 2; ++c) for (auto& b : masterEq) x[c] = b.run (x[c], c);
+                transformer.process (x, fs, 0.01f * cur[pQAna]);
+            }
             else if (m == mMComp)
-                masterComp.process (x, fs, cur[pKThr], cur[pKRatio], cur[pKAtk], cur[pKRel], cur[pKMake], 0.01f * cur[pKMix]);
+                masterComp.process (x, fs, cur[pKThr], cur[pKRatio], cur[pKAtk], cur[pKRel], cur[pKMake], 0.01f * cur[pKMix], 0.01f * cur[pKAna]);
             else
                 limiter.process (x, cur[pLGain], cur[pLCeil], cur[pLRel]);
             if (amount[m] < 0.9999f)
@@ -428,6 +431,7 @@ private:
     Magnetic magnetic;
     ResonanceTamer tamer;
     std::array<Biquad, 5> masterEq;
+    TransformerColour transformer;
     MasterCompressor masterComp;
     Limiter limiter;
     float shLp[2] {}, shOut[2] {}, echoHp[2] {}, echoLp[2] {}, satLp[2] {}, satDc[2] {};

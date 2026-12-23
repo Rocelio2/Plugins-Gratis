@@ -73,7 +73,7 @@ inline const std::vector<Preset>& getPresets()
         { "M\xc3\xa1ster", "Pulido suave", "sqkl", nullptr, "rsdepth=30 qcut=25 qhigh=1 qlow=0.5 kthr=-14 kratio=1.6 katk=30 kmake=1 lgain=2" },
         { "M\xc3\xa1ster", "Fuerte y firme", "qkl", nullptr, "qcut=28 qlow=1 qm1=-1 qhigh=1.5 kthr=-18 kratio=2.5 katk=15 kmake=3 lgain=6" },
         { "M\xc3\xa1ster", "Quitar aspereza", "s", nullptr, "rsdepth=60 rssens=60 rslow=1500 rshigh=12000" },
-        { "M\xc3\xa1ster", "Cinta c\xc3\xa1lida", "Sqkl", nullptr, "stype=1 sdrive=15 smix=40 qlow=1 qhigh=-1 kthr=-16 kratio=2 kmake=1 lgain=2" },
+        { "M\xc3\xa1ster", "Cinta c\xc3\xa1lida", "Sqkl", nullptr, "stype=1 sdrive=15 smix=40 qlow=1 qhigh=-1 qana=60 kthr=-16 kratio=2 kmake=1 kana=60 lgain=2" },
     };
     return presets;
 }

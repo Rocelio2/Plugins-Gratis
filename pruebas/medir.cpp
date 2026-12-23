@@ -141,6 +141,23 @@ int main()
       std::printf ("SUPRESOR pitido 3 kHz: %.1f -> %.1f dB; a 1 kHz (ruido) %.1f; ruido solo cambia %.1f dB; sin accion %.1f dB\n", tone (a.l, 3000, 1, 2.9f), tone (b.l, 3000, 1, 2.9f), rms (b.l, 1, 2.9f), rms (y.l, 1, 2.9f) - 20 * std::log10 (0.1f / std::sqrt (3.f)), rms (z.l, 0.3f, 0.9f) - 20 * std::log10 (0.3f / std::sqrt (3.f)));
       check (tone (b.l, 3000, 1, 2.9f) < tone (a.l, 3000, 1, 2.9f) - 6, "el supresor no baja el pitido"); check (std::abs (rms (z.l, 0.3f, 0.9f) - 20 * std::log10 (0.3f / std::sqrt (3.f))) < 0.2f, "supresor no transparente"); }
 
+    { // Perilla Analogico
+      auto harmonics = [] (const Track& x, float hz) { double e = 0; for (int k = 2; k <= 6; ++k) e += std::pow (10., 0.1 * tone (x, hz * (float) k, 1, 2)); return 100. * std::sqrt (e / std::pow (10., 0.1 * tone (x, hz, 1, 2))); };
+      auto amount = [] (const char* on, const char* base, int a, const char* id) { return Setup (on, (std::string (base) + " " + id + "=" + std::to_string (a)).c_str()); };
+      double eqBass = 0, eqMid = 0, comp = 0;
+      for (int a : { 0, 50, 100 })
+      { auto s = [] (float hz) { return [hz] (float t) { return 0.5f * sine (hz, t); }; };
+        const auto b = run (amount ("q", "qlow=0", a, "qana"), s (60), 2), m = run (amount ("q", "qlow=0", a, "qana"), s (1000), 2), k = run (amount ("k", "kthr=-20 kratio=4 kmake=8", a, "kana"), s (1000), 2);
+        eqBass = harmonics (b.l, 60); eqMid = harmonics (m.l, 1000); comp = harmonics (k.l, 1000);
+        std::printf ("ANALOGICO %3d%%: EQ 60 Hz %.3f%% / 1 kHz %.3f%% armonicos, nivel %.2f dB; compresor %.3f%%\n", a, eqBass, eqMid, tone (b.l, 60, 1, 2), comp);
+        if (a == 0) check (eqBass < 0.02 && eqMid < 0.02 && comp < 0.02, "en 0 debe ser limpio"); }
+      check (eqBass > 0.5 && eqBass > eqMid && comp > 0.3 && eqBass < 15 && comp < 15, "cantidad de color");
+      const auto q = run (Setup ("q", "qana=100"), [] (float t) { return 0.001f * sine (100, t); }, 2); std::printf ("ANALOGICO sonido flojo: cambia %.2f dB\n", tone (q.l, 100, 1, 2) + 60); check (std::abs (tone (q.l, 100, 1, 2) + 60) < 0.3f, "no debe cambiar lo flojo");
+      // Medio segundo despues de un golpe corto y de uno largo
+      for (int a : { 0, 100 }) { float left[2]; int i = 0; for (float len : { 0.03f, 2.f })
+        { const auto o = run (amount ("k", "kthr=-20 kratio=4 krel=100", a, "kana"), [=] (float t) { return t < len ? 0.9f * sine (1000, t) : 0.01f * sine (1000, t); }, len + 1); left[i++] = -40.f - tone (o.l, 1000, len + 0.4f, len + 0.6f); }
+        std::printf ("SOLTAR analogico %3d%%: queda comprimiendo %.1f dB tras golpe corto, %.1f dB tras largo\n", a, left[0], left[1]); if (a == 100) check (left[1] > left[0] + 1, "suelta segun la musica"); } }
+
     for (float fs : { 44100.f, 96000.f, 192000.f })
     { auto chain = std::make_unique<EffectChain>(); chain->prepare (fs); auto v = EffectChain::defaults(); bool ok = true; float pk = 0; std::array<int, kNumModules> ids; for (int i = 0; i < kNumModules; ++i) ids[(size_t) i] = i;
       for (int i = 0; i < (int) (fs * 8); ++i)

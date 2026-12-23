@@ -190,6 +190,7 @@ public:
         slider.getProperties().set ("cream", onCream);
         slider.setColour (juce::Slider::rotarySliderFillColourId, accent);
         slider.setColour (juce::Slider::textBoxTextColourId, text);
+        slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
         slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 72, 17);
         addAndMakeVisible (slider);
         sliderLink = std::make_unique<State::SliderAttachment> (p.state, k.id, slider);

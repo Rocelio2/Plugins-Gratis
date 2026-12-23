@@ -61,7 +61,7 @@ int main (int, char** argv)
     for (int m = 0; m < kNumModules; ++m) p.place (m, m);
     content.showPage (0); play(); shot ("5_los_catorce.png");
     for (int m : { mMRes, mMEq, mMComp, mMLim }) p.setParam (pOnReverb + m, 1.f);
-    p.setParam (pQLow, 4.f); p.setParam (pQM2, -5.f); p.setParam (pQHigh, 3.f); p.setParam (pQCut, 40.f); p.setParam (pLGain, 8.f); p.setParam (pRDepth, 90.f);
+    p.setParam (pQLow, 4.f); p.setParam (pQM2, -5.f); p.setParam (pQHigh, 3.f); p.setParam (pQCut, 40.f); p.setParam (pLGain, 8.f); p.setParam (pQAna, 50.f); p.setParam (pKAna, 50.f); p.setParam (pRDepth, 90.f);
     content.showPage (2); play(); shot ("6_master.png");
     for (int i = 0; i < (int) getPresets().size(); ++i) p.applyPreset (i);
     check (p.currentPreset() == (int) getPresets().size() - 1, "cargar todos los presets");

@@ -165,26 +165,73 @@ private:
     int pos = 0, count = 0;
 };
 
+// Curva suave y algo asimetrica: armonicos 2 y 3. No cambia el volumen de lo que suena flojo.
+inline float analogCurve (float x, float drive)
+{
+    constexpr float bias = 0.25f, offset = 0.24491866f; // tanh (0.25)
+    return (std::tanh (drive * x + bias) - offset) / (drive * (1.f - offset * offset));
+}
+
+// Color de transformador: satura mas los graves, menos los medios, y deja limpios los agudos
+class TransformerColour
+{
+public:
+    void reset() { for (auto& c : ch) c = {}; }
+    void process (float* x, float fs, float amount)
+    {
+        if (amount < 0.0005f) return;
+        const float kLow = 1.f - std::exp (-6.2831853f * 180.f / fs), kMid = 1.f - std::exp (-6.2831853f * 3500.f / fs);
+        const float kDc = 1.f - std::exp (-6.2831853f * 5.f / fs);
+        for (int c = 0; c < 2; ++c)
+        {
+            auto& s = ch[c];
+            s.low += kLow * (x[c] - s.low);
+            s.mid += kMid * (x[c] - s.mid);
+            const float mid = s.mid - s.low;
+            const float added = analogCurve (s.low, 0.3f + 1.5f * amount) - s.low + analogCurve (mid, 0.2f + 0.6f * amount) - mid;
+            s.dc += kDc * (added - s.dc);
+            x[c] += amount * (added - s.dc);
+        }
+    }
+
+private:
+    struct Channel { float low = 0.f, mid = 0.f, dc = 0.f; } ch[2];
+};
+
 class MasterCompressor
 {
 public:
-    void reset() { env = 0.f; reduction = 0.f; }
-    void process (float* x, float fs, float thresholdDb, float ratio, float attackMs, float releaseMs, float makeupDb, float mix)
+    void reset() { env = slow = reduction = 0.f; dc[0] = dc[1] = 0.f; }
+    void process (float* x, float fs, float thresholdDb, float ratio, float attackMs, float releaseMs, float makeupDb, float mix, float analog)
     {
         const float peak = std::max (std::abs (x[0]), std::abs (x[1]));
         const float over = 20.f * std::log10 (std::max (peak, 1.0e-6f)) - thresholdDb, slope = 1.f - 1.f / ratio;
         // Codo suave de 6 dB
         const float want = over <= -3.f ? 0.f : over >= 3.f ? slope * over : slope * (over + 3.f) * (over + 3.f) / 12.f;
-        env += (1.f - std::exp (-1000.f / ((want > env ? attackMs : releaseMs) * fs))) * (want - env);
+        // Analogico: tras un golpe corto suelta rapido; tras comprimir un rato, suelta despacio
+        slow += (1.f - std::exp (-1.f / ((want > slow ? 0.4f : 1.2f) * fs))) * (want - slow);
+        const float goal = std::max (want, 0.6f * analog * slow);
+        env += (1.f - std::exp (-1000.f / ((goal > env ? attackMs : releaseMs) * fs))) * (goal - env);
         reduction = env;
-        const float g = 1.f + mix * (std::pow (10.f, 0.05f * (makeupDb - env)) - 1.f);
-        x[0] *= g;
-        x[1] *= g;
+        const float g = std::pow (10.f, 0.05f * (makeupDb - env));
+        // La calidez crece con la cantidad de compresion
+        const float warmth = analog * std::min (1.f, env / 8.f), kDc = 1.f - std::exp (-6.2831853f * 5.f / fs);
+        for (int c = 0; c < 2; ++c)
+        {
+            float y = x[c] * g;
+            if (warmth > 0.0005f)
+            {
+                const float added = analogCurve (y, 0.3f + 1.2f * warmth) - y;
+                dc[c] += kDc * (added - dc[c]);
+                y += warmth * (added - dc[c]);
+            }
+            x[c] += mix * (y - x[c]);
+        }
     }
     float reduction = 0.f;
 
 private:
-    float env = 0.f;
+    float env = 0.f, slow = 0.f, dc[2] {};
 };
 
 // Mira 4 ms hacia adelante, asi que ninguna muestra pasa del techo
