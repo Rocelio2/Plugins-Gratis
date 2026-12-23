@@ -18,7 +18,7 @@ inline void openModulePresets (ReverbProcessor& p, int module, juce::Component& 
 }
 
 // Cuanto esta bajando un efecto en este momento
-inline void drawDuckMeter (juce::Graphics& g, juce::Rectangle<float> r, float db)
+inline void drawDuckMeter (juce::Graphics& g, juce::Rectangle<float> r, float db, const char* prefix = "")
 {
     g.setColour (col::ink.withAlpha (0.75f));
     g.fillRoundedRectangle (r, 4.f);
@@ -26,7 +26,16 @@ inline void drawDuckMeter (juce::Graphics& g, juce::Rectangle<float> r, float db
     g.fillRoundedRectangle (r.reduced (2.f).withWidth ((r.getWidth() - 4.f) * juce::jlimit (0.f, 1.f, db / 24.f)), 3.f);
     g.setColour (col::cream);
     g.setFont (juce::FontOptions (12.f));
-    g.drawFittedText (db < 0.05f ? juce::String ("0 dB") : "-" + juce::String (db, 1) + " dB", r.toNearestInt(), juce::Justification::centred, 1);
+    g.drawFittedText (prefix + (db < 0.05f ? juce::String ("0 dB") : "-" + juce::String (db, 1) + " dB"), r.toNearestInt(), juce::Justification::centred, 1);
+}
+// Medidor de un efecto; el compresor por bandas lleva tres
+inline void drawModuleMeter (juce::Graphics& g, juce::Rectangle<float> r, const ReverbProcessor& p, int module, bool stacked)
+{
+    if (module != mMulti) { drawDuckMeter (g, r, p.ducks[(size_t) module].load()); return; }
+    const char* names[] = { "G  ", "M  ", "A  " };
+    for (int b = 0; b < 3; ++b)
+        drawDuckMeter (g, (stacked ? r.withHeight (r.getHeight() / 3.f).translated (0.f, (float) b * r.getHeight() / 3.f)
+                                   : r.withWidth (r.getWidth() / 3.f).translated ((float) b * r.getWidth() / 3.f, 0.f)).reduced (1.f), p.bandCuts[(size_t) b].load(), names[b]);
 }
 inline void drawPumpShape (juce::Graphics& g, juce::Rectangle<float> r, int shape, float length, float depth)
 {
@@ -100,7 +109,7 @@ public:
         g.setColour (col::cream);
         g.setFont (juce::FontOptions (15.f, juce::Font::bold));
         g.drawFittedText (utf8 (kModules[module].name), getLocalBounds().withY (92).withHeight (22).reduced (6, 0), juce::Justification::centred, 1, 0.6f);
-        if (! meter.isEmpty()) drawDuckMeter (g, meter.toFloat(), processor.ducks[(size_t) module].load());
+        if (! meter.isEmpty()) drawModuleMeter (g, meter.toFloat(), processor, module, true);
         if (! shape.isEmpty()) drawPumpShape (g, shape.toFloat(), juce::roundToInt (processor.value (pPShape)), 0.01f * processor.value (pPCurve), 0.01f * processor.value (pPDepth));
     }
 
@@ -115,7 +124,7 @@ public:
         auto band = r.removeFromBottom ((int) kBand - 6);
         if (main) main->setBounds (band.reduced (2, 8));
         r.removeFromTop (92);
-        if (ReverbProcessor::hasMeter (module)) meter = r.removeFromBottom (24).reduced (5, 3);
+        if (ReverbProcessor::hasMeter (module)) meter = r.removeFromBottom (module == mMulti ? 78 : 24).reduced (5, 3);
         if (eq) eq->setBounds (r.removeFromBottom (72).reduced (5, 3));
         if (module == mPump) shape = r.removeFromBottom (56).reduced (5, 3);
         const int h = minor.isEmpty() ? 0 : juce::jmin (92, r.getHeight() / minor.size());
@@ -321,7 +330,7 @@ public:
             g.fillRoundedRectangle (ownBand.toFloat(), 8.f);
             g.setColour (col::cream);
             g.setFont (juce::FontOptions (14.f, juce::Font::bold));
-            g.drawText (utf8 (module == mReverb ? "EQ, compresor y ducking solo de la reverb" : "EQ, compresor y ducking solo del delay"), ownBand.withHeight (26).withTrimmedLeft (14), juce::Justification::centredLeft);
+            g.drawText (utf8 (module == mReverb ? "EQ, compresor y ducking solo de la reverb" : module == mDelay ? "EQ, compresor y ducking solo del delay" : "Por bandas: elige cu\xc3\xa1nto se aplica a graves, medios y agudos"), ownBand.withHeight (26).withTrimmedLeft (14), juce::Justification::centredLeft);
         }
         drawIcon (g, module, { 24.f, 18.f, 52.f, 52.f }, col::cream);
         g.setColour (col::cream);
@@ -329,7 +338,7 @@ public:
         g.drawText (utf8 (kModules[module].name), 96, 14, 500, 32, juce::Justification::centredLeft);
         g.setFont (juce::FontOptions (15.f));
         g.drawText (utf8 (kModules[module].help), 96, 46, getWidth() - (ReverbProcessor::hasMeter (module) ? 420 : 160), 22, juce::Justification::centredLeft);
-        if (ReverbProcessor::hasMeter (module)) drawDuckMeter (g, meterArea().toFloat(), processor.ducks[(size_t) module].load());
+        if (ReverbProcessor::hasMeter (module)) drawModuleMeter (g, meterArea().toFloat(), processor, module, false);
         if (module == mPump) drawPumpShape (g, meterArea().translated (0, 28).withHeight (44).toFloat(), juce::roundToInt (processor.value (pPShape)), 0.01f * processor.value (pPCurve), 0.01f * processor.value (pPDepth));
     }
     void resized() override
@@ -360,6 +369,16 @@ public:
             place (own, own + 6, band.removeFromTop (band.getHeight() / 2), 6);
             place (own + 6, n, band, n - own - 6);
         }
+        else if (module == mSat || module == mDist)
+        {
+            int own = 0;
+            while (own < n && controls[own]->param != pSBand && controls[own]->param != pXBand) ++own;
+            ownBand = r.removeFromBottom (190).expanded (10, 6);
+            place (0, own, r.withTrimmedBottom (8), own);
+            place (own, n, ownBand.withTrimmedTop (26).reduced (10, 6), n - own);
+        }
+        else if (module == mMulti)
+            place (0, n, r, 5);
         else if (module == mEq)
         {
             if (eq) eq->setBounds (r.removeFromTop (r.getHeight() - 150));
@@ -482,7 +501,7 @@ public:
         if (eq) eq->setBounds (graph());
         auto r = getLocalBounds().reduced (10);
         r.removeFromTop (30 + graphHeight());
-        const int n = controls.size(), columns = module == mMRes ? 4 : module == mMEq ? 6 : n, rows = (n + columns - 1) / columns;
+        const int n = controls.size(), columns = module == mMRes ? 4 : module == mMEq ? 7 : n, rows = (n + columns - 1) / columns;
         for (int i = 0; i < n; ++i)
             controls[i]->setBounds (juce::Rectangle<int> (r.getX() + (i % columns) * r.getWidth() / columns, r.getY() + (i / columns) * r.getHeight() / rows, r.getWidth() / columns, r.getHeight() / rows).reduced (3));
     }
@@ -655,12 +674,17 @@ public:
         ghost.setVisible (false);
         catcher.setVisible (false);
     }
+    // Otras palabras con las que se puede buscar
+    static juce::String alias (int m)
+    {
+        return m == mMulti ? " compresor por bandas" : m == mPump ? " bombeo ducking" : m == mSat ? " saturador saturacion" : m == mReverb ? " plate spring shimmer" : m == mDelay ? " eco" : m == mGate ? " gate" : m == mWobble ? " wow flutter" : m == mEq ? " ecualizador" : "";
+    }
     void openList()
     {
         const auto wanted = plain (search.getText());
         list.items.clear();
         for (int m = 0; m < kNumModules; ++m)
-            if (! processor.isPresent (m) && plain (utf8 (kModules[m].name)).contains (wanted))
+            if (! processor.isPresent (m) && (plain (utf8 (kModules[m].name)) + alias (m)).contains (wanted))
                 list.items.push_back (m);
         list.setBounds (search.getX(), search.getBottom() + 4, 560, EffectList::heightFor ((int) list.items.size()));
         list.setVisible (true);

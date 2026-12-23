@@ -1,6 +1,7 @@
 #pragma once
 // Cadena de efectos en cualquier orden, seguida del master. C++17 puro, sin JUCE.
 #include "Params.h"
+#include "Bands.h"
 #include "Color.h"
 #include "LoFi.h"
 #include "Tuner.h"
@@ -47,7 +48,6 @@ public:
         target = cur = defaults();
         packOrder (kDefaultOrder, order);
         nextOrder = order;
-        sequence = decodeOrder (order);
     }
 
     void prepare (double sampleRate)
@@ -56,7 +56,7 @@ public:
         for (auto& d : echo) d.allocate ((int) (kMaxDelaySec * fs) + 8);
         for (auto& d : chorusLine) d.allocate ((int) (0.02f * fs) + 8);
         for (auto& t : tuner) t.prepare (fs);
-        distortion.prepare (fs);
+        for (auto& d : distortion) d.prepare (fs);
         noise.prepare (fs);
         wobble.prepare (fs);
         digital.prepare (fs);
@@ -75,7 +75,7 @@ public:
     {
         cur = target;
         order = nextOrder;
-        sequence = decodeOrder (order);
+        orderChanged = false;
         orderFade = 1.f;
         dryEnv = gateEnv = 0.f;
         duckEnv[0] = duckEnv[1] = external = 0.f;
@@ -105,7 +105,8 @@ public:
     void setSidechain (float l, float r) { external = std::max (std::abs (l), std::abs (r)); }
     // Cuantos dB baja ahora un efecto, para su medidor
     float duckDb (int m) const { return isOn (m) ? std::max (0.f, ducked[m]) : 0.f; }
-    void setOrder (Order packed) { nextOrder = packed; }
+    void setOrder (const Order& wanted) { nextOrder = wanted; orderChanged = nextOrder != order; }
+    float bandDb (int b) const { return isOn (mMulti) ? std::max (0.f, multi.reduction[b]) : 0.f; }
 
     void process (float& left, float& right)
     {
@@ -118,8 +119,8 @@ public:
         gateEnv = std::max (dryPeak, gateEnv * gateRelease);
 
         // Al cambiar el orden, lo procesado baja, se reordena y vuelve: asi no hace clic
-        orderFade += fastSlew * ((order == nextOrder ? 1.f : 0.f) - orderFade);
-        if (order != nextOrder && orderFade < 0.002f) { order = nextOrder; sequence = decodeOrder (order); }
+        orderFade += fastSlew * ((orderChanged ? 0.f : 1.f) - orderFade);
+        if (orderChanged && orderFade < 0.002f) { order = nextOrder; orderChanged = false; }
         beat += beatStep;
 
         // La cola de la reverb viaja aparte (tail) para que la puerta pueda cortar solo esa parte.
@@ -129,7 +130,7 @@ public:
         hasTail = false;
         for (int slot = 0; slot < kNumModules; ++slot)
         {
-            const int m = sequence[(size_t) slot];
+            const int m = order[(size_t) slot];
             const bool on = isOn (m);
             amount[m] += fastSlew * ((on ? 1.f : 0.f) - amount[m]);
             if (! on && amount[m] < 0.0005f) { amount[m] = 0.f; running[m] = false; continue; }
@@ -172,10 +173,21 @@ private:
             case mReverb: runReverb (x); break;
             case mDelay:  runDelay (x); break;
             case mChorus: runChorus (x); break;
-            case mSat:    runSat (x); break;
+            case mSat:    runBands (x, pSBand, 0, [this] (float* y, int b, float share) { runSat (y, b, share); }); break;
             case mAuto:   tuner[0].process (x, { (int) target[pAKey], (int) target[pAScale], 0.01f * cur[pAAmt], cur[pASpeed], 0.f, target[pATrans] }); break;
             case mTune:   tuner[1].process (x, { (int) target[pTKey], (int) target[pTScale], 0.01f * cur[pTAmt], cur[pTSpeed], cur[pTTol], 0.f }); break;
-            case mDist:   distortion.process (x, (int) target[pXType], 0.01f * cur[pXDrive], 0.01f * cur[pXTone], cur[pXLow], cur[pXOut], 0.01f * cur[pXMix]); break;
+            case mDist:
+                runBands (x, pXBand, 1, [this] (float* y, int b, float share)
+                { distortion[(size_t) b].process (y, (int) target[pXType], 0.01f * cur[pXDrive] * share, 0.01f * cur[pXTone], cur[pXLow], cur[pXOut], 0.01f * cur[pXMix] * std::min (1.f, 4.f * share)); });
+                break;
+            case mMulti:
+            {
+                const MultiCompressor::Settings s { { cur[pJLThr], cur[pJMThr], cur[pJHThr] }, { cur[pJLRat], cur[pJMRat], cur[pJHRat] }, { cur[pJLGain], cur[pJMGain], cur[pJHGain] },
+                                                    cur[pJCLow], cur[pJCHigh], cur[pJAtk], cur[pJRel], 0.01f * cur[pJAmt], modelAt (pJModel) };
+                multi.process (x, s, fs);
+                ducked[mMulti] = std::max (multi.reduction[0], std::max (multi.reduction[1], multi.reduction[2]));
+                break;
+            }
             case mNoise:  noise.process (x, (int) target[pNType], 0.01f * cur[pNLevel], 0.01f * cur[pNTone], 0.01f * cur[pNFollow], dryEnv); break;
             case mWobble: wobble.process (x, cur[pWRate], 0.01f * cur[pWDepth], 0.01f * cur[pWFlut], 0.01f * cur[pWWidth]); break;
             case mDigital: digital.process (x, cur[pBBits], cur[pBRate], 0.01f * cur[pBSmooth], 0.01f * cur[pBMix]); break;
@@ -225,10 +237,11 @@ private:
                 resetWet (1);
                 break;
             case mChorus: for (auto& d : chorusLine) d.clear(); chorusPhase = 0.f; break;
-            case mSat:    for (int c = 0; c < 2; ++c) satLp[c] = satDc[c] = 0.f; break;
+            case mSat:    for (int b = 0; b < 4; ++b) resetSat (b); bandFade[0] = isBanded (pSBand); splitter[0].reset(); break;
             case mAuto:   tuner[0].reset(); break;
             case mTune:   tuner[1].reset(); break;
-            case mDist:   distortion.reset(); break;
+            case mDist:   for (auto& d : distortion) d.reset(); bandFade[1] = isBanded (pXBand); splitter[1].reset(); break;
+            case mMulti:  multi.reset(); break;
             case mNoise:  noise.reset(); break;
             case mWobble: wobble.reset(); break;
             case mDigital: digital.reset(); break;
@@ -243,8 +256,8 @@ private:
             case mMEq:    for (auto& b : masterEq) b.clear(); transformer.reset(); break;
             case mMComp:  masterComp.reset(); break;
             case mMLim:   limiter.reset(); break;
-            case mEq:     for (auto& bus : eq) for (auto& b : bus) b.clear(); break;
-            case mComp:   wetEnv = 0.f; break;
+            case mEq:     for (auto& bus : eq) for (auto& b : bus) b.clear(); for (auto& t : eqColour) t.reset(); break;
+            case mComp:   wetEnv = 0.f; rowComp.reset(); break;
             case mGate:   gate = 0.f; hold = 0; break;
             default: break;
         }
@@ -314,30 +327,70 @@ private:
         }
     }
 
-    void runSat (float* x)
+    void resetSat (int b) { for (int c = 0; c < 2; ++c) satLp[b][c] = satDc[b][c] = 0.f; }
+    void runSat (float* x, int b, float share)
     {
         const int type = (int) (target[pSType] + 0.5f);
-        const float a = 0.01f * cur[pSMix];
+        const float a = 0.01f * cur[pSMix] * std::min (1.f, 4.f * share);
         for (int c = 0; c < 2; ++c)
         {
-            const float d = satGain * x[c];
+            const float d = satGain[b] * x[c];
             float y = type == 0 ? std::tanh (d)
                     : type == 1 ? 1.1f * (std::tanh (d + 0.3f) - 0.29131261f)
                                 : std::min (1.f, std::max (-1.f, d));
-            satDc[c] += dcCoef * (y - satDc[c]);
-            satLp[c] += satLpCoef * ((y - satDc[c]) * satTrim - satLp[c]);
-            x[c] += a * (satLp[c] - x[c]);
+            satDc[b][c] += dcCoef * (y - satDc[b][c]);
+            satLp[b][c] += satLpCoef * ((y - satDc[b][c]) * satTrim[b] - satLp[b][c]);
+            x[c] += a * (satLp[b][c] - x[c]);
         }
     }
 
+    // Aplica un efecto a todo junto o a cada banda por su lado; al cambiar de modo se funde sin clic
+    template <typename Effect>
+    void runBands (float* x, int modeParam, int which, Effect&& effect)
+    {
+        float& fade = bandFade[which];
+        const float goal = isBanded (modeParam);
+        if (goal > 0.5f && fade < 0.0001f)
+        {
+            splitter[which].reset();
+            for (int b = 1; b < 4; ++b) { if (which == 0) resetSat (b); else distortion[(size_t) b].reset(); }
+        }
+        fade += fastSlew * (goal - fade);
+        if (goal < 0.5f && fade < 0.0005f) fade = 0.f;
+        if (goal > 0.5f && fade > 0.9995f) fade = 1.f;
+        float whole[2] = { x[0], x[1] }, sum[2] = { 0.f, 0.f };
+        if (fade > 0.f)
+        {
+            float bands[2][3];
+            for (int c = 0; c < 2; ++c) splitter[which].split (x[c], c, bands[c]);
+            for (int b = 0; b < 3; ++b)
+            {
+                float y[2] = { bands[0][b], bands[1][b] };
+                effect (y, b + 1, bandShare[which][b + 1]);
+                sum[0] += y[0];
+                sum[1] += y[1];
+            }
+        }
+        if (fade < 1.f) effect (whole, 0, 1.f);
+        for (int c = 0; c < 2; ++c) x[c] = whole[c] + fade * (sum[c] - whole[c]);
+        if (fade >= 1.f) { x[0] = sum[0]; x[1] = sum[1]; }
+    }
+
     // EQ y compresor propios de la reverb (0) y del delay (1): solo tocan su efecto
-    void resetWet (int i) { for (auto& b : wetEq[i]) b.clear(); wetCompEnv[i] = 0.f; }
+    void resetWet (int i) { for (auto& b : wetEq[i]) b.clear(); wetCompEnv[i] = 0.f; wetComp[i].reset(); wetColour[i].reset(); }
     void shapeWet (int i, float* wet, float percent)
     {
         for (int c = 0; c < 2; ++c) for (auto& b : wetEq[i]) wet[c] = b.run (wet[c], c);
+        wetColour[i].process (wet, fs, kEqColour[modelAt (i == 0 ? pREqModel : pDEqModel)]);
         const float level = std::max (std::abs (wet[0]), std::abs (wet[1])), comp = 0.01f * percent;
         wetCompEnv[i] += (level > wetCompEnv[i] ? wetCompAttack : wetCompRelease) * (level - wetCompEnv[i]);
         if (comp < 0.0005f) return;
+        if (const int model = modelAt (i == 0 ? pRCompModel : pDCompModel); model > 0)
+        {
+            const float gm = std::pow (10.f, 0.05f * (16.f * comp - wetComp[i].reduce (toDb (level) + 12.f + 24.f * comp, 1.f + 3.f * comp, 10.f, 150.f, 0.f, model, fs)));
+            for (int c = 0; c < 2; ++c) wet[c] = wetComp[i].colour (gm * wet[c], c, 0.f, model, fs);
+            return;
+        }
         const float g = std::pow (10.f, 0.05f * (16.f * comp - squash (wetCompEnv[i], comp, 3.f)));
         wet[0] *= g;
         wet[1] *= g;
@@ -355,6 +408,9 @@ private:
             if (hasTail) for (auto& b : eq[1]) tail[c] = b.run (tail[c], c);
             for (auto& b : eq[0]) x[c] = b.run (x[c], c);
         }
+        const float amount = kEqColour[modelAt (pEqModel)];
+        eqColour[0].process (x, fs, amount);
+        if (hasTail) eqColour[1].process (tail, fs, amount);
     }
 
     void runMaster (float* x)
@@ -372,10 +428,10 @@ private:
             else if (m == mMEq)
             {
                 for (int c = 0; c < 2; ++c) for (auto& b : masterEq) x[c] = b.run (x[c], c);
-                transformer.process (x, fs, 0.01f * cur[pQAna]);
+                transformer.process (x, fs, std::max (0.01f * cur[pQAna], kEqColour[modelAt (pQModel)]));
             }
             else if (m == mMComp)
-                masterComp.process (x, fs, cur[pKThr], cur[pKRatio], cur[pKAtk], cur[pKRel], cur[pKMake], 0.01f * cur[pKMix], 0.01f * cur[pKAna]);
+                masterComp.process (x, fs, cur[pKThr], cur[pKRatio], cur[pKAtk], cur[pKRel], cur[pKMake], 0.01f * cur[pKMix], 0.01f * cur[pKAna], modelAt (pKModel));
             else
                 limiter.process (x, cur[pLGain], cur[pLCeil], cur[pLRel]);
             if (amount[m] < 0.9999f)
@@ -397,11 +453,16 @@ private:
         const float l = tail[0] + x[0], r = tail[1] + x[1], comp = 0.01f * cur[pComp];
         const float level = fromOutside ? external : std::max (std::abs (l), std::abs (r));
         wetEnv += (level > wetEnv ? compAttack : compRelease) * (level - wetEnv);
-        const float down = squash (wetEnv, comp, fromOutside ? 7.f : 3.f);
+        const int model = modelAt (pCompModel);
+        const float strength = fromOutside ? 7.f : 3.f;
+        const float down = model == 0 ? squash (wetEnv, comp, strength)
+                                      : rowComp.reduce (toDb (level) + 12.f + 24.f * comp, 1.f + strength * comp, cur[pCAtk], cur[pCRel], 0.f, model, fs);
         ducked[mComp] = down;
         // Con otra pista solo baja: subir el volumen no tendria sentido
         const float g = std::pow (10.f, 0.05f * ((fromOutside ? 0.f : 16.f * comp) - down));
         for (int c = 0; c < 2; ++c) { tail[c] *= g; x[c] *= g; }
+        if (model > 0)
+            for (int c = 0; c < 2; ++c) { x[c] = rowComp.colour (x[c], c, 0.f, model, fs); tail[c] = rowComp.colour (tail[c], 2 + c, 0.f, model, fs); }
     }
 
     void runGate (float* x)
@@ -429,16 +490,24 @@ private:
         shCoef = lowpass (1500.f * std::pow (8.f, 0.01f * cur[pShTone]));
         echoLpCoef = lowpass (1000.f * std::pow (12.f, 0.01f * cur[pDTone]));
         echoHpCoef = lowpass (cur[pDCut]);
-        satGain = 1.f + 0.11f * cur[pSDrive];
-        satTrim = std::pow (satGain, -0.8f);
+        for (int b = 0; b < 4; ++b)
+        {
+            bandShare[0][b] = b == 0 ? 1.f : 0.01f * cur[(size_t) (pSBLow + b - 1)];
+            bandShare[1][b] = b == 0 ? 1.f : 0.01f * cur[(size_t) (pXBLow + b - 1)];
+            satGain[b] = 1.f + 0.11f * cur[pSDrive] * bandShare[0][b];
+            satTrim[b] = std::pow (satGain[b], -0.8f);
+        }
+        splitter[0].set (cur[pSCLow], cur[pSCHigh], fs);
+        splitter[1].set (cur[pXCLow], cur[pXCHigh], fs);
         satLpCoef = lowpass (1000.f * std::pow (18.f, 0.01f * cur[pSTone]));
         if (isOn (mEq))
         {
             for (auto& bus : eq)
             {
-                bus[0].shelf (cur[pLowF], cur[pLow], -1.f, fs);
-                bus[1].peak (cur[pMidF], cur[pMid], cur[pMidQ], fs);
-                bus[2].shelf (cur[pHighF], cur[pHigh], 1.f, fs);
+                const int model = modelAt (pEqModel);
+                makeEqBand (bus[0], bus[1], 1, cur[pLowF], cur[pLow], 1.f, model, fs);
+                makeEqBand (bus[2], bus[3], 2, cur[pMidF], cur[pMid], cur[pMidQ], model, fs);
+                makeEqBand (bus[4], bus[5], 3, cur[pHighF], cur[pHigh], 1.f, model, fs);
             }
         }
         if (isOn (mMEq)) setMasterEq (masterEq, cur, fs);
@@ -461,9 +530,9 @@ private:
 
     void setWetEq (int i, int first)
     {
-        wetEq[i][0].shelf (cur[(size_t) first + 1], cur[(size_t) first], -1.f, fs);
-        wetEq[i][1].peak (cur[(size_t) first + 3], cur[(size_t) first + 2], 0.7f, fs);
-        wetEq[i][2].shelf (cur[(size_t) first + 5], cur[(size_t) first + 4], 1.f, fs);
+        const int model = modelAt (first + 6);
+        for (size_t b = 0; b < 3; ++b)
+            makeEqBand (wetEq[i][2 * b], wetEq[i][2 * b + 1], (int) b + 1, cur[(size_t) first + 2 * b + 1], cur[(size_t) first + 2 * b], 0.7f, model, fs);
     }
 
     ReverbParams reverbParams() const
@@ -485,17 +554,20 @@ private:
     }
 
     float beatPhase (float beats) const { const double p = beat / (double) beats; return (float) (p - std::floor (p)); }
+    int modelAt (int p) const { return std::min (4, std::max (0, (int) (target[(size_t) p] + 0.5f))); }
+    float isBanded (int p) const { return target[(size_t) p] > 0.5f ? 1.f : 0.f; }
     bool isType (int t) const { return (int) (target[pRType] + 0.5f) == t; }
     bool isOn (int m) const { return target[(size_t) (pOnReverb + m)] > 0.5f; }
 public:
     // Tambien la usa la interfaz para dibujar la curva
-    static void setMasterEq (std::array<Biquad, 5>& b, const Values& v, float fs)
+    static void setMasterEq (std::array<Biquad, 10>& b, const Values& v, float fs)
     {
-        b[0].highPass (v[pQCut], fs);
-        b[1].shelf (v[pQLowF], v[pQLow], -1.f, fs);
-        b[2].peak (v[pQM1F], v[pQM1], v[pQM1Q], fs);
-        b[3].peak (v[pQM2F], v[pQM2], v[pQM2Q], fs);
-        b[4].shelf (v[pQHighF], v[pQHigh], 1.f, fs);
+        const int model = (int) (v[pQModel] + 0.5f);
+        makeEqBand (b[0], b[1], 0, v[pQCut], 0.f, 1.f, model, fs);
+        makeEqBand (b[2], b[3], 1, v[pQLowF], v[pQLow], 1.f, model, fs);
+        makeEqBand (b[4], b[5], 2, v[pQM1F], v[pQM1], v[pQM1Q], model, fs);
+        makeEqBand (b[6], b[7], 2, v[pQM2F], v[pQM2], v[pQM2Q], model, fs);
+        makeEqBand (b[8], b[9], 3, v[pQHighF], v[pQHigh], 1.f, model, fs);
     }
 
 private:
@@ -508,8 +580,8 @@ private:
 
     float fs = 48000.f;
     Values target, cur;
-    Order order = 0, nextOrder = 0;
-    OrderList sequence {};
+    Order order {}, nextOrder {};
+    bool orderChanged = false;
     double beat = 0.0, beatStep = 0.0;
     float amount[kAllModules] {}, tail[2] {};
     bool running[kAllModules] {}, hasTail = false;
@@ -519,11 +591,16 @@ private:
     ReverbEngine engine;
     std::array<PitchShifter, 4> shifter;
     std::array<DelayLine, 2> echo, chorusLine;
-    std::array<std::array<Biquad, 3>, 2> eq; // [0] sonido directo, [1] cola de la reverb
-    std::array<Biquad, 3> wetEq[2];
+    std::array<std::array<Biquad, 6>, 2> eq; // [0] sonido directo, [1] cola de la reverb
+    std::array<Biquad, 6> wetEq[2];
+    ModelComp wetComp[2], rowComp;
+    TransformerColour wetColour[2], eqColour[2];
+    MultiCompressor multi;
+    BandSplitter splitter[2];               // [0] Satura, [1] Distorsion
+    float bandFade[2] {}, bandShare[2][4] {}; // posicion 0: todo junto; 1 a 3: graves, medios y agudos
     float wetCompEnv[2] {}, wetCompAttack = 0.f, wetCompRelease = 0.f;
     std::array<Tuner, 2> tuner;
-    Distortion distortion;
+    std::array<Distortion, 4> distortion;
     NoiseMaker noise;
     Wobble wobble;
     Digital digital;
@@ -535,14 +612,14 @@ private:
     Phaser phaser;
     TapeStop brake;
     ResonanceTamer tamer;
-    std::array<Biquad, 5> masterEq;
+    std::array<Biquad, 10> masterEq;
     TransformerColour transformer;
     MasterCompressor masterComp;
     Limiter limiter;
-    float shLp[2] {}, shOut[2] {}, echoHp[2] {}, echoLp[2] {}, satLp[2] {}, satDc[2] {};
+    float shLp[2] {}, shOut[2] {}, echoHp[2] {}, echoLp[2] {}, satLp[4][2] {}, satDc[4][2] {};
     float orderFade = 1.f, fastSlew = 0.f, delaySlew = 0.f, delaySamples = 0.f, pingNow = 0.f, outGain = 1.f;
     float shiftUp = 2.f, shiftDown = 0.5f, shGain = 1.f, shCoef = 0.f, echoLpCoef = 0.f, echoHpCoef = 0.f, chorusPhase = 0.f;
-    float satGain = 1.f, satTrim = 1.f, satLpCoef = 1.f, dcCoef = 0.f;
+    float satGain[4] {}, satTrim[4] {}, satLpCoef = 1.f, dcCoef = 0.f;
     float dryPeak = 0.f, dryEnv = 0.f, wetEnv = 0.f, compAttack = 0.f, compRelease = 0.f, duckAttack = 0.f, duckRelease = 0.f;
     float gateEnv = 0.f, gate = 0.f, gateRelease = 0.f, gateOpen = 0.f, gateClose = 0.f, gateThresh = 0.f;
 };

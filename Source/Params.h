@@ -8,7 +8,7 @@
 enum Module
 {
     mReverb, mDelay, mChorus, mSat, mEq, mComp, mGate, mAuto, mTune, mDist, mNoise, mWobble, mDigital, mMagnet,
-    mTrem, mFilter, mSpeaker, mPump, mPhaser, mBrake,
+    mTrem, mFilter, mSpeaker, mPump, mPhaser, mBrake, mMulti,
     kNumModules,
     mMRes = kNumModules, mMEq, mMComp, mMLim,
     kAllModules,
@@ -20,10 +20,10 @@ enum Param
 {
     pMix, pOut,
     pRType, pDecay, pSize, pPre, pWidth, pAttack, pWarmth, pMotion, pMRate, pLowCut, pHighCut, pShimmer, pShift, pShMode, pShTone, pFreeze,
-    pRLowG, pRLowF, pRMidG, pRMidF, pRHighG, pRHighF, pRComp, pRDuck, pRDuckRel, pRMix,
+    pRLowG, pRLowF, pRMidG, pRMidF, pRHighG, pRHighF, pREqModel, pRComp, pRCompModel, pRDuck, pRDuckRel, pRMix,
     pAKey, pAScale, pASpeed, pAAmt, pATrans,
     pTKey, pTScale, pTSpeed, pTTol, pTAmt,
-    pXType, pXDrive, pXTone, pXMix, pXLow, pXOut,
+    pXType, pXDrive, pXTone, pXMix, pXLow, pXOut, pXBand, pXBLow, pXBMid, pXBHigh, pXCLow, pXCHigh,
     pNType, pNLevel, pNTone, pNFollow,
     pWRate, pWFlut, pWDepth, pWWidth,
     pBBits, pBRate, pBMix, pBSmooth,
@@ -34,20 +34,21 @@ enum Param
     pPShape, pPDiv, pPDepth, pPCurve,
     pHRate, pHDepth, pHFb, pHMix,
     pZGo, pZStop, pZStart,
+    pJLThr, pJLRat, pJLGain, pJCLow, pJAtk, pJMThr, pJMRat, pJMGain, pJCHigh, pJRel, pJHThr, pJHRat, pJHGain, pJModel, pJAmt,
     pDTime, pDFb, pSync, pDTone, pDCut, pPing,
-    pDLowG, pDLowF, pDMidG, pDMidF, pDHighG, pDHighF, pDComp, pDDuck, pDDuckRel, pDLevel,
+    pDLowG, pDLowF, pDMidG, pDMidF, pDHighG, pDHighF, pDEqModel, pDComp, pDCompModel, pDDuck, pDDuckRel, pDLevel,
     pCRate, pCDepth, pCMix, pCWidth,
-    pSDrive, pSMix, pSTone, pSType,
-    pLow, pMid, pHigh, pLowF, pMidF, pMidQ, pHighF,
-    pCompSrc, pComp, pCAtk, pCRel,
+    pSDrive, pSMix, pSTone, pSType, pSBand, pSBLow, pSBMid, pSBHigh, pSCLow, pSCHigh,
+    pEqModel, pLow, pMid, pHigh, pLowF, pMidF, pMidQ, pHighF,
+    pCompSrc, pCompModel, pComp, pCAtk, pCRel,
     pGate, pSens, pGRel,
     pRDepth, pRSharp, pRSens, pRSpeed, pRLow, pRHigh, pRMixM, pRDelta,
-    pQCut, pQLowF, pQLow, pQM1F, pQM1, pQM1Q, pQM2F, pQM2, pQM2Q, pQHighF, pQHigh, pQAna,
-    pKThr, pKRatio, pKAtk, pKRel, pKMake, pKMix, pKAna,
+    pQModel, pQCut, pQLowF, pQLow, pQM1F, pQM1, pQM1Q, pQM2F, pQM2, pQM2Q, pQHighF, pQHigh, pQAna,
+    pKModel, pKThr, pKRatio, pKAtk, pKRel, pKMake, pKMix, pKAna,
     pLGain, pLCeil, pLRel,
     pOnReverb, pOnDelay, pOnChorus, pOnSat, pOnEq, pOnComp, pOnGate,
     pOnAuto, pOnTune, pOnDist, pOnNoise, pOnWobble, pOnDigital, pOnMagnet,
-    pOnTrem, pOnFilter, pOnSpeaker, pOnPump, pOnPhaser, pOnBrake, pOnMRes, pOnMEq, pOnMComp, pOnMLim,
+    pOnTrem, pOnFilter, pOnSpeaker, pOnPump, pOnPhaser, pOnBrake, pOnMulti, pOnMRes, pOnMEq, pOnMComp, pOnMLim,
     kNumParams
 };
 
@@ -88,7 +89,9 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "rmidf",   "Punto medios",       200, 6000, 1000, 1000, " Hz", mReverb, 0 },
     { "rhigh",   "EQ agudos",          -12, 12, 0, 0, " dB", mReverb, 0 },
     { "rhighf",  "Punto agudos",       2000, 12000, 5000, 5000, " Hz", mReverb, 0 },
+    { "reqmod", "Modelo de EQ", 0, 4, 0, 2, "", mReverb, 0, kChoice, "Limpio|V\xc3\xa1lvula pasiva|Consola inglesa|Americana|Consola de mezcla" },
     { "rcomp",   "Compresi\xc3\xb3n",  0, 100, 0, 50, " %", mReverb, 0 },
+    { "rcmod", "Modelo comp.", 0, 4, 0, 2, "", mReverb, 0, kChoice, "Limpio|FET r\xc3\xa1pido|\xc3\x93ptico|Consola|V\xc3\xa1lvulas" },
     { "rduck",   "Ducking",            0, 100, 0, 50, " %", mReverb, 1 },
     { "rdrel",   "Volver (ducking)",   30, 1500, 250, 250, " ms", mReverb, 0 },
     { "rmix",    "Mezcla",             0, 100, 30, 50, " %", mReverb, 2 },
@@ -111,6 +114,12 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "xmix",    "Mezcla",             0, 100, 100, 50, " %", mDist, 1 },
     { "xlow",    "Corte graves",       20, 1000, 60, 180, " Hz", mDist, 0 },
     { "xout",    "Salida",             -24, 12, 0, -3, " dB", mDist, 0 },
+    { "xband",   "Trabaja",            0, 1, 0, 0.5f, "", mDist, 0, kChoice, "Todo junto|Por bandas" },
+    { "xbl",     "Cantidad graves",    0, 100, 15, 50, " %", mDist, 0 },
+    { "xbm",     "Cantidad medios",    0, 100, 100, 50, " %", mDist, 0 },
+    { "xbh",     "Cantidad agudos",    0, 100, 60, 50, " %", mDist, 0 },
+    { "xcl",     "Cruce graves",       60, 1000, 200, 250, " Hz", mDist, 0 },
+    { "xch",     "Cruce agudos",       1000, 10000, 3000, 3000, " Hz", mDist, 0 },
 
     { "ntype",   "Tipo",               0, 4, 0, 2, "", mNoise, 1, kChoice, "Vinilo|Cinta|Siseo|Lluvia|Zumbido" },
     { "nlevel",  "Nivel",              0, 100, 40, 50, " %", mNoise, 2 },
@@ -162,6 +171,22 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "zstop",   "Tiempo",             0.1f, 3, 0.8f, 1, " s", mBrake, 2 },
     { "zstart",  "Arranque",           0.05f, 2, 0.3f, 0.5f, " s", mBrake, 1 },
 
+    { "jlthr", "Graves: umbral", -60, 0, -24, -24, " dB", mMulti, 0 },
+    { "jlrat", "Graves: relaci\xc3\xb3n", 1, 20, 3, 4, " :1", mMulti, 0 },
+    { "jlgain", "Graves: nivel", -12, 12, 0, 0, " dB", mMulti, 0 },
+    { "jxl",     "Cruce graves",       60, 1000, 200, 250, " Hz", mMulti, 0 },
+    { "jatk",    "Ataque",             0.1f, 100, 12, 15, " ms", mMulti, 0 },
+    { "jmthr", "Medios: umbral", -60, 0, -24, -24, " dB", mMulti, 0 },
+    { "jmrat", "Medios: relaci\xc3\xb3n", 1, 20, 3, 4, " :1", mMulti, 0 },
+    { "jmgain", "Medios: nivel", -12, 12, 0, 0, " dB", mMulti, 0 },
+    { "jxh",     "Cruce agudos",       1000, 10000, 3000, 3000, " Hz", mMulti, 0 },
+    { "jrel",    "Soltar",             20, 1000, 140, 200, " ms", mMulti, 0 },
+    { "jhthr", "Agudos: umbral", -60, 0, -24, -24, " dB", mMulti, 0 },
+    { "jhrat", "Agudos: relaci\xc3\xb3n", 1, 20, 3, 4, " :1", mMulti, 0 },
+    { "jhgain", "Agudos: nivel", -12, 12, 0, 0, " dB", mMulti, 0 },
+    { "jmod", "Modelo", 0, 4, 0, 2, "", mMulti, 1, kChoice, "Limpio|FET r\xc3\xa1pido|\xc3\x93ptico|Consola|V\xc3\xa1lvulas" },
+    { "jamt",    "Cantidad",           0, 100, 100, 50, " %", mMulti, 2 },
+
     { "dtime",   "Tiempo",             20, 1500, 375, 375, " ms", mDelay, 1 },
     { "dfb",     "Repetir",            0, 90, 35, 45, " %", mDelay, 1 },
     { "sync",    "Al tempo",           0, 6, 0, 3, "", mDelay, 0, kChoice, "Libre|1/2|1/4|1/8 punto|1/8|1/8 tresillo|1/16" },
@@ -174,7 +199,9 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "dmidf",   "Punto medios",       200, 6000, 1000, 1000, " Hz", mDelay, 0 },
     { "dhigh",   "EQ agudos",          -12, 12, 0, 0, " dB", mDelay, 0 },
     { "dhighf",  "Punto agudos",       2000, 12000, 5000, 5000, " Hz", mDelay, 0 },
+    { "deqmod", "Modelo de EQ", 0, 4, 0, 2, "", mDelay, 0, kChoice, "Limpio|V\xc3\xa1lvula pasiva|Consola inglesa|Americana|Consola de mezcla" },
     { "dcomp",   "Compresi\xc3\xb3n",  0, 100, 0, 50, " %", mDelay, 0 },
+    { "dcmod", "Modelo comp.", 0, 4, 0, 2, "", mDelay, 0, kChoice, "Limpio|FET r\xc3\xa1pido|\xc3\x93ptico|Consola|V\xc3\xa1lvulas" },
     { "dduck",   "Ducking",            0, 100, 0, 50, " %", mDelay, 1 },
     { "ddrel",   "Volver (ducking)",   30, 1500, 250, 250, " ms", mDelay, 0 },
     { "dlevel",  "Nivel",              0, 100, 40, 50, " %", mDelay, 2 },
@@ -188,8 +215,15 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "smix",    "Mezcla"  ,           0, 100, 60, 50, " %", mSat, 1 },
     { "stone",   "Brillo",             0, 100, 60, 50, " %", mSat, 0 },
     { "stype",   "Tipo",               0, 2, 0, 1, "", mSat, 0, kChoice, "Suave|Cinta|Dura" },
+    { "sband",   "Trabaja",            0, 1, 0, 0.5f, "", mSat, 0, kChoice, "Todo junto|Por bandas" },
+    { "sbl",     "Cantidad graves",    0, 100, 15, 50, " %", mSat, 0 },
+    { "sbm",     "Cantidad medios",    0, 100, 100, 50, " %", mSat, 0 },
+    { "sbh",     "Cantidad agudos",    0, 100, 60, 50, " %", mSat, 0 },
+    { "scl",     "Cruce graves",       60, 1000, 200, 250, " Hz", mSat, 0 },
+    { "sch",     "Cruce agudos",       1000, 10000, 3000, 3000, " Hz", mSat, 0 },
 
 
+    { "eqmod", "Modelo", 0, 4, 0, 2, "", mEq, 1, kChoice, "Limpio|V\xc3\xa1lvula pasiva|Consola inglesa|Americana|Consola de mezcla" },
     { "low",     "Graves",             -12, 12, 0, 0, " dB", mEq, 1 },
     { "mid",     "Medios",             -12, 12, 0, 0, " dB", mEq, 2 },
     { "high",    "Agudos",             -12, 12, 0, 0, " dB", mEq, 1 },
@@ -199,6 +233,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "highf",   "Punto agudos",       2000, 12000, 5000, 5000, " Hz", mEq, 0 },
 
     { "compsrc", "Se activa con",      0, 1, 0, 0.5f, "", mComp, 1, kChoice, "Su sonido|Sidechain" },
+    { "cmod", "Modelo", 0, 4, 0, 2, "", mComp, 1, kChoice, "Limpio|FET r\xc3\xa1pido|\xc3\x93ptico|Consola|V\xc3\xa1lvulas" },
     { "comp",    "Compresi\xc3\xb3n",  0, 100, 40, 50, " %", mComp, 2 },
     { "catk",    "Ataque",             1, 100, 10, 15, " ms", mComp, 0 },
     { "crel",    "Soltar",             30, 800, 150, 180, " ms", mComp, 0 },
@@ -216,6 +251,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "rsmix",   "Mezcla",             0, 100, 100, 50, " %", mMRes, 1 },
     { "rsdelta", "O\xc3\xadr lo quitado", 0, 1, 0, 0.5f, "", mMRes, 1, kBool },
 
+    { "qmod", "Modelo", 0, 4, 0, 2, "", mMEq, 1, kChoice, "Limpio|V\xc3\xa1lvula pasiva|Consola inglesa|Americana|Consola de mezcla" },
     { "qcut",    "Corte graves",       10, 400, 10, 60, " Hz", mMEq, 1 },
     { "qlowf",   "Graves Hz",          30, 500, 100, 120, " Hz", mMEq, 1 },
     { "qlow",    "Graves",             -12, 12, 0, 0, " dB", mMEq, 1 },
@@ -229,6 +265,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "qhigh",   "Agudos",             -12, 12, 0, 0, " dB", mMEq, 1 },
     { "qana",    "Anal\xc3\xb3gico",   0, 100, 0, 50, " %", mMEq, 1 },
 
+    { "kmod", "Modelo", 0, 4, 0, 2, "", mMComp, 1, kChoice, "Limpio|FET r\xc3\xa1pido|\xc3\x93ptico|Consola|V\xc3\xa1lvulas" },
     { "kthr",    "Umbral",             -48, 0, -16, -18, " dB", mMComp, 2 },
     { "kratio",  "Relaci\xc3\xb3n",    1, 20, 2, 4, " :1", mMComp, 1 },
     { "katk",    "Ataque",             0.1f, 100, 20, 15, " ms", mMComp, 1 },
@@ -261,6 +298,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "onpum", "Sidechain activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onpha", "Phaser activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onbrk", "Freno activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
+    { "onmul", "Multibanda activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmre", "Supresor activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmeq", "EQ m\xc3\xa1ster activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmco", "Compresor m\xc3\xa1ster activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
@@ -272,13 +310,13 @@ inline constexpr ModuleInfo kModules[kAllModules] = {
     { 'R', "Reverb",      0xff3f9c86, "Elige el tipo. Ducking baja la cola mientras suena la voz o el instrumento." },
     { 'D', "Delay",       0xff2f7f95, "Repeticiones. Antes de la reverb se funden en ella; despu\xc3\xa9s, la repiten. Ducking les da paso." },
     { 'C', "Chorus",      0xff4a6fa8, "Copias que se mueven y ensanchan el sonido." },
-    { 'S', "Satura",      0xffc7622f, "Arm\xc3\xb3nicos c\xc3\xa1lidos y suaves, sin romper el sonido." },
+    { 'S', "Satura",      0xffc7622f, "Arm\xc3\xb3nicos c\xc3\xa1lidos y suaves. Por bandas eliges qu\xc3\xa9 zona se calienta." },
     { 'E', "EQ",          0xff6f8f3c, "Tres bandas para todo el sonido. Reverb y Delay ya tienen su propia EQ por dentro." },
     { 'K', "Compresor",   0xff8a5a9e, "Empareja el volumen de todo. En Sidechain lo dispara otra pista, como el bombo sobre el bajo." },
     { 'G', "Puerta 80s",  0xffa8476f, "Corta la cola de golpe con cada ataque. Ponla despu\xc3\xa9s de la reverb." },
     { 'A', "Autotune",    0xffb23a3a, "Afinaci\xc3\xb3n marcada, de efecto. Una sola voz a la vez, sin acordes." },
     { 'T', "Afinador",    0xffb8842b, "Correcci\xc3\xb3n fina que respeta la voz. Una sola voz a la vez, sin acordes." },
-    { 'X', "Distorsi\xc3\xb3n", 0xffa33a22, "Seis modos, de un crujido suave a destrozarlo todo." },
+    { 'X', "Distorsi\xc3\xb3n", 0xffa33a22, "Seis modos, de un crujido suave a destrozarlo todo. Por bandas dejas zonas limpias." },
     { 'N', "Ruido",       0xff8c3b2e, "Vinilo, cinta o lluvia de fondo. Puede seguir a tu sonido." },
     { 'W', "Vaiv\xc3\xa9n", 0xffc98a1b, "Velocidad inestable de cinta o tocadiscos." },
     { 'B', "Digital",     0xff9a9235, "Pocos bits y muestreo bajo, como los samplers antiguos." },
@@ -289,13 +327,14 @@ inline constexpr ModuleInfo kModules[kAllModules] = {
     { 'P', "Sidechain",      0xffb5533c, "Da movimiento a la pista: baja el volumen en cada pulso, al tempo de tu canci\xc3\xb3n." },
     { 'H', "Phaser",      0xff5a63a8, "Barrido suave y giratorio, muy usado en teclas y guitarras." },
     { 'Z', "Freno de cinta", 0xff7a4a4a, "Activa Frenar y la cinta se detiene; desact\xc3\xadvalo y vuelve a arrancar. Se puede automatizar." },
+    { 'J', "Multibanda",  0xff4f7f5a, "Compresor por bandas: controla graves, medios y agudos por separado." },
     { 's', "Supresor de resonancias", 0xff3f9c86, "Busca frecuencias \xc3\xa1speras que sobresalen y baja solo esas, solo mientras molestan." },
     { 'q', "Ecualizador", 0xffc98a1b, "Cuatro bandas y corte de graves. Anal\xc3\xb3gico a\xc3\xb1" "ade arm\xc3\xb3nicos, sobre todo en los graves." },
     { 'k', "Compresor",   0xffc7622f, "Une la mezcla. Anal\xc3\xb3gico suelta seg\xc3\xban la m\xc3\xbasica y da calidez al comprimir." },
     { 'l', "Limitador",   0xffb23a3a, "Sube el volumen sin que ninguna muestra pase del techo." },
 };
 
-inline constexpr const char* kDefaultOrder = "TANXSOFWBMHVCDRGEKPZ";
+inline constexpr const char* kDefaultOrder = "TANXSOFWBMHVCDRGEKJPZ";
 
 inline int moduleFromLetter (char c)
 {
@@ -304,41 +343,9 @@ inline int moduleFromLetter (char c)
     return -1;
 }
 
-// Orden de la cadena en un solo numero (codigo de Lehmer), para pasarlo entre hilos sin bloqueos.
-// 20! cabe en 64 bits; con mas efectos habria que cambiarlo.
-using Order = std::uint64_t;
+// Orden de la cadena: el modulo que va en cada casilla
 using OrderList = std::array<int, kNumModules>;
-static_assert (kNumModules <= 20, "el orden no cabe en 64 bits");
-
-inline Order encodeOrder (const OrderList& list)
-{
-    Order code = 0;
-    for (int i = 0; i < kNumModules; ++i)
-    {
-        int smaller = 0;
-        for (int j = i + 1; j < kNumModules; ++j) smaller += list[(std::size_t) j] < list[(std::size_t) i] ? 1 : 0;
-        code = code * (Order) (kNumModules - i) + (Order) smaller;
-    }
-    return code;
-}
-
-inline OrderList decodeOrder (Order code)
-{
-    OrderList digits {}, list {};
-    for (int i = kNumModules - 1; i >= 0; --i)
-    {
-        digits[(std::size_t) i] = (int) (code % (Order) (kNumModules - i));
-        code /= (Order) (kNumModules - i);
-    }
-    std::uint32_t used = 0;
-    for (int i = 0; i < kNumModules; ++i)
-    {
-        int left = digits[(std::size_t) i];
-        for (int m = 0; m < kNumModules; ++m)
-            if (((used >> m) & 1u) == 0 && left-- == 0) { used |= 1u << m; list[(std::size_t) i] = m; break; }
-    }
-    return list;
-}
+using Order = OrderList;
 
 // Lee letras. Los efectos que no aparezcan (proyectos o presets anteriores) van al final.
 inline bool packOrder (const char* text, Order& packed)
@@ -356,7 +363,7 @@ inline bool packOrder (const char* text, Order& packed)
     }
     for (const char* t = kDefaultOrder; *t != 0; ++t)
         if (const int m = moduleFromLetter (*t); (seen & (1u << m)) == 0) { seen |= 1u << m; list[(std::size_t) n++] = m; }
-    packed = encodeOrder (list);
+    packed = list;
     return n == kNumModules;
 }
 

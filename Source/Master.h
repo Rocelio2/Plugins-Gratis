@@ -171,10 +171,87 @@ private:
 };
 
 // Curva suave y algo asimetrica: armonicos 2 y 3. No cambia el volumen de lo que suena flojo.
-inline float analogCurve (float x, float drive)
+inline float analogCurve (float x, float drive, float bias = 0.25f)
 {
-    constexpr float bias = 0.25f, offset = 0.24491866f; // tanh (0.25)
+    const float offset = std::tanh (bias);
     return (std::tanh (drive * x + bias) - offset) / (drive * (1.f - offset * offset));
+}
+
+// Compresores: aproximaciones al comportamiento publicado de cada familia, no copias de un circuito
+struct CompModel { float attackMul, attackMin, attackMax, releaseMin, releaseMax, knee, maxRatio, slowShare, slowRelease, vari, colour, bias; };
+inline constexpr CompModel kCompModels[] = {
+    { 1.f,   0.05f, 200.f, 5.f,   3000.f, 6.f,  100.f, 0.f,   1.2f, 0.f, 0.f,   0.25f }, // Limpio
+    { 0.05f, 0.02f, 0.8f,  50.f,  1100.f, 2.f,  20.f,  0.35f, 1.0f, 0.f, 0.35f, 0.05f }, // FET: ataque en microsegundos, armonicos impares
+    { 1.f,   10.f,  10.f,  60.f,  60.f,   10.f, 4.f,   0.5f,  2.5f, 0.f, 0.30f, 0.30f }, // Optico: suelta la mitad rapido y el resto despacio
+    { 1.f,   0.1f,  30.f,  100.f, 1200.f, 4.f,  10.f,  0.45f, 1.2f, 0.f, 0.12f, 0.10f }, // Consola VCA: soltar automatico, casi sin color
+    { 0.05f, 0.2f,  0.8f,  300.f, 5000.f, 12.f, 20.f,  0.4f,  2.0f, 1.f, 0.45f, 0.30f }, // Valvulas: cuanto mas entra, mas comprime
+};
+class ModelComp
+{
+public:
+    void reset() { env = slow = 0.f; for (auto& d : dc) d = 0.f; }
+    // over: dB por encima del umbral. Devuelve cuantos dB hay que bajar.
+    float reduce (float over, float ratio, float attackMs, float releaseMs, float analog, int model, float fs)
+    {
+        const auto& m = kCompModels[model];
+        if (attackMs != lastAttack || releaseMs != lastRelease || model != lastModel || fs != lastFs)
+        {
+            lastAttack = attackMs; lastRelease = releaseMs; lastModel = model; lastFs = fs;
+            attack = 1.f - std::exp (-1000.f / (std::min (m.attackMax, std::max (m.attackMin, attackMs * m.attackMul)) * fs));
+            release = 1.f - std::exp (-1000.f / (std::min (m.releaseMax, std::max (m.releaseMin, releaseMs)) * fs));
+            slowUp = 1.f - std::exp (-1.f / (0.4f * fs));
+            slowDown = 1.f - std::exp (-1.f / (m.slowRelease * fs));
+            dcCoef = 1.f - std::exp (-6.2831853f * 5.f / fs);
+        }
+        float slope = 1.f - 1.f / std::min (ratio, m.maxRatio);
+        if (m.vari > 0.f) slope *= 0.35f + 0.65f * std::min (1.f, std::max (0.f, over) / 12.f);
+        const float half = 0.5f * m.knee;
+        const float want = over <= -half ? 0.f : over >= half ? slope * over : slope * (over + half) * (over + half) / (2.f * m.knee);
+        // Tras un golpe corto suelta rapido; tras comprimir un rato, suelta despacio
+        slow += (want > slow ? slowUp : slowDown) * (want - slow);
+        const float goal = std::max (want, std::max (m.slowShare, 0.6f * analog) * slow);
+        env += (goal > env ? attack : release) * (goal - env);
+        return env;
+    }
+    // La calidez crece con la cantidad de compresion
+    float colour (float y, int c, float analog, int model, float)
+    {
+        const auto& m = kCompModels[model];
+        const float warmth = std::max (analog, m.colour) * std::min (1.f, env / 8.f);
+        if (warmth < 0.0005f) return y;
+        const float added = analogCurve (y, 0.3f + 1.2f * warmth, m.bias) - y;
+        dc[c] += dcCoef * (added - dc[c]);
+        return y + warmth * (added - dc[c]);
+    }
+
+private:
+    float env = 0.f, slow = 0.f, dc[4] {}, attack = 1.f, release = 1.f, slowUp = 0.f, slowDown = 0.f, dcCoef = 0.f;
+    float lastAttack = -1.f, lastRelease = -1.f, lastFs = 0.f;
+    int lastModel = -1;
+};
+
+// Ecualizadores: cada banda usa dos filtros; el segundo da la forma propia del modelo.
+// type: 0 corte de graves, 1 graves, 2 campana, 3 agudos
+enum EqModel { eqClean, eqPassive, eqBritish, eqAmerican, eqConsole };
+inline constexpr float kEqColour[] = { 0.f, 0.35f, 0.45f, 0.30f, 0.12f };
+inline void makeEqBand (Biquad& a, Biquad& b, int type, float hz, float db, float q, int model, float fs)
+{
+    b.set (1.f, 0.f, 0.f, 1.f, 0.f, 0.f);
+    if (type == 0) { a.highPass (hz, fs); return; }
+    if (type == 2)
+    {
+        // Americana: la campana se estrecha al subir o bajar mas
+        const float width = model == eqPassive ? 0.7f : model == eqBritish ? 0.85f : model == eqAmerican ? 0.55f + 1.2f * std::abs (db) / 12.f : model == eqConsole ? 1.2f : 1.f;
+        a.peak (hz, db, q * width, fs);
+        return;
+    }
+    const bool low = type == 1;
+    // Valvula pasiva: los agudos suben con una campana ancha, y los graves dejan un hueco justo encima
+    if (! low && model == eqPassive && db > 0.f) a.peak (hz, db, 0.5f, fs);
+    else a.shelf (hz, db, low ? -1.f : 1.f, fs);
+    if (model == eqPassive && low) b.peak (hz * 3.5f, -0.35f * std::max (0.f, db), 0.7f, fs);
+    if (model == eqBritish) b.peak (hz * (low ? 2.4f : 0.42f), -0.18f * db, 0.9f, fs);
+    if (model == eqConsole) b.peak (hz * (low ? 1.8f : 0.55f), -0.28f * db, 1.3f, fs);
 }
 
 // Color de transformador: satura mas los graves, menos los medios, y deja limpios los agudos
@@ -206,37 +283,18 @@ private:
 class MasterCompressor
 {
 public:
-    void reset() { env = slow = reduction = 0.f; dc[0] = dc[1] = 0.f; }
-    void process (float* x, float fs, float thresholdDb, float ratio, float attackMs, float releaseMs, float makeupDb, float mix, float analog)
+    void reset() { comp.reset(); reduction = 0.f; }
+    void process (float* x, float fs, float thresholdDb, float ratio, float attackMs, float releaseMs, float makeupDb, float mix, float analog, int model)
     {
         const float peak = std::max (std::abs (x[0]), std::abs (x[1]));
-        const float over = 20.f * std::log10 (std::max (peak, 1.0e-6f)) - thresholdDb, slope = 1.f - 1.f / ratio;
-        // Codo suave de 6 dB
-        const float want = over <= -3.f ? 0.f : over >= 3.f ? slope * over : slope * (over + 3.f) * (over + 3.f) / 12.f;
-        // Analogico: tras un golpe corto suelta rapido; tras comprimir un rato, suelta despacio
-        slow += (1.f - std::exp (-1.f / ((want > slow ? 0.4f : 1.2f) * fs))) * (want - slow);
-        const float goal = std::max (want, 0.6f * analog * slow);
-        env += (1.f - std::exp (-1000.f / ((goal > env ? attackMs : releaseMs) * fs))) * (goal - env);
-        reduction = env;
-        const float g = std::pow (10.f, 0.05f * (makeupDb - env));
-        // La calidez crece con la cantidad de compresion
-        const float warmth = analog * std::min (1.f, env / 8.f), kDc = 1.f - std::exp (-6.2831853f * 5.f / fs);
-        for (int c = 0; c < 2; ++c)
-        {
-            float y = x[c] * g;
-            if (warmth > 0.0005f)
-            {
-                const float added = analogCurve (y, 0.3f + 1.2f * warmth) - y;
-                dc[c] += kDc * (added - dc[c]);
-                y += warmth * (added - dc[c]);
-            }
-            x[c] += mix * (y - x[c]);
-        }
+        reduction = comp.reduce (20.f * std::log10 (std::max (peak, 1.0e-6f)) - thresholdDb, ratio, attackMs, releaseMs, analog, model, fs);
+        const float g = std::pow (10.f, 0.05f * (makeupDb - reduction));
+        for (int c = 0; c < 2; ++c) x[c] += mix * (comp.colour (x[c] * g, c, analog, model, fs) - x[c]);
     }
     float reduction = 0.f;
 
 private:
-    float env = 0.f, slow = 0.f, dc[2] {};
+    ModelComp comp;
 };
 
 // Mira 4 ms hacia adelante, asi que ninguna muestra pasa del techo

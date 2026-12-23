@@ -75,14 +75,12 @@ public:
             }
         }
         const float fs = (float) processor.rate;
-        std::vector<Biquad> filters (bands.size());
+        std::vector<Biquad> filters (2 * bands.size());
+        const int model = juce::roundToInt (processor.value (modelParam (module)));
         for (size_t b = 0; b < bands.size(); ++b)
         {
             const auto& k = bands[b];
-            const float hz = processor.value (k.freq), db = k.gain >= 0 ? processor.value (k.gain) : 0.f;
-            if (k.type == 0) filters[b].highPass (hz, fs);
-            else if (k.type == 2) filters[b].peak (hz, db, k.q >= 0 ? processor.value (k.q) : 0.7f, fs);
-            else filters[b].shelf (hz, db, k.type == 1 ? -1.f : 1.f, fs);
+            makeEqBand (filters[2 * b], filters[2 * b + 1], k.type, processor.value (k.freq), k.gain >= 0 ? processor.value (k.gain) : 0.f, k.q >= 0 ? processor.value (k.q) : 0.7f, model, fs);
         }
         juce::Path curve, fill;
         const int steps = compact ? 60 : 220;
@@ -160,6 +158,7 @@ public:
     }
 
 private:
+    static int modelParam (int m) { return m == mReverb ? pREqModel : m == mDelay ? pDEqModel : m == mEq ? pEqModel : pQModel; }
     static constexpr float kRange = 18.f;
     static constexpr int kDots[] = { mMagnet, mDist, mSat, mEq, mDelay };
     juce::Rectangle<float> area() const { return getLocalBounds().toFloat().reduced (compact ? 0.f : 6.f, 0.f); }
@@ -174,7 +173,7 @@ private:
     }
     void timerCallback() override
     {
-        float sum = processor.isOn (module) ? 1.f : 0.f;
+        float sum = (processor.isOn (module) ? 1.f : 0.f) + 0.31f * processor.value (modelParam (module));
         for (auto& b : bands) for (int p : { b.freq, b.gain, b.q }) if (p >= 0) sum = sum * 1.37f + processor.value (p);
         if (sum != last) { last = sum; repaint(); }
     }

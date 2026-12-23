@@ -1,6 +1,6 @@
 # Multi Efecto
 
-Multiefectos en formato VST3 para Windows: 20 efectos que ordenas como quieras en una sola fila, una sección de máster y 94 presets por clase de instrumento.
+Multiefectos en formato VST3 para Windows: 21 efectos que ordenas como quieras en una sola fila, una sección de máster y 94 presets por clase de instrumento.
 
 ## Instalación
 
@@ -18,13 +18,15 @@ Todavía no hay una versión publicada para descargar. Con sesión iniciada en G
 
 ## Efectos
 
-Afinador, Autotune, Distorsión (6 modos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ y Compresor.
+Afinador, Autotune, Distorsión (6 modos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ, Compresor y Multibanda (compresor por bandas).
 
 - **Reverb:** siete tipos (Sala, Plate, Habitación, Cámara, Catedral, Muelle y Shimmer).
 - **Ducking:** Reverb y Delay bajan solos mientras suena la voz o el instrumento, con medidor.
 - **Sidechain:** el efecto sigue el tempo con seis formas. El Compresor también puede dispararse con otra pista por la entrada *Sidechain* del plugin.
 - La afinación funciona con una sola voz o instrumento a la vez, no con acordes.
-- **Presets:** además de los generales, hay 104 para efectos sueltos y 55 para Máster (masterización, glue, mezcla por instrumento y mezcla general). Los de efectos y los de Máster no se tocan entre sí.
+- **Presets:** además de los generales, hay 122 para efectos sueltos y 63 para Máster (masterización, glue, mezcla por instrumento y mezcla general). Los de efectos y los de Máster no se tocan entre sí.
+- **Modelos analógicos:** los EQ (válvula pasiva, consola inglesa, americana y consola de mezcla) y los compresores (FET, óptico, consola y válvulas) imitan el comportamiento general de equipos clásicos. Son aproximaciones propias, sin relación con ninguna marca.
+- **Por bandas:** Satura y Distorsión pueden trabajar en graves, medios y agudos por separado.
 - **EQ visual:** arrastra los puntos de la curva; la rueda del mouse cambia el ancho y doble clic la devuelve a cero.
 - Reverb y Delay tienen su propia EQ y su propio compresor. Los de la fila afectan a todo el sonido.
 - El supresor de resonancias añade unos 43 ms de retraso a 48 kHz, que el DAW compensa. Conviene apagarlo al grabar.

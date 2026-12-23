@@ -28,7 +28,7 @@ public:
     {
         for (int p = 0; p < kNumParams; ++p)
             values[(size_t) p] = state.getRawParameterValue (kParams[p].id);
-        Order o = 0;
+        Order o {};
         packOrder (kDefaultOrder, o);
         order = o;
         startTimerHz (5);
@@ -42,7 +42,7 @@ public:
     std::vector<int> chain() const
     {
         std::vector<int> out;
-        for (int m : decodeOrder (order.load()))
+        for (int m : order.load())
             if (isPresent (m))
                 out.push_back (m);
         return out;
@@ -79,7 +79,7 @@ public:
     void applyPreset (int index)
     {
         EffectChain::Values v;
-        Order o = 0;
+        Order o {};
         if (! readPreset (getPresets()[(size_t) index], v, o))
             return;
         for (int p = 0; p < kNumParams; ++p)
@@ -168,6 +168,7 @@ public:
         }
         level = juce::jmax (peak, level.load() * 0.85f);
         for (int m = 0; m < kNumModules; ++m) ducks[(size_t) m] = chainEngine.duckDb (m);
+        for (int b = 0; b < 3; ++b) bandCuts[(size_t) b] = chainEngine.bandDb (b);
         compMeter = chainEngine.compReduction();
         limitMeter = juce::jmax (limited, limitMeter.load() * 0.9f);
         wantedLatency = chainEngine.latency();
@@ -204,7 +205,7 @@ public:
     {
         auto copy = state.copyState();
         juce::String text;
-        for (int m : decodeOrder (order.load()))
+        for (int m : order.load())
             text << juce::String::charToString ((juce::juce_wchar) kModules[m].letter);
         copy.setProperty ("order", text, nullptr);
         copy.setProperty ("present", (int) present.load(), nullptr);
@@ -217,7 +218,7 @@ public:
         if (xml == nullptr || ! xml->hasTagName (state.state.getType()))
             return;
         const auto tree = juce::ValueTree::fromXml (*xml);
-        Order o = 0;
+        Order o {};
         if (packOrder (tree.getProperty ("order").toString().toRawUTF8(), o))
             order = o;
         present = (std::uint32_t) (int) tree.getProperty ("present", 0);
@@ -228,7 +229,8 @@ public:
     std::atomic<float> level { 0.f }, compMeter { 0.f }, limitMeter { 0.f };
     std::array<std::atomic<float>, kBands> cuts {};
     std::array<std::atomic<float>, kNumModules> ducks {};
-    static bool hasMeter (int m) { return m == mReverb || m == mDelay || m == mComp || m == mPump; }
+    static bool hasMeter (int m) { return m == mReverb || m == mDelay || m == mComp || m == mPump || m == mMulti; }
+    std::array<std::atomic<float>, 3> bandCuts {};
     double rate = 48000.0;
 
 private:
@@ -264,9 +266,9 @@ private:
         auto add = [&] (int m) { all[n++] = m; mask |= 1u << m; };
         for (int m : list) add (m);
         const std::uint32_t visible = mask;
-        for (int m : decodeOrder (order.load()))
+        for (int m : order.load())
             if (((mask >> m) & 1u) == 0) add (m);
-        order = encodeOrder (all);
+        order = all;
         present = visible;
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
@@ -281,7 +283,7 @@ private:
         if (division > 0)
             v[pDTime] = (float) (60000.0 / bpm) * beats[division];
         chainEngine.setParams (v);
-        chainEngine.setOrder (order.load());
+        if (Order o; order.tryLoad (o)) chainEngine.setOrder (o);
     }
 
     void timerCallback() override
@@ -293,7 +295,16 @@ private:
     EffectChain chainEngine;
     double bpm = 120.0;
     std::array<std::atomic<float>*, kNumParams> values {};
-    std::atomic<Order> order { 0 };
+    // El orden lo cambia la ventana y lo lee el audio, que nunca espera: si esta ocupado, sigue con el anterior
+    struct SharedOrder
+    {
+        Order load() const { const juce::SpinLock::ScopedLockType lock (guard); return value; }
+        SharedOrder& operator= (const Order& o) { const juce::SpinLock::ScopedLockType lock (guard); value = o; return *this; }
+        bool tryLoad (Order& o) const { const juce::SpinLock::ScopedTryLockType lock (guard); if (lock.isLocked()) o = value; return lock.isLocked(); }
+        juce::SpinLock guard;
+        Order value {};
+    };
+    SharedOrder order;
     std::atomic<std::uint32_t> present { 0 };
     std::atomic<int> wantedLatency { 0 };
 
