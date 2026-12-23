@@ -452,7 +452,8 @@ public:
             s->onDragEnd = [this] (Strip&, const juce::MouseEvent& e) { drop (e.getEventRelativeTo (this).getPosition()); };
             s->onEdit = [this] (int module) { edit.select (module); showPage (1); };
             // Se aplaza porque la casilla que lo pide se destruye al quitarla
-            s->onRemove = [safe = juce::Component::SafePointer<Content> (this)] (int module)
+            const juce::Component::SafePointer<Content> safe (this);
+            s->onRemove = [safe] (int module)
             { juce::MessageManager::callAsync ([safe, module] { if (safe != nullptr) { safe->processor.removeFromChain (module); safe->refresh(); } }); };
             return s;
         };
@@ -683,8 +684,9 @@ private:
             }
         }
         menu.setLookAndFeel (&getLookAndFeel());
+        const juce::Component::SafePointer<Content> safe (this);
         menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (presetButton),
-            [safe = juce::Component::SafePointer<Content> (this)] (int result)
+            [safe] (int result)
             { if (safe != nullptr && result > 0) { safe->processor.applyPreset (result - 1); safe->refresh(); } });
     }
     void timerCallback() override { refresh(); }
