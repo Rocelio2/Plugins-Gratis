@@ -322,6 +322,20 @@ inline std::vector<ParamControl*> visibleControls (const ReverbProcessor& p, juc
     return list;
 }
 
+// Una fila de controles. Las listas con nombres largos se llevan mas ancho.
+inline void placeRow (const std::vector<ParamControl*>& list, int first, int last, int columns, juce::Rectangle<int> box, int gap)
+{
+    auto share = [] (int p) { return p == pRVMode ? 1.9f : p == pQModel || p == pKModel ? 1.7f : 1.f; };
+    float total = (float) (columns - (last - first)), x = 0.f;
+    for (int i = first; i < last; ++i) total += share (list[(size_t) i]->param);
+    for (int i = first; i < last; ++i)
+    {
+        const float w = share (list[(size_t) i]->param) * (float) box.getWidth() / total;
+        list[(size_t) i]->setBounds (box.withX (box.getX() + (int) x).withWidth ((int) w).reduced (gap));
+        x += w;
+    }
+}
+
 // Pagina Editar: todos los parametros del efecto elegido
 class DetailPanel : public juce::Component
 {
@@ -408,8 +422,8 @@ public:
         {
             const int rows = juce::jmax (1, (last - first + columns - 1) / columns), h = juce::jmin (165, box.getHeight() / rows);
             box = box.withSizeKeepingCentre (box.getWidth(), h * rows);
-            for (int i = first; i < last; ++i)
-                list[(size_t) i]->setBounds (juce::Rectangle<int> (box.getX() + ((i - first) % columns) * box.getWidth() / columns, box.getY() + ((i - first) / columns) * h, box.getWidth() / columns, h).reduced (4));
+            for (int i = first; i < last; i += columns)
+                placeRow (list, i, juce::jmin (last, i + columns), columns, box.removeFromTop (h), 4);
         };
         ownBand = {};
         if (module == mReverb || module == mDelay)
@@ -573,8 +587,9 @@ public:
         r.removeFromTop (30 + graphHeight());
         const auto list = visibleControls (processor, controls);
         const int n = (int) list.size(), columns = module == mMRes ? 4 : module == mMEq ? (n + 1) / 2 : n, rows = (n + columns - 1) / columns;
-        for (int i = 0; i < n; ++i)
-            list[(size_t) i]->setBounds (juce::Rectangle<int> (r.getX() + (i % columns) * r.getWidth() / columns, r.getY() + (i / columns) * r.getHeight() / rows, r.getWidth() / columns, r.getHeight() / rows).reduced (3));
+        const int h = r.getHeight() / rows;
+        for (int i = 0; i < n; i += columns)
+            placeRow (list, i, juce::jmin (n, i + columns), columns, r.removeFromTop (h), 3);
     }
     void refresh() { if (key != layoutKey (processor, module)) { key = layoutKey (processor, module); resized(); } repaint(); }
     juce::Rectangle<int> graph() const { return getLocalBounds().reduced (10).withTrimmedTop (26).withHeight (graphHeight()); }

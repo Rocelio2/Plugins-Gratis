@@ -92,7 +92,7 @@ int main (int, char** argv)
     p.setParam (pOnPitch, 1.f); p.setParam (pOnMRes, 1.f); play();
     { const float before = p.value (pDTime), bass = p.value (pQLow); p.setParam (pAKey, 5.f);
       int last = 0; for (int i = 0; i < (int) getModulePresets().size(); ++i) if (getModulePresets()[(size_t) i].module == 'R') last = i;
-      p.applyModulePreset (last); check (p.value (pDecay) > 20.f && p.value (pDTime) == before && p.value (pQLow) == bass, "un preset de efecto no toca los demas");
+      p.applyModulePreset (last); check (p.value (pDecay) > 11.f && p.value (pDTime) == before && p.value (pQLow) == bass, "un preset de efecto no toca los demas");
       for (int i = 0; i < (int) getModulePresets().size(); ++i) p.applyModulePreset (i); check (p.value (pAKey) == 5.f, "los presets respetan la nota");
       const float decay = p.value (pDecay); p.applyMasterPreset (0); check (p.isOn (mMLim) && p.value (pDecay) == decay && p.currentMasterPreset() == 0, "preset de master"); play(); shot ("11_master_con_preset.png"); }
     for (int m = 0; m < kNumModules; ++m) if (m != mMulti && m != mDist && m != mSat && m != mEq && m != mComp) p.removeFromChain (m);

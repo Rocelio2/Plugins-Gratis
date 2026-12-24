@@ -298,6 +298,12 @@ private:
                 if (s > score) { score = s; best = (float) q; }
             }
         }
+        // Lleva poco a poco el centro del recorte al golpe de la voz: descentrado, los trozos se anulan entre si
+        auto energy = [&] (float at) { float e = 0.f; for (int k = -8; k <= 8; ++k) { const float v = mid ((int) std::max (1.f, at + (float) k * period / 32.f)); e += v * v; } return e; };
+        float most = 1.2f * energy (best) + 1.0e-9f, away = 0.f;
+        for (int j = -8; j <= 8; ++j)
+            if (const float e = energy (best + (float) j * period / 16.f); e > most) { most = e; away = (float) j * period / 16.f; }
+        best = std::floor (best + std::min (0.02f * period, std::max (-0.02f * period, 0.2f * away)) + 0.5f);
         centre = std::max (period + 2.f, best);
         auto* g = &grains[0];
         for (auto& k : grains) if (k.left < g->left) g = &k;
