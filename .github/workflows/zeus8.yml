@@ -1,7 +1,7 @@
-name: Compilar sintetizador
+name: Zeus 8
 on:
   push:
-    paths: ['Sinte/**', '.github/workflows/sinte.yml']
+    paths: ['Zeus8/**', '.github/workflows/zeus8.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
               Write-Output "::notice title=$title::$t"
             }
           }
-          cmake -S Sinte/pruebas -B b -A x64 | Out-Null
+          cmake -S Zeus8/pruebas -B b -A x64 | Out-Null
           $log = cmake --build b --config Release
           if ($LASTEXITCODE -ne 0) { Publish 'compilacion' ($log | Select-String 'error'); $log; exit 1 }
           $r = & ./b/Release/medir.exe
@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configurar
-        run: cmake -S Sinte -B build -A x64 -DCAPTURAS=ON
+        run: cmake -S Zeus8 -B build -A x64 -DCAPTURAS=ON
       - name: Compilar
         shell: pwsh
         run: |

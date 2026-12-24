@@ -1,52 +1,23 @@
-# Multi Efecto
+# Plugins Gratis
 
-Multiefectos en formato VST3 para Windows: 29 efectos que ordenas como quieras en una sola fila, una sección de máster y 96 presets por clase de instrumento.
+Plugins de audio gratuitos y de código abierto, en formato VST3 para Windows. Cada uno está en su propia carpeta.
 
-## Instalación
+## [Multi Efecto](MultiEfecto)
 
-Todavía no hay una versión publicada para descargar. Con sesión iniciada en GitHub puedes bajar la última compilación desde la pestaña **Actions** (sección *Artifacts*).
+29 efectos en uno, que ordenas como quieras: reverb, delay, EQ, compresores, autotune, distorsión, lo-fi y más. Incluye una sección de máster y cientos de presets.
 
-1. Extrae el ZIP.
-2. Copia `Multi Efecto.vst3` completo a `C:\Program Files\Common Files\VST3`.
-3. Vuelve a escanear los plugins en tu DAW.
+[![Multi Efecto](MultiEfecto/captura.png)](MultiEfecto)
 
-## Páginas
+## [Zeus 8](Zeus8)
 
-- **Principal:** busca un efecto, llévalo con el mouse y suéltalo en una casilla. Arrastra las tiras para cambiar el orden.
-- **Editar:** todos los parámetros del efecto elegido.
-- **Máster:** supresor de resonancias, ecualizador, compresor y limitador. El ecualizador y el compresor son limpios; la perilla **Analógico** les añade color.
+Sintetizador inspirado en los polifónicos analógicos de principios de los 80.
 
-## Efectos
+[![Zeus 8](Zeus8/captura.png)](Zeus8)
 
-Sampler, Afinador, Autotune, Pitch, Distorsión (6 modos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ, Compresor, Multibanda, OTT, Ensanchador, Aire, De-esser, Aplastador y Cristales.
+## Cómo descargarlos
 
-- **Sampler:** carga un audio (hasta 60 s) y tócalo con notas MIDI o con el teclado en pantalla. Tiene ADSR, bucle, cortes por tecla, filtro, deslizamiento y vibrato. El audio se guarda dentro del proyecto.
-- **Filtro:** ocho modos, desde los clásicos hasta un peine y vocales que imitan palabras. Se mueve solo, al tempo o según el volumen.
-- **Reverb:** nueve tipos. *Vintage 70s-80s* añade 22 modos y tres épocas, inspirados en las reverbs digitales clásicas. *Agujero negro* hace espacios enormes.
-- **Ducking:** Reverb y Delay bajan solos mientras suena la voz o el instrumento, con medidor.
-- **Sidechain:** el efecto sigue el tempo con seis formas. El Compresor también puede dispararse con otra pista por la entrada *Sidechain* del plugin.
-- La afinación funciona con una sola voz o instrumento a la vez, no con acordes.
-- **Presets:** además de los generales, hay 290 para efectos sueltos (los de EQ y Compresor, ordenados por uso: voces, batería, bajo...) y 71 para Máster (masterización, glue, mezcla por instrumento y mezcla general). Los de efectos y los de Máster no se tocan entre sí.
-- **EQ por equipo:** limpia, válvula pasiva, consola inglesa, americana y consola de mezcla. Cada una enseña solo los controles de su equipo y se mueve por sus mismas posiciones.
-- **Diez compresores:** limpio, FET, óptico, consola, válvulas, VCA de golpe, puente de diodos, óptico de válvulas, multicarácter y bus americano, cada uno con sus tiempos y relaciones.
-- Todas las imitaciones son aproximaciones propias a partir de información pública, sin relación con ninguna marca.
-- **Pitch** puede cuidar la garganta de la voz o convertirla en robot. **Delay** tiene siete estilos, de cinta a lata de aceite.
-- **Por bandas:** Satura y Distorsión pueden trabajar en graves, medios y agudos por separado.
-- **EQ visual:** muestra el sonido en vivo, antes y después de la EQ, y la frecuencia donde está el mouse. Arrastra los puntos de la curva; la rueda del mouse cambia el ancho y doble clic la devuelve a cero.
-- Reverb y Delay tienen su propia EQ y su propio compresor. Los de la fila afectan a todo el sonido.
-- El supresor de resonancias añade unos 43 ms de retraso a 48 kHz, que el DAW compensa. Conviene apagarlo al grabar.
-
-## Compilar
-
-Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.
-
-```
-cmake -B build -A x64
-cmake --build build --config Release
-```
-
-Cada cambio subido al repositorio se compila también en GitHub Actions y se prueba con pluginval. Las mediciones de sonido están en `pruebas/medir.cpp`.
+Todavía no hay versiones publicadas. Con sesión iniciada en GitHub puedes bajar la última compilación de cada plugin desde la pestaña **Actions** (sección *Artifacts*). La instalación está explicada en la carpeta de cada uno.
 
 ## Licencia
 
-[GNU AGPLv3](LICENSE). Usa [JUCE](https://juce.com), que tiene su propia licencia.
+[GNU AGPLv3](LICENSE). Usan [JUCE](https://juce.com), que tiene su propia licencia.

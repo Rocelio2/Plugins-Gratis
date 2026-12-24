@@ -1,7 +1,7 @@
-name: Compilar plugin
+name: Multi Efecto
 on:
   push:
-    paths-ignore: ['Sinte/**', '.github/workflows/sinte.yml']
+    paths: ['MultiEfecto/**', '.github/workflows/multi-efecto.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
               Write-Output "::notice title=$title::$t"
             }
           }
-          cmake -S pruebas -B b -A x64 | Out-Null
+          cmake -S MultiEfecto/pruebas -B b -A x64 | Out-Null
           $log = cmake --build b --config Release
           if ($LASTEXITCODE -ne 0) { Publish 'compilacion' ($log | Select-String 'error'); $log; exit 1 }
           $r = & ./b/Release/medir.exe
@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configurar
-        run: cmake -B build -A x64 -DCAPTURAS=ON
+        run: cmake -S MultiEfecto -B build -A x64 -DCAPTURAS=ON
       - name: Compilar
         shell: pwsh
         run: |
