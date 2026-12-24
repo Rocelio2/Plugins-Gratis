@@ -6,7 +6,7 @@ Multiefectos en formato VST3 para Windows: 29 efectos que ordenas como quieras e
 
 ## Instalación
 
-1. Descarga [Multi Efecto 2.8.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/multi-efecto-v2.8.0/MultiEfecto-2.8.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Multi Efecto 2.9.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/multi-efecto-v2.9.0/MultiEfecto-2.9.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Multi Efecto.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
@@ -21,12 +21,18 @@ Multiefectos en formato VST3 para Windows: 29 efectos que ordenas como quieras e
 Sampler, Afinador, Autotune, Pitch, Distorsión (11 modos, cinco de ellos pedales clásicos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ, Compresor, Multibanda, OTT, Ensanchador, Aire, De-esser, Aplastador y Cristales.
 
 - **Sampler:** carga un audio (hasta 60 s) y tócalo con notas MIDI o con el teclado en pantalla. Tiene ADSR, bucle, cortes por tecla, filtro, deslizamiento y vibrato. El audio se guarda dentro del proyecto.
-- **Filtro:** ocho modos, desde los clásicos hasta un peine y vocales que imitan palabras. Se mueve solo, al tempo o según el volumen.
+- **Versiones clásicas dentro de cada efecto:** se eligen en su lista de tipo.
+  - *Chorus:* los botones I, II y I + II de un sintetizador japonés de los 80, un pedal de 1976 y un conjunto de cuerdas.
+  - *Phaser:* tres pedales de los 60 y 70, un flanger eléctrico y uno de cinta.
+  - *Trémolo:* válvula, armónico y óptico. *Vaivén:* tocadiscos, VHS y altavoz giratorio.
+  - *Digital:* sampler de 12 bits, consolas de 8 y 16 bits y llamada digital. *Magnético:* carrete, casete y microcasete.
+  - *Distorsión:* cinco pedales. *Altavoz:* ampli de guitarra, walkie-talkie, tele de los 70 y detrás de la pared.
+- **Filtro:** once modos, desde los clásicos hasta un peine, tres filtros de sintetizador y vocales que imitan palabras. Se mueve solo, al tempo o según el volumen.
 - **Reverb:** nueve tipos. *Vintage 70s-80s* añade 22 modos y tres épocas, inspirados en las reverbs digitales clásicas. *Agujero negro* hace espacios enormes.
 - **Ducking:** Reverb y Delay bajan solos mientras suena la voz o el instrumento, con medidor.
 - **Sidechain:** el efecto sigue el tempo con seis formas. El Compresor también puede dispararse con otra pista por la entrada *Sidechain* del plugin.
 - La afinación funciona con una sola voz o instrumento a la vez, no con acordes.
-- **Presets:** además de los generales, hay 290 para efectos sueltos (los de EQ y Compresor, ordenados por uso: voces, batería, bajo...) y 71 para Máster (masterización, glue, mezcla por instrumento y mezcla general). Los de efectos y los de Máster no se tocan entre sí.
+- **Presets:** además de los generales, hay 333 para efectos sueltos (los de EQ y Compresor, ordenados por uso: voces, batería, bajo...) y 71 para Máster (masterización, glue, mezcla por instrumento y mezcla general). Los de efectos y los de Máster no se tocan entre sí.
 - **EQ por equipo:** limpia, válvula pasiva, consola inglesa, americana y consola de mezcla. Cada una enseña solo los controles de su equipo y se mueve por sus mismas posiciones.
 - **Diez compresores:** limpio, FET, óptico, consola, válvulas, VCA de golpe, puente de diodos, óptico de válvulas, multicarácter y bus americano, cada uno con sus tiempos y relaciones.
 - Todas las imitaciones son aproximaciones propias a partir de información pública, sin relación con ninguna marca.
