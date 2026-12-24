@@ -264,7 +264,7 @@ public:
     {
         Panel (const char* t, int r, juce::Colour c, std::vector<int> i, bool gl = false) : title (t), row (r), colour (c), items (std::move (i)), global (gl) {}
         const char* title; int row; juce::Colour colour; std::vector<int> items; bool global;
-        std::vector<std::unique_ptr<Control>> controls;
+        std::vector<std::shared_ptr<Control>> controls;
         juce::Rectangle<int> area;
         float size (size_t i) const { return (global ? zeus::globalDefs[items[i]] : zeus::layerDefs[items[i]]).kind == 'c' ? 62.f : 50.f; }
         float weight() const { float w = 12.f; for (size_t i = 0; i < items.size(); ++i) w += size (i); return w; }
