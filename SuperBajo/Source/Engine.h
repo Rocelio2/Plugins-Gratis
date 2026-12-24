@@ -53,7 +53,7 @@ struct String
     // Nota que espera a que el dedo termine de parar la cuerda
     int wait = 0; int nextNote = -1; float nextVelocity = 0;
     bool nextPop = false, nextGhost = false, nextHarmonic = false; int nextTechnique = 0;
-    float noise = 0, noiseFall = 0.99f;
+    float noise = 0, noiseFall = 0.99f, trim = 1;
 
     void clear()
     {
@@ -185,7 +185,7 @@ private:
             const float at = (0.29f + 0.05f * (now[pWhere] - 0.5f) + 0.008f * h * rng.next()) * b.scale;
             s.pulseLength = s.pulse = std::max (4, (int) ((0.0026f - 0.0013f * now[pNail] - 0.0004f * touch) * fs));
             spread (s, at / length, 0.8f, s.pulseShape);
-            s.pulseForce = -8.f * hard * heavy * (s.ghost > 0 ? 0.7f : 1.f) / (float) s.pulseLength;
+            s.pulseForce = -6.5f * hard * heavy * (s.ghost > 0 ? 0.7f : 1.f) / (float) s.pulseLength;
         }
         else
         {
@@ -198,6 +198,7 @@ private:
         }
         s.stretch = 10.f * hard * hard;     // centesimas que sube la nota al tensarse
         s.crash = (int) (0.35f * fs);
+        s.trim = s.technique == slap ? (s.nextPop ? 1.15f : 0.6f) : s.technique == mute ? 1.4f : 1.f;   // que ninguna forma tape a las otras
         s.noise = now[pNoise] * (s.ghost > 0 ? 0.05f : 0.03f) * (0.3f + 0.7f * touch) * (s.technique == slap ? 0.8f : 1.f);
         s.noiseFall = std::exp (-1.f / ((s.ghost > 0 ? 0.012f : 0.006f) * fs));
     }
@@ -391,7 +392,7 @@ private:
             float y = vel * (1.f + 0.10f * std::max (-3.f, std::min (3.f, pos)));
             if (s.noise > 1e-6f) { y += noiseBand.run (s.noise * rng.next()); s.noise *= s.noiseFall; }
             top = std::max (top, std::abs (y));
-            mix[j] += y;
+            mix[j] += y * s.trim;
         }
         s.loud = std::max (top, s.loud * 0.93f);
     }
@@ -443,7 +444,7 @@ private:
             cabHigh.high (48, 0.8f, fs); cabLow.low (4200, 0.75f, fs); cabPeak.peak (1500, 0.8f, 3.5f, fs);
         }
         eqLow.shelf (110, now[pLow], false, fs); eqMid.peak (now[pMidF], 0.9f, now[pMid], fs); eqHigh.shelf (2800, now[pHigh], true, fs);
-        out = fromDb (now[pLev] + now[pVol]);
+        out = 0.5f * fromDb (now[pLev] + now[pVol]);
     }
     static double logCosh (double x) { const double a = std::abs (x); return a + std::log1p (std::exp (-2. * a)) - 0.69314718056; }
     void finish (float* x, int n)

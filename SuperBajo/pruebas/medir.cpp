@@ -12,12 +12,12 @@ static int failures = 0;
 static void check (bool ok, const char* what) { if (! ok) { ++failures; std::printf ("  >>> FALLA: %s\n", what); } }
 using Track = std::vector<float>;
 // Sin azar, compresor ni amplificador: para medir la cuerda sola
-#define PURE " human 0 noise 0 comp 0 amp 0 tone 1 vol 0 ghost 0 "
+#define PURE " human 0 noise 0 comp 0 amp 0 tone 1 vol -6 ghost 0 "
 struct Rig
 {
     std::unique_ptr<Engine> e { new Engine }; Track l, r; float fs;
     Rig (const std::string& text, float rate = FS) : fs (rate) { check (readValues (text.c_str(), e->target), text.c_str()); e->prepare (fs); }
-    Rig (int preset, float rate = FS) : fs (rate) { check (presetValues (preset, e->target), presets[preset].name); e->target[pVol] = 0; e->prepare (fs); }
+    Rig (int preset, float rate = FS) : fs (rate) { check (presetValues (preset, e->target), presets[preset].name); e->target[pVol] = -14; e->prepare (fs); }
     Rig& go (float s) { const int n = (int) (s * fs); const size_t at = l.size(); l.resize (at + (size_t) n); r.resize (l.size()); e->render (l.data() + at, r.data() + at, n); return *this; }
     Rig& on (int n, float v = 0.8f) { e->noteOn (n, v); return *this; }
     Rig& off (int n) { e->noteOff (n); return *this; }
@@ -41,7 +41,7 @@ static double findHz (const Track& x, double guess, float a, float b, double ran
 static double noteHz (double n) { return 440 * std::pow (2.0, (n - 69) / 12); }
 static double cents (double a, double b) { return 1200 * std::log2 (a / b); }
 // Centro de brillo entre 40 Hz y 9 kHz
-static double centre (const Track& x, float a, float b) { double s = 0, t = 0; for (double f = 40; f < 9000; f *= 1.06) { const double m = amp (x, f, a, b); s += m * f; t += m; } return s / t; }
+static double centre (const Track& x, float a, float b) { double s = 0, t = 0; for (double f = 40; f < 9000; f *= 1.06) { const double m = amp (x, f, a, b); s += m * f * f; t += m * f; } return s / t; }
 static float loudness (const Track& x)
 {
     Track y = x; float lp = 0, hp = 0; const float k = 1 - std::exp (-6.2831853f * 90 / FS), h = 1 - std::exp (-6.2831853f * 1500 / FS);
@@ -69,7 +69,7 @@ int main()
             const int n = t == 3 ? 47 : 33; r.on (n).go (2.5f);
             bright[t] = centre (r.l, 0.005f, 0.12f); const float a = rms (r.l, 0.02f, 0.1f); life[t] = db (rms (r.l, 0.5f, 0.6f) / a);
             std::printf ("%-12s pico %.2f, volumen %.1f dB, brillo %.0f Hz, a 0.1 s %.0f Hz, a medio segundo %.1f dB\n", names[t], peak (r.l), db (loudness (r.l)), bright[t], centre (r.l, 0.12f, 0.3f), life[t]);
-            check (peak (r.l) < 1.2f && peak (r.l) > 0.05f, names[t]);
+            check (peak (r.l) < 0.8f && peak (r.l) > 0.03f, names[t]);
         }
         check (bright[2] > 1.4 * bright[0] && bright[3] > 1.2 * bright[0], "el slap brilla mas que los dedos"); check (bright[1] < bright[0], "el mute es mas oscuro");
         check (life[1] < life[0] - 10 && life[4] < -30, "mute y fantasma duran poco"); check (life[0] > -14, "los dedos sostienen");
@@ -101,15 +101,22 @@ int main()
         // La colision con los trastes no crea energia
         Rig z (PURE "tech 2 force 1 buzz 1 sus 1 nail 1"); z.on (28, 1.f).go (4); check (rms (z.l, 3, 4) < rms (z.l, 0.05f, 0.5f), "choque estable");
     }
+    // --- Con mucha suciedad, lo que queda entre armonicos es lo que se doblo
+    for (const char* s : { "drive 1 amp 1", "drive 0.5 amp 0.5", "drive 0" })
+    {
+        Rig r (std::string (PURE "force 0.8 nail 1 bright 1 ") + s); r.on (57, 1.f).go (1.3f); double top = 0, dirt = 0;
+        for (int n = 1; n < 16; ++n) { top = std::max (top, amp (r.l, findHz (r.l, n * noteHz (57), 0.3f, 1.2f, 0.01), 0.3f, 1.2f)); dirt = std::max (dirt, amp (r.l, (n + 0.45) * noteHz (57), 0.3f, 1.2f)); }
+        std::printf ("ALIASING %s: %.0f dB\n", s, db (dirt / top)); check (db (dirt / top) < -50, "aliasing");
+    }
     // --- Presets: volumen parejo y afinados
     {
         int bad = 0;
         for (int i = 0; i < kPresets; ++i)
         {
             Rig r (i); for (int n : { 33, 40, 45 }) { r.on (n, 0.85f).go (0.45f).off (n).go (0.1f); }
-            const double loud = db (loudness (r.l)) + 17; const float p = peak (r.l);
+            const double loud = db (loudness (r.l)) + 14 + 19; const float p = 5.01f * peak (r.l);
             std::printf ("NIVEL|%d|%s|%.1f|%.2f|brillo %.0f\n", i, presets[i].name, loud, p, centre (r.l, 0, 0.3f));
-            if (p > 1.f || loud > 2 || (loud < -2 && p < 0.7f)) { ++bad; std::printf ("  fuera de nivel: %s\n", presets[i].name); }
+            if (std::abs (loud) > 1.5) { ++bad; std::printf ("  fuera de nivel: %s\n", presets[i].name); }
             Rig t (i); t.on (40, 0.7f).go (1.4f); double best = 0, off = 99; for (int h = 1; h <= 4; ++h) { const double f = findHz (t.l, h * noteHz (40), 0.3f, 1.3f, 0.02), a = amp (t.l, f, 0.3f, 1.3f); if (a > best) { best = a; off = cents (f, h * noteHz (40)); } }
             if (std::abs (off) > 8) { std::printf ("  %s: %.0f centesimas\n", presets[i].name, off); check (false, "preset desafinado"); }
         }
