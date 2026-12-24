@@ -104,7 +104,7 @@ public:
             amount[m] = isOn (m) ? 1.f : 0.f;
             running[m] = false;
         }
-        for (int m = 0; m < kNumModules; ++m) { shownVersion[m] = -1; versionFade[m] = 1.f; }
+        for (int m = 0; m < kNumModules; ++m) { shownVersion[m] = -1; versionFade[m] = 1.f; versionLeaving[m] = false; }
         fastSlew = onePole (0.015f);
         delaySlew = onePole (0.12f);
         gateRelease = std::exp (-1.f / (0.01f * fs));
@@ -312,22 +312,21 @@ private:
         }
     }
 
-    // Version elegida de un efecto. Al cambiarla, la que entra empieza limpia y se funde en unos milisegundos.
+    // Version elegida de un efecto. Al cambiarla, la que suena se va, y la que entra empieza limpia y se funde en unos milisegundos.
     int version (int m, int param)
     {
         const int want = pick (param);
-        if (want != shownVersion[m])
-        {
-            if (shownVersion[m] >= 0) { resetModule (m); versionFade[m] = 0.f; }
-            shownVersion[m] = want;
-        }
-        return want;
+        if (shownVersion[m] < 0) shownVersion[m] = want;
+        else if (want != shownVersion[m] && versionFade[m] < 0.002f) { resetModule (m); shownVersion[m] = want; }
+        versionLeaving[m] = want != shownVersion[m];
+        return shownVersion[m];
     }
     void settle (int m, const float* before, const float* tailBefore, float* x)
     {
         float& f = versionFade[m];
-        if (f >= 1.f) return;
-        f = f > 0.9995f ? 1.f : f + fastSlew * (1.f - f);
+        if (versionLeaving[m]) f -= fastSlew * f;
+        else if (f >= 1.f) return;
+        else f = f > 0.9995f ? 1.f : f + fastSlew * (1.f - f);
         for (int c = 0; c < 2; ++c) { x[c] = before[c] + f * (x[c] - before[c]); tail[c] = tailBefore[c] + f * (tail[c] - tailBefore[c]); }
     }
 
@@ -914,6 +913,7 @@ private:
     ClassicWobble oldWobble;
     int shownVersion[kNumModules] {};
     float versionFade[kNumModules] {};
+    bool versionLeaving[kNumModules] {};
     TapeStop brake;
     PitchEffect pitch;
     Sampler sampler;

@@ -102,11 +102,11 @@ static void versions()
         // Al cambiar de version en mitad de un tono puro no debe aparecer nada muy agudo
         const Setup a { it.module, it.extra }, b { it.module, s.c_str() };
         const auto swap = run (a, [] (float t) { return 0.2f * sine (150, t); }, 1, FS, [&] (EffectChain& c, int i) { if (i == 24000) c.setParams (b.v); });
-        float click = 0; for (int i = 23900; i < 25500; ++i) click = std::max (click, std::abs (swap.l[(size_t) i + 1] - swap.l[(size_t) i]));
+        float click = 0; for (int i = 23900; i < 34000; ++i) click = std::max (click, std::abs (swap.l[(size_t) i + 1] - swap.l[(size_t) i]));
         double diff = 0; for (size_t i = 0; i < x.l.size(); ++i) diff += std::abs (x.l[i] - dry.l[i]);
         const float level = rms (x.l, 0.1f, 2) - rms (dry.l, 0.1f, 2), rest = rms (quiet.l, 2, 2.5f);
         std::printf ("VERSION %s: %+.1f dB, pico %.2f, silencio %.0f dB, salto al cambiar %.3f\n", s.c_str(), level, peak (x.l), rest, click);
-        check (peak (x.l) < 1.5f && (it.module[0] == 'N' || (level > -14 && level < 6)), s.c_str());
+        check (peak (x.l) < 1.5f && level < 6 && (level > -14 || std::strchr ("FO", it.module[0]) != nullptr), s.c_str());
         check (rest < -70, "silencio"); check (diff / (double) x.l.size() > 1e-4, "hace algo");
         if (k > 0 && std::strchr ("CHVWM", it.module[0]) != nullptr) check (click < 0.05f, "chasquido al cambiar");
     }

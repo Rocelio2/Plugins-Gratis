@@ -27,10 +27,10 @@ public:
     static const Pedal& pedalOf (int type)
     {
         static constexpr Pedal p[] = { { 8, 30, 700, 5200, 0, 700, 0.45f, 0.95f },     // Verde: medios al frente
-                                       { 14, 40, 90, 9000, 0, 700, 0, 0.62f },          // Rata: chata y rasposa
-                                       { 14, 40, 110, 5200, 0.72f, 900, 0, 0.62f },     // Muro: dos etapas y medios hundidos
-                                       { 10, 36, 60, 8000, 0.45f, 550, 0, 0.62f },      // Naranja: dura y con filo
-                                       { 16, 40, 130, 7000, 0, 700, 0, 0.62f } };       // Fuzz roto: se ahoga entre notas
+                                       { 14, 40, 90, 9000, 0, 700, 0, 0.4f },          // Rata: chata y rasposa
+                                       { 14, 40, 110, 5200, 0.72f, 900, 0, 0.42f },     // Muro: dos etapas y medios hundidos
+                                       { 10, 36, 60, 8000, 0.45f, 550, 0, 0.5f },      // Naranja: dura y con filo
+                                       { 16, 40, 130, 7000, 0, 700, 0, 0.4f } };       // Fuzz roto: se ahoga entre notas
         return p[type - kFirstPedal];
     }
 
@@ -58,7 +58,7 @@ public:
             {
                 float v = 0.f;
                 for (int i = p, k = 0; i < kTaps; i += 4, ++k) v += h[(size_t) i] * s.up[(size_t) ((s.pos - k) & 31)];
-                s.over[(size_t) s.overPos] = shape (4.f * v, type);
+                s.over[(size_t) s.overPos] = pedal ? s.smooth (4.f * v, type) : shape (4.f * v, type);
                 s.overPos = (s.overPos + 1) & 127;
             }
             float y = 0.f;
@@ -89,15 +89,45 @@ private:
             case 2: return std::max (-0.8f, std::min (0.8f, v));                            // Metal
             case 3: return v > 0.f ? 1.f - std::exp (-v) : -0.7f * (1.f - std::exp (v / 0.7f)); // Tubo
             case 4: return std::sin (1.5f * v);                                             // Pliegue
-            case 6: return v / (1.f + std::abs (v));                                         // Verde
-            case 7: { const float t = std::max (-1.5f, std::min (1.5f, v)); return t - 0.14814815f * t * t * t; } // Rata
-            case 8: return std::tanh (2.5f * std::tanh (0.6f * v + 0.05f)) - 0.124251f;             // Muro
-            case 9: { const float t = v > 0.f ? 1.f - std::exp (-1.3f * v) : std::tanh (0.8f * v); return std::max (-0.85f, std::min (0.85f, 1.2f * t)); } // Naranja
-            case 10: { const float t = std::tanh (v - 0.35f); return t * t * t * 0.6f + 0.4f * std::tanh (0.5f * v) + 0.022837f; } // Fuzz roto
             default: return std::tanh (std::abs (v)) * 1.3f - 0.3f;                         // Octava
         }
     }
-    struct Channel { std::array<float, 32> up {}, dry {}; std::array<float, 128> over {}; int pos = 0, overPos = 0; float hp = 0.f, dc = 0.f, lp = 0.f, pre = 0.f, top = 0.f, z1 = 0.f, z2 = 0.f; };
+    // Los pedales se calculan como el promedio de la curva entre una muestra y la siguiente: asi casi no hay aliasing
+    static double pedalCurve (double v, int type)
+    {
+        const double a = std::abs (v), s = v < 0 ? -1.0 : 1.0;
+        switch (type)
+        {
+            case 6:  return v / (1.0 + a);                                             // Verde
+            case 7:  return a < 1.5 ? v - 4.0 / 27.0 * v * v * v : s;                  // Rata
+            case 8:  return std::tanh (2.0 * v + 0.1) - 0.0996680;                     // Muro
+            case 9:  return std::max (-0.65, std::min (0.85, v));                      // Naranja
+            default: return s * std::min (1.0, std::max (0.0, a - 0.5));               // Fuzz roto: lo flojo no pasa
+        }
+    }
+    static double pedalArea (double v, int type)
+    {
+        const double a = std::abs (v);
+        switch (type)
+        {
+            case 6:  return a - std::log1p (a);
+            case 7:  return a < 1.5 ? 0.5 * v * v - v * v * v * v / 27.0 : a - 0.5625;
+            case 8:  { const double u = std::abs (2.0 * v + 0.1); return 0.5 * (u + std::log1p (std::exp (-2.0 * u))) - 0.0996680 * v; }
+            case 9:  return v > 0.85 ? 0.85 * v - 0.36125 : v < -0.65 ? -0.65 * v - 0.21125 : 0.5 * v * v;
+            default: { const double t = std::max (0.0, a - 0.5); return t < 1.0 ? 0.5 * t * t : t - 0.5; }
+        }
+    }
+    struct Channel { std::array<float, 32> up {}, dry {}; std::array<float, 128> over {}; int pos = 0, overPos = 0; float hp = 0.f, dc = 0.f, lp = 0.f, pre = 0.f, top = 0.f, z1 = 0.f, z2 = 0.f;
+        double was = 0, area = 0;
+        float smooth (float v, int type)
+        {
+            if (type != kind) { kind = type; area = pedalArea (was, type); }
+            const double now = pedalArea (v, type), d = v - was, y = std::abs (d) > 1.0e-4 ? (now - area) / d : pedalCurve (0.5 * (v + was), type);
+            was = v; area = now;
+            return (float) y;
+        }
+        int kind = -1;
+    };
     std::array<float, kTaps> h {};
     std::array<Channel, 2> ch;
     float fs = 48000.f;
@@ -282,7 +312,7 @@ public:
             s.hp1 += lowK * (s.lp2 - s.hp1);
             const float y = s.lp2 - s.hp1;
             s.hp2 += lowK * (y - s.hp2);
-            x[c] = (type == 2 ? 1.6f : 1.12f) * (y - s.hp2) * s.gain;
+            x[c] = (type == 2 ? 3.f : 1.25f) * (y - s.hp2) * s.gain;
         }
     }
 
