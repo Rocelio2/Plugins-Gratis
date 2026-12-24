@@ -373,7 +373,7 @@ inline constexpr ModuleInfo kModules[kAllModules] = {
     { 'Z', "Freno de cinta", 0xff7a4a4a, "Activa Frenar y la cinta se detiene; desact\xc3\xadvalo y vuelve a arrancar. Se puede automatizar." },
     { 'J', "Multibanda",  0xff4f7f5a, "Compresor por bandas: controla graves, medios y agudos por separado." },
     { 'I', "Pitch",       0xff3f6f9c, "Baja o sube el tono sin cambiar la velocidad. Sirve con voces, acordes y pistas completas." },
-    { 'Y', "Sampler",     0xff2f6f7a, "Carga un audio y t\xc3\xb3calo con notas MIDI o con el teclado de abajo. Se guarda dentro del proyecto." },
+    { 'Y', "Sampler",     0xff2f6f7a, "Carga un audio y t\xc3\xb3" "calo con notas MIDI o con el teclado de abajo. Se guarda dentro del proyecto." },
     { 's', "Supresor de resonancias", 0xff3f9c86, "Busca frecuencias \xc3\xa1speras que sobresalen y baja solo esas, solo mientras molestan." },
     { 'q', "Ecualizador", 0xffc98a1b, "Cuatro bandas y corte de graves. Anal\xc3\xb3gico a\xc3\xb1" "ade arm\xc3\xb3nicos, sobre todo en los graves." },
     { 'k', "Compresor",   0xffc7622f, "Une la mezcla. Anal\xc3\xb3gico suelta seg\xc3\xban la m\xc3\xbasica y da calidez al comprimir." },
