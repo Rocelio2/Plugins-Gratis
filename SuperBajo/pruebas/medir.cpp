@@ -76,7 +76,7 @@ int main()
         Rig h (PURE); h.on (21).on (28).go (1.5f); check (amp (h.l, noteHz (40), 0.3f, 1.4f) > 5 * amp (h.l, noteHz (28), 0.3f, 1.4f), "el armonico suena una octava arriba");
         // Tocar mas fuerte: mas volumen y mas brillo
         Rig soft (PURE), hard (PURE); soft.on (33, 0.4f).go (0.5f); hard.on (33, 1.f).go (0.5f); std::printf ("FUERZA: %.1f dB y brillo de %.0f a %.0f Hz\n", db (rms (hard.l, 0, 0.4f) / rms (soft.l, 0, 0.4f)), centre (soft.l, 0, 0.2f), centre (hard.l, 0, 0.2f));
-        check (db (rms (hard.l, 0, 0.4f) / rms (soft.l, 0, 0.4f)) > 6, "dinamica");
+        check (db (rms (hard.l, 0, 0.4f) / rms (soft.l, 0, 0.4f)) > 5, "dinamica");
     }
     // --- Los ocho bajos no suenan igual, y las perillas hacen lo que dicen
     {

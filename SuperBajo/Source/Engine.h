@@ -76,7 +76,7 @@ public:
         for (int i = 0; i < kParams; ++i) now[i] = target[i];
         for (auto& s : strings) s.clear();
         for (auto* f : { &coil, &eqLow, &eqMid, &eqHigh, &cabHigh, &cabLow, &cabPeak, &noiseBand, &wood[0], &wood[1], &wood[2], &fixedLow, &fixedHigh }) f->clear();
-        env = wahEnv = 0; wahA = wahB = 0; dc = 0; was = area = 0; gain = 1; bass = pick (pBass); fade = 1; left = 0; bendNow = bendGoal; keyTech = -1; popKey = ghostKey = harmonicKey = false;
+        env = wahEnv = 0; wahA = wahB = 0; dc = 0; was = area = 0; first = true; top = 0; gain = 1; bass = pick (pBass); fade = 1; left = 0; bendNow = bendGoal; keyTech = -1; popKey = ghostKey = harmonicKey = false;
         electronics (true);
     }
     int current() const { return bass; }
@@ -198,7 +198,7 @@ private:
         }
         s.stretch = 10.f * hard * hard;     // centesimas que sube la nota al tensarse
         s.crash = (int) (0.35f * fs);
-        s.trim = s.technique == slap ? (s.nextPop ? 1.15f : 0.6f) : s.technique == mute ? 1.4f : 1.f;   // que ninguna forma tape a las otras
+        s.trim = s.technique == slap ? (s.nextPop ? 1.15f : 0.35f) : s.technique == mute ? 1.4f : 1.f;   // que ninguna forma tape a las otras
         s.noise = now[pNoise] * (s.ghost > 0 ? 0.05f : 0.03f) * (0.3f + 0.7f * touch) * (s.technique == slap ? 0.8f : 1.f);
         s.noiseFall = std::exp (-1.f / ((s.ghost > 0 ? 0.012f : 0.006f) * fs));
     }
@@ -452,7 +452,7 @@ private:
         const Body& b = bodies[bass];
         const float c = now[pComp], wah = now[pWah], drive = now[pDrive], amp = now[pAmp];
         const float up = 1.f - std::exp (-1.f / (0.004f * fs)), down = 1.f - std::exp (-1.f / (0.11f * fs)), wUp = 1.f - std::exp (-1.f / (0.006f * fs)), wDown = 1.f - std::exp (-1.f / (0.14f * fs));
-        const float make = fromDb (9.f * c), push = 1.f + 14.f * drive * drive + 1.2f * amp, dirty = clamp01 (4.f * drive + amp), kDc = 6.2831853f * 12.f / fs, dress = std::pow (push, -0.72f), rest = std::tanh (0.04f * push) * dress;
+        const float make = fromDb (9.f * c), push = 1.f + 14.f * drive * drive + 1.2f * amp, dirty = clamp01 (4.f * drive + amp), kDc = 6.2831853f * 12.f / fs, dress = std::pow (push, -0.72f), rest = std::tanh (0.04f * push) * dress, topFall = std::exp (-1.f / (0.05f * fs));
         const float mixWah = clamp01 (5.f * wah), kRes = 1.5f - 1.35f * now[pWahRes];
         for (int i = 0; i < n; ++i)
         {
@@ -486,7 +486,7 @@ private:
             if (dirty > 0.f)
             {
                 // Saturacion promediada entre muestras (sin aliasing) y altavoz
-                const double v = push * (y + 0.04f), ar = logCosh (v), d = v - was;
+                const double v = push * (y + 0.04f), ar = logCosh (v), d = first ? 0. : v - was; first = false;
                 float s = (float) (std::abs (d) > 1e-4 ? (ar - area) / d : std::tanh (0.5 * (v + was)));
                 was = v; area = ar;
                 s = s * dress - rest;
@@ -495,7 +495,11 @@ private:
             }
             dc += kDc * (y - dc);
             gain += 0.03f * (std::max (0.f, fade) - gain);
-            x[i] = softTop ((y - dc) * out * gain);
+            // Limitador: los golpes mas altos bajan sin romperse
+            float z = (y - dc) * out * gain;
+            top = std::max (std::abs (z), top * topFall);
+            if (top > 0.7f) z *= (0.7f + 0.25f * (1.f - std::exp (-2.f * (top - 0.7f)))) / top;
+            x[i] = softTop (z);
             if (std::abs (x[i]) < 1e-6f) x[i] = 0.f;
         }
     }
@@ -503,6 +507,7 @@ private:
     float fs = 48000, now[kParams] {}, out = 1, gain = 1, fade = 1, dc = 0;
     float env = 0, wahEnv = 0, wahA = 0, wahB = 0, wahHz = 200, wahT = 0, wahN = 1, vibrato = 0, wheel = 0, lastWheel = 0, bendNow = 0, bendGoal = 0;
     double was = 0, area = 0;
+    float top = 0; bool first = true;
     Filter coil, fixedLow, fixedHigh, eqLow, eqMid, eqHigh, cabHigh, cabLow, cabPeak, noiseBand, wood[3];
     Rand rng;
     String* newest = nullptr;

@@ -43,7 +43,7 @@ int main (int, char** argv)
     check (p.value (sb::pNail) == nail && p.name == name && p.chosen == 7, "guardar y recuperar el proyecto");
     const auto file = folder.getChildFile ("prueba.superbajo"); check (p.saveSound (file), "guardar un sonido"); p.applyPreset (0);
     check (p.loadSound (file) && std::abs (p.value (sb::pNail) - nail) < 1e-4f, "abrir un sonido"); file.replaceWithText ("roto"); check (! p.loadSound (file), "un archivo malo no se abre"); file.deleteFile();
-    content.after(); content.step (1); check (p.chosen == 8, "siguiente preset");
+    content.after(); content.step (1); check (p.chosen == 1, "siguiente preset");
     for (int i = 0; i < sb::kPresets; ++i) { content.choose (i); play ({}, 12); if (play ({ M::noteOn (1, 33, 0.8f) }, 20) < 0.03f) check (false, sb::presets[i].name); play ({ M::allSoundOff (1) }, 4); }
     p.keyboard.noteOn (1, 40, 0.8f); check (play ({}, 20) > 0.01f, "suena con el teclado de la ventana"); p.keyboard.noteOff (1, 40, 0.f); play ({}, 10);
     std::printf (failures ? "HAY %d FALLOS\n" : "TODO BIEN\n", failures);

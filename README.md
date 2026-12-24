@@ -18,6 +18,14 @@ Cuatro sintetizadores en uno, inspirados en los más recordados: un monofónico 
 
 [![Super Synth](SuperSynth/captura.png)](SuperSynth)
 
+## [Super Bajo](SuperBajo)
+
+Bajo eléctrico y contrabajo sin grabaciones: simula las cuerdas, los trastes y las pastillas. Ocho bajos, tres formas de tocar (dedos, mute y slap) y sonidos pensados para funk.
+
+**[Descargar Super Bajo 1.0.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/super-bajo-v1.0.0/SuperBajo-1.0.0-Windows.zip)**
+
+[![Super Bajo](SuperBajo/captura.png)](SuperBajo)
+
 ## [Zeus 8](Zeus8)
 
 Sintetizador inspirado en los polifónicos analógicos de principios de los 80.

@@ -49,7 +49,7 @@ static const Def defs[kParams] =
     { "rel",    "Soltar",          'x', 0.07f, 0.03f, 1.5f, "s" },
     { "bend",   "Palanca",         'i', 2, 0, 12, "st" },
 
-    { "bright", "Nuevas / viejas", 'n', 0.6f, 0, 1, "" },
+    { "bright", "Viejas / nuevas", 'n', 0.6f, 0, 1, "" },
     { "sus",    "Duración",        'n', 0.5f, 0, 1, "" },
     { "foam",   "Espuma",          'n', 0, 0, 1, "" },
 
@@ -96,7 +96,7 @@ static const Body bodies[kBasses] =
     { 76.2f, { 14.6f, 14.6f, 1.6f, 1.6f }, { 5.f, 5.f, 1.6f, 1.6f }, 2500, 0.95f, 2.6f, 0.7f, 0.6f, 2.2f, false, 1.5f, 0, { { 95, 2.2f, 0.35f }, { 210, 2.5f, 0.22f }, { 0, 1, 0 } }, "Corto y hueco, con cuerdas lisas: redondo, de los 60." },
     { 88.9f, { 14.f, 14.f, 2.2f, 1.6f }, { 6.2f, 6.2f, 2.2f, 1.6f }, 9500, 0.8f, 0.65f, 0.95f, 1.2f, 1.6f, false, 1.5f, 2.5f, {}, "Escala larga y circuito activo: claro, parejo y moderno." },
     { 86.36f, { 15.5f, 15.5f, 0, 1.7f }, { 6.6f, 6.6f, 0, 1.7f }, 3800, 1.3f, 1.35f, 1.f, 0.9f, 1.5f, true, 0, 0, {}, "La cuerda roza la madera: canta y se desliza sin escalones." },
-    { 105.f, { 4.f, 4.f, 0, 3.5f }, { 2.f, 2.f, 0, 3.5f }, 2300, 0.75f, 3.4f, 0.8f, 0.33f, 3.6f, true, 2.f, 0, { { 63, 3.f, 0.55f }, { 108, 3.f, 0.6f }, { 205, 3.5f, 0.4f } }, "Grande y de madera, pellizcado. Aire de jazz y de boogaloo." },
+    { 105.f, { 4.f, 4.f, 0, 3.5f }, { 4.f, 4.f, 0, 3.5f }, 2300, 0.75f, 3.4f, 0.8f, 0.33f, 3.6f, true, 2.f, 0, { { 63, 3.f, 0.55f }, { 108, 3.f, 0.6f }, { 205, 3.5f, 0.4f } }, "Grande y de madera, pellizcado. Aire de jazz y de boogaloo." },
 };
 
 // Lee "id valor id valor". Falso si hay un nombre desconocido o un valor fuera de rango.
