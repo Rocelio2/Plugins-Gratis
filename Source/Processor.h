@@ -254,6 +254,8 @@ public:
         state.replaceState (tree);
     }
 
+    const SoundTap& soundOf (int eqModule) const { return chainEngine.soundOf (eqModule); }
+
     //== Audio del Sampler
     static constexpr double kMaxSampleSeconds = 60.0;
     const SampleData* sample() const { return current.load(); }

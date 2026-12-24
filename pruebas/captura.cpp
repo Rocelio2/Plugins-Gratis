@@ -77,12 +77,16 @@ int main (int, char** argv)
       check (b == 1, "encontrar el punto bajo el mouse"); graph.moveBand (1, from.translated (60.f, -40.f));
       check (p.value (pRMidG) > 6.f && p.value (pRMidF) > 1500.f && graph.pointOf (1).getDistanceFrom (from.translated (60.f, -40.f)) < 1.5f, "arrastrar un punto de la EQ");
       p.setParam (pRLowG, -8.f); p.setParam (pLow, 5.f); p.setParam (pMid, -6.f); }
-    p.place (mEq, 0); content.showPage (0); content.editModule (mReverb); shot ("8_editar_reverb.png");
-    p.removeFromChain (mReverb); p.removeFromChain (mDelay); content.refresh(); shot ("10_editar_eq.png"); p.place (mReverb, 1); p.place (mDelay, 2);
-    content.showPage (0); play(); shot ("7_ducking_y_sidechain.png");
+    // Sin pantalla no corren los relojes de la ventana: se lee el sonido a mano
+    auto listen = [&] { std::function<void (juce::Component&)> visit = [&] (juce::Component& c) { if (auto* e = dynamic_cast<EqGraph*> (&c)) for (int i = 0; i < 4; ++i) e->listen(); for (auto* child : c.getChildren()) visit (*child); }; visit (content); };
+    p.place (mEq, 0); content.showPage (0); play(); content.editModule (mReverb); listen(); content.editModule (mReverb); shot ("8_editar_reverb.png");
+    p.removeFromChain (mReverb); p.removeFromChain (mDelay); content.refresh(); play(); content.editModule (mEq); listen(); shot ("10_editar_eq.png"); p.place (mReverb, 1); p.place (mDelay, 2);
+    content.showPage (0); play(); listen(); shot ("7_ducking_y_sidechain.png");
     for (int m : { mMRes, mMEq, mMComp, mMLim }) p.setParam (pOnReverb + m, 1.f);
     p.setParam (pQLow, 4.f); p.setParam (pQM2, -5.f); p.setParam (pQHigh, 3.f); p.setParam (pQCut, 40.f); p.setParam (pLGain, 8.f); p.setParam (pQAna, 50.f); p.setParam (pKAna, 50.f); p.setParam (pRDepth, 90.f);
-    content.showPage (2); play(); shot ("6_master.png");
+    content.showPage (2); play(); listen(); shot ("6_master.png");
+    for (int m : { mReverb, mDelay, mEq, mMEq }) { EqGraph g (p, m); for (int i = 0; i < 5; ++i) g.listen(); std::printf ("EQ %s: lo mas fuerte en %.0f Hz (suena 3000)\n", kModules[m].name, g.loudestHz()); check (std::abs (g.loudestHz() / 3000.f - 1.f) < 0.03f, "la EQ muestra el sonido"); }
+    { p.setParam (pOnMEq, 0.f); play(); EqGraph g (p, mMEq); for (int i = 0; i < 5; ++i) g.listen(); check (std::abs (g.loudestHz() / 3000.f - 1.f) < 0.03f, "se ve el sonido con la EQ de Master apagada"); p.setParam (pOnMEq, 1.f); }
     { const float before = p.value (pDTime), bass = p.value (pQLow); p.setParam (pAKey, 5.f);
       int last = 0; for (int i = 0; i < (int) getModulePresets().size(); ++i) if (getModulePresets()[(size_t) i].module == 'R') last = i;
       p.applyModulePreset (last); check (p.value (pDecay) > 20.f && p.value (pDTime) == before && p.value (pQLow) == bass, "un preset de efecto no toca los demas");

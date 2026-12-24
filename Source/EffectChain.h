@@ -6,6 +6,7 @@
 #include "LoFi.h"
 #include "Pitch.h"
 #include "Sampler.h"
+#include "Spectrum.h"
 #include "Tuner.h"
 
 using DelayLine = ReverbEngine::Delay;
@@ -100,6 +101,9 @@ public:
         control();
     }
 
+    // Sonido antes y despues de cada EQ, para dibujarlo
+    const SoundTap& soundOf (int m) const { return taps[m == mReverb ? 0 : m == mDelay ? 1 : m == mEq ? 2 : 3]; }
+
     //== Notas para el Sampler
     void setSample (const SampleData* d) { sampler.setSample (d); }
     void noteOn (int note, float velocity) { if (isOn (mSampler)) { controlSampler(); sampler.noteOn (note, velocity); } }
@@ -154,7 +158,7 @@ public:
             const int m = order[(size_t) slot];
             const bool on = isOn (m);
             amount[m] += fastSlew * ((on ? 1.f : 0.f) - amount[m]);
-            if (! on && amount[m] < 0.0005f) { if (m == mSampler && running[m]) sampler.reset(); amount[m] = 0.f; running[m] = false; continue; }
+            if (! on && amount[m] < 0.0005f) { if (m == mSampler && running[m]) sampler.reset(); if (m == mEq) hear (2, w, tail); amount[m] = 0.f; running[m] = false; continue; }
             if (! running[m]) { resetModule (m); running[m] = true; }
             const bool separate = m == mSampler || m == mEq || m == mComp || m == mGate || m == mDelay || m == mNoise || m == mTrem || m == mPump;
             if (! separate)
@@ -411,8 +415,10 @@ private:
     void resetWet (int i) { for (auto& b : wetEq[i]) b.clear(); wetCompEnv[i] = 0.f; wetComp[i].reset(); wetColour[i].reset(); }
     void shapeWet (int i, float* wet, float percent)
     {
+        const float raw = 0.5f * (wet[0] + wet[1]);
         for (int c = 0; c < 2; ++c) for (auto& b : wetEq[i]) wet[c] = b.run (wet[c], c);
         wetColour[i].process (wet, fs, kEqColour[modelAt (i == 0 ? pREqModel : pDEqModel)]);
+        taps[i].push (raw, 0.5f * (wet[0] + wet[1]));
         const float level = std::max (std::abs (wet[0]), std::abs (wet[1])), comp = 0.01f * percent;
         wetCompEnv[i] += (level > wetCompEnv[i] ? wetCompAttack : wetCompRelease) * (level - wetCompEnv[i]);
         if (comp < 0.0005f) return;
@@ -432,8 +438,10 @@ private:
         return over > 0.f ? over * (1.f - 1.f / (1.f + strength * comp)) : 0.f;
     }
 
+    void hear (int i, const float* x, const float* t) { const float v = 0.5f * (x[0] + x[1] + t[0] + t[1]); taps[i].push (v, v); }
     void runEq (float* x)
     {
+        const float raw = 0.5f * (x[0] + x[1] + tail[0] + tail[1]);
         for (int c = 0; c < 2; ++c)
         {
             if (hasTail) for (auto& b : eq[1]) tail[c] = b.run (tail[c], c);
@@ -442,6 +450,7 @@ private:
         const float amount = kEqColour[modelAt (pEqModel)];
         eqColour[0].process (x, fs, amount);
         if (hasTail) eqColour[1].process (tail, fs, amount);
+        taps[2].push (raw, 0.5f * (x[0] + x[1] + tail[0] + tail[1]));
     }
 
     void runMaster (float* x)
@@ -450,7 +459,11 @@ private:
         {
             const bool on = isOn (m);
             amount[m] += fastSlew * ((on ? 1.f : 0.f) - amount[m]);
-            if (! on && amount[m] < 0.0005f) { amount[m] = 0.f; running[m] = false; continue; }
+            if (! on && amount[m] < 0.0005f)
+            {
+                if (m == mMEq) taps[3].push (0.5f * (x[0] + x[1]), 0.5f * (x[0] + x[1])); // apagada tambien se ve el sonido
+                amount[m] = 0.f; running[m] = false; continue;
+            }
             if (! running[m]) { resetModule (m); running[m] = true; }
             const float before[2] = { x[0], x[1] };
             if (m == mMRes)
@@ -460,6 +473,7 @@ private:
             {
                 for (int c = 0; c < 2; ++c) for (auto& b : masterEq) x[c] = b.run (x[c], c);
                 transformer.process (x, fs, std::max (0.01f * cur[pQAna], kEqColour[modelAt (pQModel)]));
+                taps[3].push (0.5f * (before[0] + before[1]), 0.5f * (x[0] + x[1]));
             }
             else if (m == mMComp)
                 masterComp.process (x, fs, cur[pKThr], cur[pKRatio], cur[pKAtk], cur[pKRel], cur[pKMake], 0.01f * cur[pKMix], 0.01f * cur[pKAna], modelAt (pKModel));
@@ -657,6 +671,7 @@ private:
     PitchEffect pitch;
     Sampler sampler;
     float sampled[2] {};
+    SoundTap taps[4];
     ResonanceTamer tamer;
     std::array<Biquad, 10> masterEq;
     TransformerColour transformer;

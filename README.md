@@ -29,7 +29,7 @@ Sampler, Afinador, Autotune, Pitch, Distorsión (6 modos), Saturación, Ruido, V
 - **Presets:** además de los generales, hay 150 para efectos sueltos y 63 para Máster (masterización, glue, mezcla por instrumento y mezcla general). Los de efectos y los de Máster no se tocan entre sí.
 - **Modelos analógicos:** los EQ (válvula pasiva, consola inglesa, americana y consola de mezcla) y los compresores (FET, óptico, consola y válvulas) imitan el comportamiento general de equipos clásicos. Son aproximaciones propias, sin relación con ninguna marca.
 - **Por bandas:** Satura y Distorsión pueden trabajar en graves, medios y agudos por separado.
-- **EQ visual:** arrastra los puntos de la curva; la rueda del mouse cambia el ancho y doble clic la devuelve a cero.
+- **EQ visual:** muestra el sonido en vivo, antes y después de la EQ, y la frecuencia donde está el mouse. Arrastra los puntos de la curva; la rueda del mouse cambia el ancho y doble clic la devuelve a cero.
 - Reverb y Delay tienen su propia EQ y su propio compresor. Los de la fila afectan a todo el sonido.
 - El supresor de resonancias añade unos 43 ms de retraso a 48 kHz, que el DAW compensa. Conviene apagarlo al grabar.
 

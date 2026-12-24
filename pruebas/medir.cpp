@@ -189,6 +189,15 @@ int main()
     { Setup s { "Z", "zstop=0.5 zstart=0.3" }; auto on = s.v, off = s.v; on[pZGo] = 1.f;
       const auto x = run (s, [] (float t) { return 0.4f * sine (440, t); }, 4, FS, [&] (EffectChain& c, int i) { if (i == 48000) c.setParams (on); if (i == 96000) c.setParams (off); });
       std::printf ("FRENO: antes %.1f, frenado %.0f, de vuelta %.1f dB a %.1f Hz\n", rms (x.l, 0.5f, 1), rms (x.l, 1.6f, 1.95f), rms (x.l, 3, 4), pitch (x.l, 3, 4)); check (rms (x.l, 1.6f, 1.95f) < -100 && std::abs (rms (x.l, 3, 4) - rms (x.l, 0.5f, 1)) < 0.1f, "freno de cinta"); }
+    { // Sonido de las EQ visuales: nivel y frecuencia antes y despues
+      auto chain = std::make_unique<EffectChain>(); const Setup s ("E", "mid=-12 midf=1000 midq=1"); chain->setParams (s.v); chain->setOrder (s.order); chain->prepare (FS);
+      for (int i = 0; i < 24000; ++i) { float l = 0.5f * sine (1000, (float) i / FS) + 0.05f * sine (60, (float) i / FS), r = l; chain->process (l, r); }
+      SpectrumView view (240); for (int i = 0; i < 5; ++i) view.update (chain->soundOf (mEq), FS);
+      auto at = [&] (const std::vector<float>& v, float hz) { float m = -200; const int c = (int) (239 * std::log (hz / 20) / std::log (1000.f) + 0.5f); for (int k = c - 1; k <= c + 1; ++k) m = std::max (m, v[(size_t) k]); return m; };
+      std::printf ("EQ VISUAL 1 kHz: antes %.1f, despues %.1f; 60 Hz: %.1f; 5 kHz: %.1f dB\n", at (view.before, 1000), at (view.after, 1000), at (view.after, 60), at (view.after, 5000));
+      check (std::abs (at (view.before, 1000) + 6) < 1.6f && std::abs (at (view.after, 1000) + 18) < 1.6f && std::abs (at (view.after, 60) + 26) < 2 && at (view.after, 5000) < -80, "espectro");
+      const auto t0 = std::chrono::steady_clock::now(); for (int i = 0; i < 300; ++i) { float l = 0.f, r = 0.f; chain->process (l, r); view.update (chain->soundOf (mEq), FS); } std::printf ("EQ VISUAL cuesta %.2f ms por dibujo\n", std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / 0.3);
+      for (int i = 0; i < 120; ++i) view.update (chain->soundOf (mEq), FS); check (*std::max_element (view.after.begin(), view.after.end()) < -89, "al parar, el dibujo baja a cero"); }
     { // Sampler
       SampleData sine2, parts; sine2.rate = parts.rate = 44100;
       for (int i = 0; i < 88200; ++i) { const float t = (float) i / 44100; for (int c = 0; c < 2; ++c) { sine2.ch[c].push_back (0.5f * sine (440, t)); parts.ch[c].push_back (0.5f * sine (300.f * (float) (1 + i / 22050), t)); } }
