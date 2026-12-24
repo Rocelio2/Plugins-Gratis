@@ -1,6 +1,6 @@
 # Multi Efecto
 
-Multiefectos en formato VST3 para Windows: 23 efectos que ordenas como quieras en una sola fila, una sección de máster y 96 presets por clase de instrumento.
+Multiefectos en formato VST3 para Windows: 29 efectos que ordenas como quieras en una sola fila, una sección de máster y 96 presets por clase de instrumento.
 
 ## Instalación
 
@@ -18,16 +18,19 @@ Todavía no hay una versión publicada para descargar. Con sesión iniciada en G
 
 ## Efectos
 
-Sampler, Afinador, Autotune, Pitch, Distorsión (6 modos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ, Compresor y Multibanda (compresor por bandas).
+Sampler, Afinador, Autotune, Pitch, Distorsión (6 modos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ, Compresor, Multibanda, OTT, Ensanchador, Aire, De-esser, Aplastador y Cristales.
 
 - **Sampler:** carga un audio (hasta 60 s) y tócalo con notas MIDI o con el teclado en pantalla. Tiene ADSR, bucle, cortes por tecla, filtro, deslizamiento y vibrato. El audio se guarda dentro del proyecto.
 - **Filtro:** ocho modos, desde los clásicos hasta un peine y vocales que imitan palabras. Se mueve solo, al tempo o según el volumen.
-- **Reverb:** siete tipos (Sala, Plate, Habitación, Cámara, Catedral, Muelle y Shimmer).
+- **Reverb:** nueve tipos. *Vintage 70s-80s* añade 22 modos y tres épocas, inspirados en las reverbs digitales clásicas. *Agujero negro* hace espacios enormes.
 - **Ducking:** Reverb y Delay bajan solos mientras suena la voz o el instrumento, con medidor.
 - **Sidechain:** el efecto sigue el tempo con seis formas. El Compresor también puede dispararse con otra pista por la entrada *Sidechain* del plugin.
 - La afinación funciona con una sola voz o instrumento a la vez, no con acordes.
-- **Presets:** además de los generales, hay 150 para efectos sueltos y 63 para Máster (masterización, glue, mezcla por instrumento y mezcla general). Los de efectos y los de Máster no se tocan entre sí.
-- **Modelos analógicos:** los EQ (válvula pasiva, consola inglesa, americana y consola de mezcla) y los compresores (FET, óptico, consola y válvulas) imitan el comportamiento general de equipos clásicos. Son aproximaciones propias, sin relación con ninguna marca.
+- **Presets:** además de los generales, hay 290 para efectos sueltos (los de EQ y Compresor, ordenados por uso: voces, batería, bajo...) y 71 para Máster (masterización, glue, mezcla por instrumento y mezcla general). Los de efectos y los de Máster no se tocan entre sí.
+- **EQ por equipo:** limpia, válvula pasiva, consola inglesa, americana y consola de mezcla. Cada una enseña solo los controles de su equipo y se mueve por sus mismas posiciones.
+- **Diez compresores:** limpio, FET, óptico, consola, válvulas, VCA de golpe, puente de diodos, óptico de válvulas, multicarácter y bus americano, cada uno con sus tiempos y relaciones.
+- Todas las imitaciones son aproximaciones propias a partir de información pública, sin relación con ninguna marca.
+- **Pitch** puede cuidar la garganta de la voz o convertirla en robot. **Delay** tiene siete estilos, de cinta a lata de aceite.
 - **Por bandas:** Satura y Distorsión pueden trabajar en graves, medios y agudos por separado.
 - **EQ visual:** muestra el sonido en vivo, antes y después de la EQ, y la frecuencia donde está el mouse. Arrastra los puntos de la curva; la rueda del mouse cambia el ancho y doble clic la devuelve a cero.
 - Reverb y Delay tienen su propia EQ y su propio compresor. Los de la fila afectan a todo el sonido.

@@ -44,7 +44,7 @@ enum Param
     pSDrive, pSMix, pSTone, pSType, pSPunish, pSDyn, pSBand, pSBLow, pSBMid, pSBHigh, pSCLow, pSCHigh,
     pEqModel, pLow, pMid, pHigh, pLowF, pMidF, pMidQ, pHighF,
     pEqHp, pEqLp, pEqAttLow, pEqLowBell, pEqM2F, pEqM2, pEqM2Q, pEqHighQ, pEqAttHighF, pEqAttHigh, pEqHighBell, pEqBand, pEqDrive,
-    pCompSrc, pCompModel, pComp, pCAtk, pCRel, pCRatio, pCMake, pCMix, pCSide, pCAll,
+    pCompSrc, pCompModel, pComp, pCAtk, pCRel, pCRatio, pCMake, pCPar, pCSide, pCAll,
     pGate, pSens, pGRel,
     pRDepth, pRSharp, pRSens, pRSpeed, pRLow, pRHigh, pRMixM, pRDelta,
     pQModel, pQCut, pQLowF, pQLow, pQM1F, pQM1, pQM1Q, pQM2F, pQM2, pQM2Q, pQHighF, pQHigh, pQAna, pQDyn1, pQDyn2, pQLp, pQAttLow, pQLowBell, pQHighQ, pQAttHighF, pQAttHigh, pQHighBell, pQBand,

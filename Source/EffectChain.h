@@ -674,7 +674,7 @@ private:
                                       : rowComp.reduce (toDb (level) + 12.f + 24.f * comp, chosen ? modelSnap (cRatio, model, cur[pCRatio]) : 1.f + strength * comp, cur[pCAtk], cur[pCRel], 0.f, model, fs);
         ducked[mComp] = down;
         // Con otra pista solo baja: subir el volumen no tendria sentido
-        const float g = std::pow (10.f, 0.05f * ((fromOutside ? 0.f : 16.f * comp) + cur[pCMake] - down)), part = 0.01f * cur[pCMix];
+        const float g = std::pow (10.f, 0.05f * ((fromOutside ? 0.f : 16.f * comp) + cur[pCMake] - down)), part = 0.01f * cur[pCPar];
         for (int c = 0; c < 2; ++c)
         {
             const float a = model > 0 ? rowComp.colour (g * x[c], c, 0.f, model, fs) : g * x[c], b = model > 0 ? rowComp.colour (g * tail[c], 2 + c, 0.f, model, fs) : g * tail[c];

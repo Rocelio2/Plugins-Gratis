@@ -115,6 +115,23 @@ int main (int, char** argv)
       SampleView view (p, false); view.setSize (1000, 100); view.moveMarker (0, 200.f); check (std::abs (p.value (pYStart) - 20.f) < 0.1f, "mover el inicio con el mouse");
       p.keyboard.noteOff (1, 60, 0.f); midi.clear(); p.removeFromChain (mSampler); }
     p.place (mFilter, 0); p.setParam (pFType, 7.f); content.editModule (mFilter); shot ("17_editar_filtro.png"); p.removeFromChain (mFilter);
+    { // Cada modelo ensena sus controles y se para en sus posiciones
+      p.place (mEq, 0); content.showPage (1); content.editModule (mEq);
+      const char* eqs[] = { "18_eq_limpia.png", "19_eq_pasiva.png", "20_eq_inglesa.png", "21_eq_americana.png", "22_eq_consola.png" };
+      for (int m = 0; m < kEqModels; ++m) { p.setParam (pEqModel, (float) m); p.setParam (pLow, 5.f); p.setParam (pEqAttLow, 5.f); p.setParam (pMid, 4.f); p.setParam (pHigh, 4.f); content.refresh(); content.editModule (mReverb); content.editModule (mEq); play(); listen(); shot (eqs[m]); }
+      p.setParam (pEqModel, (float) eqAmerican); p.setParam (pMid, 4.8f); check (shownText (p, pMid, p.value (pMid)).contains ("4") && ! shownText (p, pMid, p.value (pMid)).contains ("4.8"), "la americana va por pasos");
+      check (! showsNow (p, pEqHp) && showsNow (p, pEqBand), "cada EQ tiene sus controles");
+      p.place (mComp, 0); const char* comps[] = { "", "23_comp_fet.png", "", "24_comp_consola.png", "", "25_comp_golpe.png", "", "", "26_comp_multi.png", "" };
+      for (int m = 0; m < kCompKinds; ++m) { p.setParam (pCompModel, (float) m); if (*comps[m] != 0) { content.editModule (mComp); play(); shot (comps[m]); } }
+      p.setParam (pCompModel, (float) cmConsole); check (shownText (p, pCRel, 2000.f) == "Auto", "soltar automatico");
+      p.place (mReverb, 0); p.setParam (pRType, 7.f); for (int e = 0; e < 3; ++e) { p.setParam (pRVEra, (float) e); content.editModule (mReverb); play(); listen(); shot (e == 0 ? "27_vintage_70.png" : e == 1 ? "28_vintage_80.png" : "29_vintage_actual.png"); }
+      p.setParam (pRType, 0.f);
+      for (int m = 0; m < kNumModules; ++m) p.removeFromChain (m);
+      int slot = 0; for (int m : { mOtt, mWide, mAir, mDeEss, mCrush, mCrystal }) p.place (m, slot++);
+      content.showPage (0); play(); shot ("30_nuevos_fila.png"); content.editModule (mCrystal); shot ("31_editar_cristales.png"); content.editModule (mDeEss); shot ("32_editar_deesser.png");
+      p.place (mDelay, 0); content.editModule (mDelay); play(); listen(); shot ("33_editar_delay.png");
+      for (int m : { mMEq, mMComp }) p.setParam (pOnReverb + m, 1.f); p.setParam (pQModel, (float) eqPassive); p.setParam (pQLow, 4.f); p.setParam (pQAttLow, 4.f); p.setParam (pKModel, (float) cmBus); content.showPage (2); play(); listen(); shot ("34_master_modelos.png");
+      p.setParam (pQModel, 0.f); p.setParam (pKModel, 0.f); }
     { std::vector<float> before; auto master = [&] { std::vector<float> v; for (int i = 0; i < kNumParams; ++i) if ((kParams[i].module >= mMRes && kParams[i].module <= mMLim) || i >= pOnMRes) v.push_back (p.value (i)); return v; };
       auto effects = [&] { std::vector<float> v; for (int i = 0; i < pOnMRes; ++i) if (kParams[i].module < mMRes || kParams[i].module == mGlobal) v.push_back (p.value (i)); return v; };
       before = master(); for (int i = 0; i < (int) getPresets().size(); ++i) p.applyPreset (i); check (master() == before, "los presets de efectos no tocan Master");
