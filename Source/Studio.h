@@ -281,8 +281,8 @@ private:
     void place (float period, float throat, float spacing)
     {
         // centre: a cuantas muestras quedo el ultimo recorte. El nuevo va un numero entero de periodos despues.
-        const float half = period / throat, goal = period + 4.f + 2.f * period * std::max (0.f, 1.f - 1.f / throat);
-        const float ideal = centre - std::floor ((centre - goal) / period + 0.5f) * period;
+        const float half = period / throat, goal = 1.13f * period + 4.f + 2.f * period * std::max (0.f, 1.f - 1.f / throat);
+        const float ideal = centre - std::floor ((centre - goal) / period) * period; // nunca antes de goal: correrlo romperia la fase
         float best = ideal;
         if (centre < 0.08f * fs && centre > 1.f)
         {
