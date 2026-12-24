@@ -1,0 +1,42 @@
+# Al subir una etiqueta (multi-efecto-v2.8.0, zeus8-v1.0.0) publica la ultima compilacion aprobada de main
+name: Publicar
+on:
+  push:
+    tags: ['multi-efecto-v*', 'zeus8-v*']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar la version
+        run: |
+          set -euo pipefail
+          version="${TAG##*-v}"
+          case "$TAG" in
+            multi-efecto-v*) flujo=multi-efecto.yml; artefacto=MultiEfecto-Windows; nombre="Multi Efecto"; zip="MultiEfecto-$version-Windows.zip"; ultima=true ;;
+            zeus8-v*) flujo=zeus8.yml; artefacto=Zeus8-Windows; nombre="Zeus 8"; zip="Zeus8-$version-Windows.zip"; ultima=false ;;
+          esac
+          run=$(gh run list -w "$flujo" -b main -s success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$run" -n "$artefacto" -D plugin
+          # La version de dentro tiene que ser la de la etiqueta
+          grep -Eq "\"Version\": *\"$version\"" "plugin/VST3/$nombre.vst3/Contents/Resources/moduleinfo.json"
+          cp LICENSE plugin/LICENSE.txt
+          (cd plugin && zip -qr "../$zip" .)
+          cat > notas.md <<FIN
+          **$nombre $version** para Windows de 64 bits, gratis y de código abierto.
+
+          1. Descarga \`$zip\` (abajo, en *Assets*) y extráelo.
+          2. Copia la carpeta \`VST3/$nombre.vst3\` completa a \`C:\\Program Files\\Common Files\\VST3\`.
+          3. Vuelve a escanear los plugins en tu DAW.
+
+          La carpeta \`Standalone\` trae el mismo plugin como programa suelto. No está firmado, así que Windows puede mostrar un aviso al abrirlo.
+
+          Licencia GNU AGPLv3. El código de esta versión está en la etiqueta \`$TAG\`.
+          FIN
+          gh release create "$TAG" "$zip" --verify-tag --title "$nombre $version" --notes-file notas.md --latest=$ultima
