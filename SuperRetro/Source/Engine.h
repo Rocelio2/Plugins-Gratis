@@ -246,7 +246,7 @@ private:
         const bool crowd = src == srcInst && (pick (pInst) == 2 || pick (pInst) == 8);  // cuerdas y coro: varios a la vez
         const float inc3 = inc * 0.9955f, incWide = inc * 1.0047f;
         const int tap = pick (pNoise) == 1 ? 6 : 1; const float clocks = pick (pNoise) == 1 ? inc * (era == 2 ? 127.f : 93.f) : inc * 24.f;
-        const float breath = src == srcInst ? (pick (pInst) == 6 ? 0.05f : pick (pInst) == 7 ? 0.025f : pick (pInst) == 8 ? 0.03f : 0.f) : 0.f;
+        const float breath = src == srcInst ? (pick (pInst) == 6 ? 0.02f : pick (pInst) == 7 ? 0.008f : pick (pInst) == 8 ? 0.01f : 0.f) : 0.f;
         const float bite = src == srcInst ? (pick (pInst) == 10 ? 0.5f : pick (pInst) == 4 || pick (pInst) == 14 ? 0.12f : pick (pInst) == 12 || pick (pInst) == 17 ? 0.2f : 0.f) : 0.f, biteFall = std::exp (-1.f / (0.006f * fs));
 
         // FM
@@ -256,7 +256,7 @@ private:
         {
             const float ratio = now[pR1 + o] < 0.5f ? 0.5f : now[pR1 + o], fall = now[pD1 + o];
             const float t = 0.02f * std::pow (400.f, fall), e = fall > 0.99f ? 1.f : std::exp (-v.age / t), level = now[pL1 + o];
-            w[o] = std::min (0.45f, inc * ratio * (1.f + 0.0004f * (float) (o - 1)) * 0.5f);
+            w[o] = std::min (0.45f, inc * ratio * (o == 0 ? 0.9997f : o == 2 ? 1.0003f : 1.f) * 0.5f);
             // El modulador pierde fuerza en las notas agudas: menos aspereza y nada que se doble
             const bool carrier = o == 3 || (alg == 4 && o == 1) || (alg >= 5 && o > 0) || alg == 7; const float key = carrier ? 1.f : std::min (1.f, 0.12f / std::max (0.001f, w[o] * 2.f));
             lv[o] = level * level * e * key * (carrier ? 1.f : (0.5f + 0.5f * v.vel));

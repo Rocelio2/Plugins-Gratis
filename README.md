@@ -26,6 +26,14 @@ Bajo eléctrico y contrabajo sin grabaciones: simula las cuerdas, los trastes y 
 
 [![Super Bajo](SuperBajo/captura.png)](SuperBajo)
 
+## [Super Retro](SuperRetro)
+
+Instrumentos de videojuego por épocas, de los ordenadores y consolas de 8 bits a las portátiles de 2004. No incluye grabaciones ni melodías de ningún juego.
+
+**[Descargar Super Retro 1.0.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/super-retro-v1.0.0/SuperRetro-1.0.0-Windows.zip)**
+
+[![Super Retro](SuperRetro/captura.png)](SuperRetro)
+
 ## [Zeus 8](Zeus8)
 
 Sintetizador inspirado en los polifónicos analógicos de principios de los 80.

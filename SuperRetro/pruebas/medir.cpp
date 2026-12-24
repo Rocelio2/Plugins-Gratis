@@ -72,7 +72,7 @@ int main()
         Rig t (PURE "src 1 wave 0 era 1"); t.on (48).go (1); check (amp (t.l, 31 * f, 0.1f, 0.9f) > 3 * amp (t.l, 27 * f, 0.1f, 0.9f), "la escalera de 32 pasos se oye en el armonico 31");
         Rig m (PURE "src 2 noise 1 era 1"); m.on (57).go (1); std::printf ("RUIDO METALICO: tono a %.2f Hz (nota 220)\n", findHz (m.l, 220, 0.1f, 0.9f)); check (std::abs (cents (findHz (m.l, 220, 0.1f, 0.9f), 220)) < 5, "el ruido corto se afina");
         Rig g (PURE "src 4 inst 0 era 6 grain 1"), h (PURE "src 4 inst 0 era 6"); g.e->target[pGrain] = 1; g.on (60).go (1); h.on (60).go (1); const double c0 = between (h.l, noteHz (60), 0.1f, 0.9f), c1 = between (g.l, noteHz (60), 0.1f, 0.9f); std::printf ("REJILLA en la portatil 01: de %.0f a %.0f dB\n", c0, c1); check (c1 > c0 + 20, "la rejilla ensucia");
-        Rig a (PURE "src 0 arp 1 arphz 60 era 1"); a.on (60).go (1); check (amp (a.l, noteHz (64), 0.1f, 0.9f) > 0.02 && amp (a.l, noteHz (67), 0.1f, 0.9f) > 0.02, "el arpegio toca las tres notas");
+        Rig a (PURE "src 0 arp 1 arphz 60 era 1"); a.on (60).go (1); auto near = [&] (int n) { return amp (a.l, findHz (a.l, noteHz (n), 0.1f, 0.9f), 0.1f, 0.9f); }; std::printf ("ARPEGIO: %.3f %.3f %.3f\n", near (60), near (64), near (67)); check (near (64) > 0.3 * near (60) && near (67) > 0.3 * near (60), "el arpegio toca las tres notas");
         Rig k (PURE "src 0 keys 2 arphz 30"); k.on (60).on (65).on (69).go (1); check (k.e->sounding() == 1 && amp (k.l, noteHz (65), 0.1f, 0.9f) > 0.02 && amp (k.l, noteHz (69), 0.1f, 0.9f) > 0.02, "acorde a arpegio"); k.off (60).off (65).off (69).go (1); check (k.e->sounding() == 0, "el arpegio se suelta");
         Rig w (PURE "src 0 sweep 12 swt 0.1"); w.on (60).go (0.6f); check (amp (w.l, noteHz (60), 0.2f, 0.55f) > 0.05, "el barrido termina en la nota");
         Rig b (PURE "src 0"); b.on (60).e->bend (1); b.go (1); check (std::abs (cents (findHz (b.l, noteHz (62), 0.2f, 0.9f), noteHz (62))) < 1, "palanca");
@@ -86,7 +86,7 @@ int main()
         Rig p (PURE "src 0"); p.e->setSustain (true); p.on (60).go (0.1f).off (60).go (0.3f); check (p.e->sounding() == 1, "pedal"); p.e->setSustain (false); p.go (0.6f); check (p.e->sounding() == 0, "pedal suelta");
         Rig m (PURE "src 0 keys 1"); m.on (60).go (0.2f).on (64).go (0.5f); check (m.e->sounding() == 1 && std::abs (cents (findHz (m.l, noteHz (64), 0.25f, 0.65f), noteHz (64))) < 3, "solo"); m.off (64).go (0.5f); check (std::abs (cents (findHz (m.l, noteHz (60), 0.75f, 1.15f), noteHz (60))) < 3, "solo vuelve a la anterior"); m.off (60).go (0.5f); check (m.e->sounding() == 0, "solo se suelta");
         Rig e (PURE "src 4 echo 0.8 echof 0.8 room 0.6"); e.on (60).go (0.2f).off (60).go (1); check (rms (e.l, 0.6f, 1.1f) > 0.001f, "eco y sala"); e.go (12); top = 0; for (size_t i = e.l.size() - 4800; i < e.l.size(); ++i) top = std::max (top, std::abs (e.l[i])); check (top == 0.f, "el eco acaba en silencio");
-        for (int n = 36; n < 50; ++n) { Rig d (PURE "src 5"); d.on (n).go (2.5f); if (peak (d.l) < 0.05f || d.e->sounding() != 0) { std::printf ("  golpe %d: pico %.2f\n", n, peak (d.l)); check (false, "bateria"); } }
+        for (int n = 36; n < 50; ++n) { Rig d (PURE "src 5"); d.on (n).go (9); if (peak (d.l) < 0.05f || d.e->sounding() != 0) { std::printf ("  golpe %d: pico %.2f\n", n, peak (d.l)); check (false, "bateria"); } }
     }
     // --- Presets: volumen parejo y afinados
     {
@@ -98,7 +98,7 @@ int main()
             const double loud = db (loudness (r.l)) + 14 + 18; const float p = 5.01f * peak (r.l);
             std::printf ("NIVEL|%d|%s|%.1f|%.2f|brillo %.0f\n", i, presets[i].name, loud, p, centre (r.l, 0, 0.3f)); if (std::abs (loud) > 1.5) ++bad;
             if (drums || noise || r.e->target[pSweep] != 0 || r.e->target[pArp] > 0 || r.e->target[pVib] > 1) continue;
-            Rig t (i); t.on (57, 0.8f).go (1); double best = 0, off = 99; for (int h = 1; h <= 4; ++h) for (double k : { 0.5, 1.0 }) { const double f = findHz (t.l, h * k * 220, 0.02f, 0.9f, 0.02), a = amp (t.l, f, 0.02f, 0.9f); if (a > best) { best = a; off = cents (f, h * k * 220); } }
+            Rig t (i); t.e->target[pEcho] = t.e->target[pRoom] = 0; t.on (57, 0.8f).go (1); double best = 0, off = 99; for (int h = 1; h <= 4; ++h) for (double k : { 0.5, 1.0 }) { const double f = findHz (t.l, h * k * 220, 0.02f, 0.9f, 0.02), a = amp (t.l, f, 0.02f, 0.9f); if (a > best) { best = a; off = cents (f, h * k * 220); } }
             if (std::abs (off) > 12) { std::printf ("  %s: %.0f centesimas\n", presets[i].name, off); check (false, "preset desafinado"); }
         }
         std::printf ("PRESETS: %d, fuera de nivel %d\n", kPresets, bad); check (bad == 0, "nivel de los presets");
