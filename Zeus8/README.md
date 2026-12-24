@@ -12,10 +12,8 @@ Sintetizador en formato VST3 para Windows, inspirado en los polifónicos analóg
 
 ## Instalación
 
-Todavía no hay una versión publicada para descargar. Con sesión iniciada en GitHub puedes bajar la última compilación desde la pestaña **Actions** (*Artifacts*, `Zeus8-Windows`).
-
-1. Extrae el ZIP.
-2. Copia `Zeus 8.vst3` completo a `C:\Program Files\Common Files\VST3`.
+1. Descarga [Zeus 8 1.0.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/zeus8-v1.0.0/Zeus8-1.0.0-Windows.zip) y extrae el ZIP.
+2. Copia la carpeta `VST3/Zeus 8.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
 ## Compilar

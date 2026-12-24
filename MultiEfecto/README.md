@@ -6,10 +6,8 @@ Multiefectos en formato VST3 para Windows: 29 efectos que ordenas como quieras e
 
 ## Instalación
 
-Todavía no hay una versión publicada para descargar. Con sesión iniciada en GitHub puedes bajar la última compilación desde la pestaña **Actions** (*Artifacts*, `MultiEfecto-Windows`).
-
-1. Extrae el ZIP.
-2. Copia `Multi Efecto.vst3` completo a `C:\Program Files\Common Files\VST3`.
+1. Descarga [Multi Efecto 2.8.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/multi-efecto-v2.8.0/MultiEfecto-2.8.0-Windows.zip) y extrae el ZIP.
+2. Copia la carpeta `VST3/Multi Efecto.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
 ## Páginas

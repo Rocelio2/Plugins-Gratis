@@ -6,17 +6,25 @@ Plugins de audio gratuitos y de código abierto, en formato VST3 para Windows. C
 
 29 efectos en uno, que ordenas como quieras: reverb, delay, EQ, compresores, autotune, distorsión, lo-fi y más. Incluye una sección de máster y cientos de presets.
 
+**[Descargar Multi Efecto 2.8.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/multi-efecto-v2.8.0/MultiEfecto-2.8.0-Windows.zip)**
+
 [![Multi Efecto](MultiEfecto/captura.png)](MultiEfecto)
 
 ## [Zeus 8](Zeus8)
 
 Sintetizador inspirado en los polifónicos analógicos de principios de los 80.
 
+**[Descargar Zeus 8 1.0.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/zeus8-v1.0.0/Zeus8-1.0.0-Windows.zip)**
+
 [![Zeus 8](Zeus8/captura.png)](Zeus8)
 
-## Cómo descargarlos
+## Instalación
 
-Todavía no hay versiones publicadas. Con sesión iniciada en GitHub puedes bajar la última compilación de cada plugin desde la pestaña **Actions** (sección *Artifacts*). La instalación está explicada en la carpeta de cada uno.
+1. Descarga el ZIP del plugin y extráelo.
+2. Copia la carpeta `.vst3` completa a `C:\Program Files\Common Files\VST3`.
+3. Vuelve a escanear los plugins en tu DAW.
+
+Todas las versiones están en [Releases](https://github.com/Rocelio2/Plugins-Gratis/releases).
 
 ## Licencia
 

@@ -26,6 +26,7 @@ jobs:
           gh run download "$run" -n "$artefacto" -D plugin
           # La version de dentro tiene que ser la de la etiqueta
           grep -Eq "\"Version\": *\"$version\"" "plugin/VST3/$nombre.vst3/Contents/Resources/moduleinfo.json"
+          rm -f plugin/VST3/*.exp plugin/VST3/*.lib
           cp LICENSE plugin/LICENSE.txt
           (cd plugin && zip -qr "../$zip" .)
           cat > notas.md <<FIN
