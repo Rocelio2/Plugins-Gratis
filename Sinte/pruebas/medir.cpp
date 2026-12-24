@@ -155,10 +155,22 @@ int main()
     }
     {
         // Arpegiador: orden y velocidad
-        auto notes = [] (const char* g, float seconds) { Rig r (ONE, g); r.on (60).on (64).on (67); std::vector<int> o; uint32_t seen = 0; for (int i = 0; i < (int) (seconds * FS); ++i) { r.go (1.01f / FS); for (auto& v : r.e->voice) if (v.gate && v.born > seen) { seen = v.born; o.push_back (v.note); } } r.off (60).off (64).off (67).go (0.5f); check (r.e->sounding() == 0, "arpegio se apaga"); return o; };
+        auto notes = [] (const char* g, float seconds) { Rig r (ONE, g); r.e->arpClock (r.e->global[arpRate], -1.0); r.on (60).on (64).on (67); std::vector<int> o; uint32_t seen = 0; for (int i = 0; i < (int) (seconds * FS); ++i) { r.go (1.01f / FS); for (auto& v : r.e->voice) if (v.gate && v.born > seen) { seen = v.born; o.push_back (v.note); } } r.off (60).off (64).off (67).go (0.5f); check (r.e->sounding() == 0, "arpegio se apaga"); return o; };
         const auto up = notes (CLEAN "arp 1 arng 1 arate 10", 0.95f), ud = notes (CLEAN "arp 1 amode 2 arate 10", 0.55f), dn = notes (CLEAN "arp 1 amode 1 arate 10", 0.35f);
         std::printf ("ARPEGIO: sube"); for (int n : up) std::printf (" %d", n); std::printf (" | sube y baja"); for (int n : ud) std::printf (" %d", n); std::printf (" | baja"); for (int n : dn) std::printf (" %d", n); std::printf ("\n");
         check (up == std::vector<int> ({ 60, 64, 67, 72, 76, 79, 60, 64, 67, 72 }), "arpegio sube"); check (ud == std::vector<int> ({ 60, 64, 67, 64, 60, 64 }), "arpegio sube y baja"); check (dn == std::vector<int> ({ 67, 64, 60, 67 }), "arpegio baja");
+    }
+    {
+        // Los presets de melodia deben sonar en la nota tocada
+        for (int i = 0; i < kPresets; ++i)
+        {
+            const auto& p = presets[i];
+            if (std::strcmp (p.family, "Campanas") != 0 && std::strcmp (p.family, "Colchones") != 0) continue;
+            if (std::strcmp (p.name, "Gong") == 0) continue;
+            Rig r (p.upper, "var 0 spread 0"); r.on (69).go (1.2f);
+            double best = 0, off = 99; for (double f : { 220.0, 440.0, 880.0 }) { const double h = findHz (r.l, f, 0.2f, 1.1f, 0.05), a = amp (r.l, h, 0.2f, 1.1f); if (a > best) { best = a; off = cents (h, f); } }
+            if (std::abs (off) > 15) { std::printf ("  %s: %.0f centesimas\n", p.name, off); check (false, "preset desafinado"); }
+        }
     }
     {
         // Todos los presets: suenan, no saturan, se apagan

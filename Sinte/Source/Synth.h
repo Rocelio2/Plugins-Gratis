@@ -72,7 +72,7 @@ struct Vco
         }
         else advance (w, inc, pw, 1.f, 0.f);
         const float out = held + addHeld;
-        held = (w == noise ? n.next() : naive (w, pw)) + addNow;
+        held = (w == noise ? 2.f * n.next() : naive (w, pw)) + addNow;
         return out;
     }
 };

@@ -53,7 +53,7 @@ static const Preset presets[] =
     { "Órganos", "Órgano de combo", "wav1 3 wav2 2 pw 0.3 rng1 1 rng2 12 mlfo 0.1 lrate 6 cut 0.72 a2 0.002 s2 1 r2 0.04", nullptr, nullptr },
     { "Órganos", "Órgano de iglesia", "wav1 3 wav2 1 rng1 0 rng2 12 mix 0.42 fine2 3 cut 0.66 a2 0.05 s2 1 r2 0.5", nullptr, nullptr },
 
-    { "Campanas", "Campana cruzada", "wav1 0 wav2 0 xmod 0.42 rng2 19 mix 0.1 cut 0.8 a2 0.001 d2 3 s2 0 r2 2.5", nullptr, nullptr },
+    { "Campanas", "Campana cruzada", "wav1 0 wav2 0 xmod 0.45 rng1 2 rng2 0 fine2 0 mix 0.68 cut 0.85 a2 0.001 d2 3 s2 0 r2 2.5", nullptr, nullptr },
     { "Campanas", "Gong", "wav1 0 wav2 0 rng1 0 rng2 6 xmod 0.6 mix 0.2 cut 0.55 fenv 0.2 a1 0.3 d1 4 s1 0 r1 4 a2 0.002 d2 7 s2 0 r2 6", nullptr, nullptr },
     { "Campanas", "Xilófono", "wav1 0 wav2 0 rng1 2 rng2 24 fine2 0 mix 0.3 cut 0.7 fenv 0.15 a1 0.001 d1 0.08 s1 0 a2 0.001 d2 0.45 s2 0 r2 0.4 k2 1", nullptr, nullptr },
 
@@ -61,11 +61,11 @@ static const Preset presets[] =
     { "Efectos", "Pájaros", "wav1 0 low2 1 wav2 0 rng2 6 xmod 0.75 mix 0 rng1 3 mlfo 0.7 lrate 0.6 cut 0.85 a2 0.1 s2 0.8 r2 0.6", nullptr, nullptr },
     { "Efectos", "Computadora", "lwav 3 lrate 9 mlfo 0.9 wav1 3 wav2 2 cut 0.7 res 0.4 s2 1 r2 0.3", nullptr, nullptr },
     { "Efectos", "Despegue", "xmod 0.35 menv 0.65 a1 4 d1 8 s1 0.6 r1 6 cut 0.5 fenv 0.3 a2 1.5 s2 1 r2 6", nullptr, nullptr },
-    { "Efectos", "Palmas", "wav2 3 mix 1 hpf 0.6 cut 0.68 res 0.45 lwav 1 lrate 38 vlfo 3 a2 0.001 d2 0.25 s2 0 r2 0.25", nullptr, nullptr },
+    { "Efectos", "Palmas", "wav2 3 mix 1 lev 1 hpf 0.5 cut 0.7 res 0.6 lwav 1 lrate 38 vlfo 3 a2 0.001 d2 0.25 s2 0 r2 0.25", nullptr, nullptr },
 
     { "Dos capas", "Dual: metal y cuerdas", "fine2 6 cut 0.36 res 0.08 fenv 0.42 a1 0.045 d1 0.7 s1 0.45 r1 0.35 a2 0.02 s2 0.85 r2 0.4",
       "fine2 8 mlfo 0.07 lrate 5.5 hpf 0.35 cut 0.68 a2 0.5 s2 0.95 r2 1.4", "keymode 1 voices 1 bal 0.5 spread 0.6" },
-    { "Dos capas", "Dual: campana y colchón", "wav1 0 wav2 0 xmod 0.42 rng2 19 mix 0.1 cut 0.8 a2 0.001 d2 3 s2 0 r2 2.5 lev 0.6",
+    { "Dos capas", "Dual: campana y colchón", "wav1 0 wav2 0 xmod 0.45 rng1 2 rng2 0 fine2 0 mix 0.68 cut 0.85 a2 0.001 d2 3 s2 0 r2 2.5 lev 0.6",
       "wav1 2 wav2 2 pw 0.75 pwm 0 lrate 0.6 fine2 9 hpf 0.25 cut 0.55 a2 0.8 s2 1 r2 2.5", "keymode 1 voices 1 bal 0.5 spread 0.7" },
     { "Dos capas", "Split: bajo y solo", "rng2 -12 fine2 5 cut 0.6 res 0.2 fenv 0.2 d1 0.4 s1 0.4 s2 0.95 r2 0.18 asg 1",
       "rng1 0 rng2 -12 fine2 4 cut 0.28 res 0.4 fenv 0.45 a1 0.001 d1 0.22 s1 0.05 r1 0.12 a2 0.001 d2 0.6 s2 0.6 r2 0.1 asg 0", "keymode 2 split 55 ptime 0.12 pmode 2" },
