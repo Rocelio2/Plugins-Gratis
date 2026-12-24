@@ -194,12 +194,9 @@ public:
         {
             std::vector<Node*> row; for (auto& a : n) if (a.depth == d) row.push_back (&a);
             std::stable_sort (row.begin(), row.end(), [] (Node* a, Node* b) { return a->x < b->x; });
-            for (size_t i = 1; i < row.size(); ++i) if (row[i]->x < row[i - 1]->x + 1.f)
-            {
-                size_t from = i; while (from > 0 && row[from]->x - row[from - 1]->x < 1.f) { --from; break; }
-                const float push = row[i - 1]->x + 1.f - row[i]->x; row[i]->x += push;
-                for (size_t j = from; j <= i; ++j) row[j]->x -= 0.5f * push;
-            }
+            float moved = 0, last = -99;
+            for (auto* a : row) { const float x = juce::jmax (a->x, last + 1.f); moved += x - a->x; a->x = last = x; }
+            for (auto* a : row) a->x -= moved / (float) row.size();
         }
         return n;
     }
