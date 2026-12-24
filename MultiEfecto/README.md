@@ -18,7 +18,7 @@ Multiefectos en formato VST3 para Windows: 29 efectos que ordenas como quieras e
 
 ## Efectos
 
-Sampler, Afinador, Autotune, Pitch, Distorsión (6 modos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ, Compresor, Multibanda, OTT, Ensanchador, Aire, De-esser, Aplastador y Cristales.
+Sampler, Afinador, Autotune, Pitch, Distorsión (11 modos, cinco de ellos pedales clásicos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ, Compresor, Multibanda, OTT, Ensanchador, Aire, De-esser, Aplastador y Cristales.
 
 - **Sampler:** carga un audio (hasta 60 s) y tócalo con notas MIDI o con el teclado en pantalla. Tiene ADSR, bucle, cortes por tecla, filtro, deslizamiento y vibrato. El audio se guarda dentro del proyecto.
 - **Filtro:** ocho modos, desde los clásicos hasta un peine y vocales que imitan palabras. Se mueve solo, al tempo o según el volumen.

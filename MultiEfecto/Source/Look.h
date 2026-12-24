@@ -207,6 +207,8 @@ inline bool showsNow (const ReverbProcessor& p, int param)
         case pRVMode: case pRVEra: case pRVBass: case pRVBassF: case pRVDifE: case pRVDifL: return juce::roundToInt (p.value (pRType)) == 7;
         case pIForm:  return p.value (pIMode) > 0.5f;
         case pIRobot: return p.value (pIMode) > 1.5f;
+        case pHStage: return p.value (pHType) < 0.5f;
+        case pFWord: case pFVowel: return juce::roundToInt (p.value (pFType)) == 7;
         case pDColor: return p.value (pDStyle) > 0.5f;
         default:      return modelLink (param).model < 0 || modelShows (modelLink (param).role, modelNow (p, param));
     }
@@ -224,6 +226,8 @@ inline int layoutKey (const ReverbProcessor& p, int module)
         case mComp:   add ({ pCompModel }); break;
         case mMulti:  add ({ pJModel }); break;
         case mPitch:  add ({ pIMode }); break;
+        case mPhaser: add ({ pHType }); break;
+        case mFilter: add ({ pFType }); break;
         case mMEq:    add ({ pQModel }); break;
         case mMComp:  add ({ pKModel }); break;
         default: break;

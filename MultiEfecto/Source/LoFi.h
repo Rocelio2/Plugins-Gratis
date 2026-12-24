@@ -1,6 +1,6 @@
 #pragma once
 // Efectos lo-fi de movimiento y caracter: tremolo, filtro, altavoz, bombeo, phaser y freno de cinta.
-#include "Master.h"
+#include "Versions.h"
 
 class Tremolo
 {
@@ -32,13 +32,14 @@ private:
 class MovingFilter
 {
 public:
-    enum Type { kLow, kHigh, kBand, kNotch, kLow24, kHigh24, kComb, kVowel };
+    enum Type { kLow, kHigh, kBand, kNotch, kLow24, kHigh24, kComb, kVowel, kClassic };   // desde kClassic, los de ClassicFilter
     struct Settings { int type; float hz, resonance, depth, rate, beat; int shape; float stereo, follow, release; int word; float vowel, mix; };
 
     void prepare (float fs) { for (auto& c : ch) c.comb.allocate ((int) (fs / 20.f) + 8); }
     void reset()
     {
         for (auto& c : ch) { for (auto& s : c.stage) s = {}; c.comb.clear(); c.move = 0.f; c.delay = 0.f; c.last = 0.f; c.held = 0.f; }
+        classic.reset();
         phase = env = 0.f;
         tick = 0;
         lastType = -1;
@@ -52,6 +53,7 @@ public:
             fade = 0.f;
             tick = 0;
             for (auto& c : ch) { for (auto& f : c.stage) f = {}; c.comb.clear(); }
+            classic.reset();
         }
         fade += (1.f - std::exp (-1.f / (0.005f * fs))) * (1.f - fade);
         phase += s.rate / fs;
@@ -83,6 +85,7 @@ public:
                 h.comb.push (v);
                 y = v * std::sqrt (1.f - fb * fb);
             }
+            else if (s.type >= kClassic) y = classic.process (in, c, fs, h.hz, s.resonance, s.type - kClassic);
             else if (s.type == kVowel)
                 for (int i = 0; i < 3; ++i) { h.stage[i].run (in); y += h.gain[i] * h.stage[i].band; }
             else
@@ -110,12 +113,14 @@ private:
             low = v2; band = k * v1; high = x - band - v2;
         }
     };
-    struct Channel { Stage stage[3]; ReverbEngine::Delay comb; float move = 0.f, delay = 0.f, wantedDelay = 100.f, last = 0.f, held = 0.f, gain[3] {}; };
+    struct Channel { Stage stage[3]; ReverbEngine::Delay comb; float move = 0.f, delay = 0.f, wantedDelay = 100.f, last = 0.f, held = 0.f, hz = 1000.f, gain[3] {}; };
 
     void tune (Channel& h, float fs, const Settings& s)
     {
         if (s.type == kVowel) { speak (h, fs, s); return; }
         const float hz = std::min (0.45f * fs, std::max (20.f, s.hz * std::pow (2.f, 2.f * s.depth * h.move + 5.f * follow)));
+        h.hz = hz;
+        if (s.type >= kClassic) return;
         if (s.type == kComb)
         {
             h.wantedDelay = std::max (2.f, fs / hz);
@@ -151,6 +156,7 @@ private:
     }
 
     Channel ch[2];
+    ClassicFilter classic;
     float phase = 0.f, env = 0.f, follow = 0.f, fade = 0.f;
     unsigned seed = 7;
     int tick = 0, lastType = -1;
@@ -167,8 +173,12 @@ public:
                                          { 420, 3100, 1900, 5, 1.2f },    // Telefono
                                          { 110, 7000, 900, 3, 0.7f },     // Tocadiscos
                                          { 550, 5200, 2300, 11, 1.6f },   // Megafono
-                                         { 160, 9000, 500, 4, 0.9f } };   // Altavoz pequeño
-        type = std::max (0, std::min (4, type));
+                                         { 160, 9000, 500, 4, 0.9f },     // Altavoz pequeño
+                                         { 85, 4800, 2600, 6, 0.9f },     // Ampli de guitarra
+                                         { 520, 2700, 1500, 9, 1.4f },    // Walkie-talkie
+                                         { 190, 5600, 1150, 5, 1.f },     // Tele de los 70
+                                         { 35, 320, 90, 4, 0.8f } };      // Detras de la pared
+        type = std::max (0, std::min (8, type));
         if (type != lastType)
         {
             lastType = type;

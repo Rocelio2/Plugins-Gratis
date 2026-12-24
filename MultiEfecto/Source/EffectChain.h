@@ -63,6 +63,8 @@ public:
         for (auto& d : distortion) d.prepare (fs);
         noise.prepare (fs);
         wobble.prepare (fs);
+        oldWobble.prepare (fs);
+        oldPhaser.prepare (fs);
         digital.prepare (fs);
         magnetic.prepare (fs);
         brake.prepare (fs);
@@ -102,6 +104,7 @@ public:
             amount[m] = isOn (m) ? 1.f : 0.f;
             running[m] = false;
         }
+        for (int m = 0; m < kNumModules; ++m) { shownVersion[m] = -1; versionFade[m] = 1.f; }
         fastSlew = onePole (0.015f);
         delaySlew = onePole (0.12f);
         gateRelease = std::exp (-1.f / (0.01f * fs));
@@ -177,6 +180,7 @@ public:
             }
             const float before[2] = { w[0], w[1] }, tailBefore[2] = { tail[0], tail[1] };
             runModule (m, w);
+            settle (m, before, tailBefore, w);
             for (int c = 0; c < 2; ++c)
             {
                 w[c] = before[c] + amount[m] * (w[c] - before[c]);
@@ -223,13 +227,21 @@ private:
                 break;
             }
             case mNoise:  noise.process (x, (int) target[pNType], 0.01f * cur[pNLevel], 0.01f * cur[pNTone], 0.01f * cur[pNFollow], dryEnv); break;
-            case mWobble: wobble.process (x, cur[pWRate], 0.01f * cur[pWDepth], 0.01f * cur[pWFlut], 0.01f * cur[pWWidth]); break;
-            case mDigital: digital.process (x, cur[pBBits], cur[pBRate], 0.01f * cur[pBSmooth], 0.01f * cur[pBMix]); break;
-            case mMagnet: magnetic.process (x, 0.01f * cur[pMWear], 0.01f * cur[pMDrop], cur[pMRateD]); break;
+            case mWobble:
+                if (const int type = version (mWobble, pWType); type > 0) oldWobble.process (x, cur[pWRate], 0.01f * cur[pWDepth], 0.01f * cur[pWFlut], 0.01f * cur[pWWidth], type - 1);
+                else wobble.process (x, cur[pWRate], 0.01f * cur[pWDepth], 0.01f * cur[pWFlut], 0.01f * cur[pWWidth]);
+                break;
+            case mDigital: digital.process (x, cur[pBBits], cur[pBRate], 0.01f * cur[pBSmooth], 0.01f * cur[pBMix], version (mDigital, pBType)); break;
+            case mMagnet: magnetic.process (x, 0.01f * cur[pMWear], 0.01f * cur[pMDrop], cur[pMRateD], version (mMagnet, pMType)); break;
             case mTrem:
             {
                 static constexpr float beats[] = { 0.f, 4.f, 2.f, 1.f, 0.5f, 1.f / 3.f, 0.25f };
                 const int sync = (int) target[pVSync];
+                if (const int type = version (mTrem, pVType); type > 0)
+                {
+                    oldTremolo.process (x, tail, fs, cur[pVRate], sync > 0 ? beatPhase (beats[sync]) : -1.f, 0.01f * cur[pVDepth], pick (pVShape), 0.01f * cur[pVPan], type - 1);
+                    break;
+                }
                 float g[2];
                 tremolo.gains (g, fs, cur[pVRate], sync > 0 ? beatPhase (beats[sync]) : -1.f, 0.01f * cur[pVDepth], (int) target[pVShape], 0.01f * cur[pVPan]);
                 for (int c = 0; c < 2; ++c) { x[c] *= g[c]; tail[c] *= g[c]; }
@@ -288,6 +300,7 @@ private:
                 static constexpr int stages[] = { 4, 6, 8, 12 };
                 static constexpr float beats[] = { 0.f, 16.f, 8.f, 4.f, 2.f, 1.f, 0.5f };
                 const int sync = pick (pHSync);
+                if (const int type = version (mPhaser, pHType); type > 0) { oldPhaser.process (x, cur[pHRate], 0.01f * cur[pHDepth], 0.01f * cur[pHFb], 0.01f * cur[pHMix], type - 1, sync > 0 ? beatPhase (beats[sync]) : -1.f); break; }
                 phaser.process (x, fs, cur[pHRate], 0.01f * cur[pHDepth], 0.01f * cur[pHFb], 0.01f * cur[pHMix], stages[pick (pHStage)], sync > 0 ? beatPhase (beats[sync]) : -1.f);
                 break;
             }
@@ -297,6 +310,25 @@ private:
             case mGate:   runGate (x); break;
             default: break;
         }
+    }
+
+    // Version elegida de un efecto. Al cambiarla, la que entra empieza limpia y se funde en unos milisegundos.
+    int version (int m, int param)
+    {
+        const int want = pick (param);
+        if (want != shownVersion[m])
+        {
+            if (shownVersion[m] >= 0) { resetModule (m); versionFade[m] = 0.f; }
+            shownVersion[m] = want;
+        }
+        return want;
+    }
+    void settle (int m, const float* before, const float* tailBefore, float* x)
+    {
+        float& f = versionFade[m];
+        if (f >= 1.f) return;
+        f = f > 0.9995f ? 1.f : f + fastSlew * (1.f - f);
+        for (int c = 0; c < 2; ++c) { x[c] = before[c] + f * (x[c] - before[c]); tail[c] = tailBefore[c] + f * (tail[c] - tailBefore[c]); }
     }
 
     void resetModule (int m)
@@ -319,17 +351,17 @@ private:
                 wowPhase = flutterPhase = 0.f;
                 resetWet (1);
                 break;
-            case mChorus: for (auto& d : chorusLine) d.clear(); chorusPhase = 0.f; dimHp[0] = dimHp[1] = 0.f; break;
+            case mChorus: for (auto& d : chorusLine) d.clear(); chorusPhase = 0.f; dimHp[0] = dimHp[1] = 0.f; oldChorus.reset(); break;
             case mSat:    for (int b = 0; b < 4; ++b) resetSat (b); bandFade[0] = isBanded (pSBand); splitter[0].reset(); break;
             case mAuto:   tuner[0].reset(); voices[1].reset(); voiceMix[1] = 0.f; break;
             case mTune:   tuner[1].reset(); break;
             case mDist:   for (auto& d : distortion) d.reset(); bandFade[1] = isBanded (pXBand); splitter[1].reset(); break;
             case mMulti:  multi.reset(); break;
             case mNoise:  noise.reset(); break;
-            case mWobble: wobble.reset(); break;
+            case mWobble: wobble.reset(); oldWobble.reset(); break;
             case mDigital: digital.reset(); break;
             case mMagnet: magnetic.reset(); break;
-            case mTrem:   tremolo.reset(); break;
+            case mTrem:   tremolo.reset(); oldTremolo.reset(); break;
             case mFilter: filter.reset(); break;
             case mPitch:  pitch.reset(); voices[0].reset(); voiceMix[0] = target[pIMode] > 0.5f ? 1.f : 0.f; throatPitch = target[pISemi]; break;
             case mOtt:    ott.reset(); break;
@@ -340,7 +372,7 @@ private:
             case mCrystal: crystals.reset(); break;
             case mSpeaker: speaker.reset(); break;
             case mPump:   pump.reset(); break;
-            case mPhaser: phaser.reset(); break;
+            case mPhaser: phaser.reset(); oldPhaser.reset(); break;
             case mBrake:  brake.reset(); break;
             case mMRes:   tamer.reset(); break;
             case mMEq:    masterEq.clear(); transformer.reset(); for (auto& d : dynamic) d = {}; break;
@@ -479,11 +511,13 @@ private:
     // Dos lecturas por canal; en el derecho el vaiven va invertido, y eso abre el estereo
     void runChorus (float* x)
     {
+        const int type = version (mChorus, pCMode);
+        if (type > 1) { oldChorus.process (x, chorusLine, fs, type - 2, cur[pCRate] / 0.6f, 0.02f * cur[pCDepth], 0.01f * cur[pCMix], 0.01f * cur[pCWidth]); return; }
         chorusPhase += 6.2831853f * cur[pCRate] / fs;
         if (chorusPhase > 6.2831853f) chorusPhase -= 6.2831853f;
         const float s = std::sin (chorusPhase), k = std::cos (chorusPhase);
         const float depth = 0.00004f * cur[pCDepth], a = 0.01f * cur[pCMix];
-        if (target[pCMode] > 0.5f)
+        if (type == 1)
         {
             // Dimension: dos copias que se mueven al reves y se cruzan con signo contrario. Abre sin que se oiga girar.
             const float tri = 4.f * std::abs (chorusPhase / 6.2831853f - 0.5f) - 1.f;
@@ -874,6 +908,12 @@ private:
     Speaker speaker;
     Pump pump;
     Phaser phaser;
+    ClassicChorus oldChorus;
+    ClassicPhaser oldPhaser;
+    ClassicTremolo oldTremolo;
+    ClassicWobble oldWobble;
+    int shownVersion[kNumModules] {};
+    float versionFade[kNumModules] {};
     TapeStop brake;
     PitchEffect pitch;
     Sampler sampler;

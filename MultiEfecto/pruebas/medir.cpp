@@ -86,6 +86,50 @@ static float sine (float hz, float t) { return std::sin (6.2831853f * std::fmod 
 static float voice (float hz, float t) { return 0.25f * (sine (hz, t) + 0.5f * sine (2 * hz, t) + 0.3f * sine (3 * hz, t) + 0.15f * sine (4 * hz, t)); }
 static float drum (float t) { const float s = std::fmod (t, 1.5f); return s < 0.2f ? 0.45f * rng.bi() * std::exp (-28 * s) + 0.4f * std::sin (1193.8f * s) * std::exp (-22 * s) : 0.f; }
 
+// Las versiones clasicas: que ninguna se dispare, que callen en silencio, que cambien el sonido y que cambiar de una a otra no chasquee
+static void versions()
+{
+    struct Item { const char* module; const char* id; int count; const char* extra; };
+    static const Item items[] = { { "C", "cmode", 7, "" }, { "H", "htype", 6, "" }, { "V", "vtype", 4, "" }, { "W", "wtype", 4, "" }, { "B", "btype", 5, "" }, { "M", "mtype", 3, "mdrop=0" },
+                                  { "F", "ftype", 11, "fres=60 fcut=900" }, { "O", "otype", 9, "" }, { "X", "xtype", 11, "" }, { "N", "ntype", 7, "nfollow=0" } };
+    const Signal in = [] (float t) { return voice (110, t) * (std::fmod (t, 1.f) < 0.7f ? 1.f : 0.f); };
+    const auto dry = run ({ "", "" }, in, 2);
+    for (auto& it : items) for (int k = 0; k < it.count; ++k)
+    {
+        const std::string s = std::string (it.id) + "=" + std::to_string (k) + " " + it.extra;
+        const auto x = run ({ it.module, s.c_str() }, in, 2);
+        const auto quiet = run ({ it.module, (s + (it.module[0] == 'N' ? " nfollow=100" : "")).c_str() }, [&] (float t) { return t < 0.5f ? in (t) : 0.f; }, 2.5f);
+        // Al cambiar de version en mitad de un tono puro no debe aparecer nada muy agudo
+        const Setup a { it.module, it.extra }, b { it.module, s.c_str() };
+        const auto swap = run (a, [] (float t) { return 0.2f * sine (150, t); }, 1, FS, [&] (EffectChain& c, int i) { if (i == 24000) c.setParams (b.v); });
+        float click = 0; for (int i = 23900; i < 25500; ++i) click = std::max (click, std::abs (swap.l[(size_t) i + 1] - swap.l[(size_t) i]));
+        double diff = 0; for (size_t i = 0; i < x.l.size(); ++i) diff += std::abs (x.l[i] - dry.l[i]);
+        const float level = rms (x.l, 0.1f, 2) - rms (dry.l, 0.1f, 2), rest = rms (quiet.l, 2, 2.5f);
+        std::printf ("VERSION %s: %+.1f dB, pico %.2f, silencio %.0f dB, salto al cambiar %.3f\n", s.c_str(), level, peak (x.l), rest, click);
+        check (peak (x.l) < 1.5f && (it.module[0] == 'N' || (level > -14 && level < 6)), s.c_str());
+        check (rest < -70, "silencio"); check (diff / (double) x.l.size() > 1e-4, "hace algo");
+        if (k > 0 && std::strchr ("CHVWM", it.module[0]) != nullptr) check (click < 0.05f, "chasquido al cambiar");
+    }
+    // Chorus de los 80: copia y original casi a partes iguales, copias al reves en cada lado, y la velocidad del aparato
+    for (int k = 2; k <= 4; ++k)
+    {
+        const auto o = run ({ "C", ("cmode=" + std::to_string (k)).c_str() }, [] (float t) { return 0.3f * sine (880, t); }, 9);
+        Track e; for (size_t i = 0; i + 480 < o.l.size(); i += 480) { double s = 0; for (size_t j = 0; j < 480; ++j) s += o.l[i + j] * o.l[i + j]; e.push_back ((float) std::sqrt (s / 480)); }
+        double mid = 0; for (size_t i = 50; i < e.size(); ++i) mid += e[i]; mid /= (double) (e.size() - 50);
+        double best = 0, top = -1; const double want = k == 2 ? 0.513 : k == 3 ? 0.863 : 9.75;
+        for (double f = want * 0.75; f < want * 1.3; f += want * 0.01)
+        { double p = 0; for (int h = 1; h <= (k == 4 ? 1 : 6); ++h) { double c = 0, s = 0; for (size_t i = 50; i < e.size(); ++i) { const double w = 6.283185307 * f * h * (double) i * 0.01; c += (e[i] - mid) * std::cos (w); s += (e[i] - mid) * std::sin (w); } p += c * c + s * s; } if (p > top) { top = p; best = f; } }
+        double side = 0, all = 0; for (size_t i = 48000; i < o.l.size(); ++i) { side += std::pow (o.l[i] - o.r[i], 2); all += std::pow (o.l[i] + o.r[i], 2); }
+        std::printf ("CHORUS 80s %d: %.2f Hz (original %.2f), estereo %.2f\n", k - 1, best, want, std::sqrt (side / all)); check (std::abs (best / want - 1) < 0.08 && (k == 4 ? side < 1e-6 * all : side > 0.02 * all), "chorus de los 80");
+    }
+    // Filtros con caracter: la escalera cae 24 dB por octava y el japones 12
+    for (int k = 8; k <= 10; ++k)
+    {
+        auto at = [&] (float hz) { return tone (run ({ "F", ("fcut=500 fres=0 ftype=" + std::to_string (k)).c_str() }, [hz] (float t) { return 0.05f * sine (hz, t); }, 1).l, hz, 0.4f, 0.9f); };
+        const float slope = at (3000) - at (6000); std::printf ("FILTRO %d: cae %.1f dB por octava\n", k, slope); check (k == 9 ? std::abs (slope - 12) < 2 : std::abs (slope - 24) < 3, "pendiente");
+    }
+}
+
 int main()
 {
     const Signal impulse = [] (float t) { return t == 0.f ? 1.f : 0.f; };
@@ -137,12 +181,13 @@ int main()
       std::printf ("AFINADOR limpieza: total %.1f dB, solo armonicos %.1f dB\n", rms (o.l, 0.5f, 1.5f), 10 * std::log10 (h)); }
     { const auto o = run ({ "A", "attrans=12" }, [] (float t) { return voice (220, t); }, 2); std::printf ("AUTOTUNE +12: %.1f Hz (440)\n", pitch (o.l, 0.5f, 1.9f)); check (std::abs (pitch (o.l, 0.5f, 1.9f) - 440) < 5, "transponer"); }
 
-    const char* modes[] = { "Overdrive", "Fuzz", "Metal", "Tubo", "Pliegue", "Octava" };
-    for (int m = 0; m < 6; ++m)
+    const char* modes[] = { "Overdrive", "Fuzz", "Metal", "Tubo", "Pliegue", "Octava", "Verde", "Rata", "Muro", "Naranja", "Roto" };
+    for (int m = 0; m < 11; ++m)
     { const auto o = run ({ "X", ("xtone=100 xlow=20 xdrive=70 xtype=" + std::to_string (m)).c_str() }, [] (float t) { return 0.3f * sine (5000, t); }, 1);
       float alias = -200; for (float f : { 2000.f, 3000.f, 7000.f, 8000.f, 12000.f, 13000.f }) alias = std::max (alias, tone (o.l, f, 0.3f, 0.9f));
       const auto g = run ({ "X", ("xdrive=70 xtype=" + std::to_string (m)).c_str() }, [] (float t) { return voice (110, t); }, 1);
-      std::printf ("DISTORSION %-9s nivel %.1f dB (entra %.1f), aliasing %.0f dB\n", modes[m], rms (g.l, 0.3f, 0.9f), rms (run ({ "", "" }, [] (float t) { return voice (110, t); }, 1).l, 0.3f, 0.9f), alias - rms (o.l, 0.3f, 0.9f)); }
+      std::printf ("DISTORSION %-9s nivel %.1f dB (entra %.1f), aliasing %.0f dB\n", modes[m], rms (g.l, 0.3f, 0.9f), rms (run ({ "", "" }, [] (float t) { return voice (110, t); }, 1).l, 0.3f, 0.9f), alias - rms (o.l, 0.3f, 0.9f)); if (m > 5) check (alias - rms (o.l, 0.3f, 0.9f) < -45 && std::abs (rms (g.l, 0.3f, 0.9f) + 14) < 8, "pedal"); }
+    versions();
 
     { const auto n = run ({ "N", "nfollow=0" }, [] (float) { return 0.f; }, 1), f = run ({ "N", "nfollow=100" }, [] (float) { return 0.f; }, 1); std::printf ("RUIDO solo %.0f dB, siguiendo silencio %.0f dB\n", rms (n.l, 0.2f, 1), rms (f.l, 0.2f, 1)); check (rms (f.l, 0.2f, 1) < -120, "seguir"); }
 
@@ -183,8 +228,8 @@ int main()
         std::printf ("FILTRO wow: nivel con voz %+.1f dB; 1300 Hz en la u %.1f, en la a %.1f, en la u %.1f dB\n", rms (wow.l, 0, 2) - rms (dry.l, 0, 2), u1, a, u2); check (a > u1 + 6 && a > u2 + 6 && peak (wow.l) < 1.3f, "palabra wow"); }
       { auto open = [] (float amp) { return tone (run ({ "F", "ftype=4 fcut=300 fenv=100 frel=50" }, [amp] (float t) { return amp * sine (3000, t); }, 1).l, 3000, 0.4f, 0.9f) - 20 * std::log10 (amp); }; std::printf ("FILTRO sigue el volumen: flojo %.1f, fuerte %.1f dB a 3 kHz\n", open (0.005f), open (0.8f)); check (open (0.8f) > open (0.005f) + 25, "seguir volumen"); }
       { const auto step = run ({ "F", "ftype=4 fcut=1000 flfo=100 fsync=3 fshape=4" }, [] (float t) { return 0.3f * sine (3000, t); }, 2); const float a = tone (step.l, 3000, 1.05f, 1.2f), b = tone (step.l, 3000, 1.3f, 1.45f); std::printf ("FILTRO al tempo (120): primera mitad del pulso %.1f, segunda %.1f dB\n", a, b); check (std::abs (a - b) > 30, "movimiento al tempo"); }
-      const char* names[] = { "Radio", "Telefono", "Tocadiscos", "Megafono", "Altavocito" };
-      for (int t = 0; t < 5; ++t) { const std::string s = "odrive=0 otype=" + std::to_string (t); std::printf ("ALTAVOZ %-10s 60 Hz %.0f, 1.5 kHz %.0f, 12 kHz %.0f dB\n", names[t], gain ("O", s.c_str(), 60), gain ("O", s.c_str(), 1500), gain ("O", s.c_str(), 12000)); }
+      const char* names[] = { "Radio", "Telefono", "Tocadiscos", "Megafono", "Altavocito", "Ampli", "Walkie", "Tele", "Pared" };
+      for (int t = 0; t < 9; ++t) { const std::string s = "odrive=0 otype=" + std::to_string (t); std::printf ("ALTAVOZ %-10s 60 Hz %.0f, 1.5 kHz %.0f, 12 kHz %.0f dB\n", names[t], gain ("O", s.c_str(), 60), gain ("O", s.c_str(), 1500), gain ("O", s.c_str(), 12000)); }
       std::printf ("PHASER quieto:"); for (float hz : { 150.f, 400.f, 900.f, 2000.f, 5000.f }) std::printf (" %.0fHz %.1f", hz, gain ("H", "hdepth=0 hfb=0", hz)); std::printf ("\n"); }
     { Setup s { "Z", "zstop=0.5 zstart=0.3" }; auto on = s.v, off = s.v; on[pZGo] = 1.f;
       const auto x = run (s, [] (float t) { return 0.4f * sine (440, t); }, 4, FS, [&] (EffectChain& c, int i) { if (i == 48000) c.setParams (on); if (i == 96000) c.setParams (off); });
