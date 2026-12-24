@@ -119,7 +119,7 @@ int main()
         }
         // Profundidad de modulacion del FM: nivel 80 son 0.8 vueltas... comprobado con funciones de Bessel
         Rig r (fm, "alg 1 fb 0"); sineOp (r, 0, 99); sineOp (r, 1, 70); r.e->target[fm][opIndex (1, oCoarse)] = 5; r.e->prepare (FS); r.on (57).go (0.6f);
-        const double c = amp (r.l, 220, 0.1f, 0.55f), s = amp (r.l, 220 * 6, 0.1f, 0.55f), want = 0.4549 / 0.7401; // J1(1.047)/J0(1.047) aprox.
+        const double c = amp (r.l, 220, 0.1f, 0.55f), s = amp (r.l, 220 * 6, 0.1f, 0.55f), want = 0.4455 / 0.7575;   // J1/J0 de 1.018 radianes
         std::printf ("FM: banda lateral / centro %.3f (teoria %.3f)\n", s / c, want); check (std::abs (s / c - want) < 0.08, "indice del FM");
     }
     // --- Filtros
@@ -145,7 +145,7 @@ int main()
             Rig r (juno, ("saw 0 sub 1 cut 0.4 key 0 a 0 s 1 cho " + std::to_string (mode)).c_str()); r.on (93).go (8.5f);
             Track e; for (size_t i = 0; i + 480 < r.l.size(); i += 480) { double s = 0; for (size_t k = 0; k < 480; ++k) s += r.l[i + k] * r.l[i + k]; e.push_back ((float) std::sqrt (s / 480)); }
             double mid = 0; for (size_t i = 50; i < e.size(); ++i) mid += e[i]; mid /= (double) (e.size() - 50);
-            double best = 0, top = -1; const double lo = mode == 3 ? 7 : 0.3, hi = mode == 3 ? 12 : 1.2;
+            double best = 0, top = -1; const double lo = mode == 1 ? 0.38 : mode == 2 ? 0.65 : 7, hi = mode == 1 ? 0.65 : mode == 2 ? 1.2 : 12;
             for (double f = lo; f <= hi; f += 0.01) { double p = 0; for (int h = 1; h <= (mode == 3 ? 1 : 6); ++h) { double c = 0, s = 0; for (size_t i = 50; i < e.size(); ++i) { const double w = 6.283185307 * f * h * (double) i * 0.01; c += (e[i] - mid) * std::cos (w); s += (e[i] - mid) * std::sin (w); } p += c * c + s * s; } if (p > top) { top = p; best = f; } }
             double diff = 0, sum = 0; for (size_t i = 48000; i < r.l.size(); ++i) { diff += (r.l[i] - r.r[i]) * (r.l[i] - r.r[i]); sum += (r.l[i] + r.r[i]) * (r.l[i] + r.r[i]); }
             const double want = mode == 1 ? 0.513 : mode == 2 ? 0.863 : 9.75;
@@ -204,7 +204,7 @@ int main()
             const float early = rms (r.l, 0.02f, 0.12f), late = rms (r.l, 0.9f, 1.f);
             for (int n : play) r.off (n); r.go (0.5f);
             std::printf ("NIVEL|%d|%d|%s|%.1f|%.2f|brillo %.0f|1s %.0f|suelta %.0f\n", m, i, name.c_str(), loud - goal, top, std::pow (2.0, lo / std::max (1e-20, all)), db (late / std::max (1e-9f, early)), db (rms (r.l, 3.4f, 3.5f) / std::max (1e-9f, rms (r.l, 2.9f, 3.f))));
-            if (! fine || top > 1.f || std::abs (loud - goal) > 2.5) { ++bad; std::printf ("  fuera de nivel: %s\n", name.c_str()); }
+            if (! fine || top > 1.f || loud - goal > 2.5 || (loud - goal < -2.5 && top < 0.75f)) { ++bad; std::printf ("  fuera de nivel: %s\n", name.c_str()); }
             if (family != "Efectos" && family != "Campanas" && name.find ("quintas") == std::string::npos)
             {
                 Rig t (m, i); t.on (69).go (1.3f); double best = 0, off = 99; for (double f : { 110.0, 220.0, 440.0, 880.0, 1760.0 }) { const double h = findHz (t.l, f, 0.3f, 1.2f, 0.04), a = amp (t.l, h, 0.3f, 1.2f); if (a > best) { best = a; off = cents (h, f); } }

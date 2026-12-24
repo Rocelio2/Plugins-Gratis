@@ -80,7 +80,7 @@ static const Def miniDefs[kMini] =
     { "rel",   "Decay suelta",'c', 1.f, 0, 1, NOSI },
     { "prio",  "Manda",       'c', 0.f, 0, 1, "Última|Más grave" },
     { "trig",  "Al ligar",    'c', 0.f, 0, 1, "Sigue|Ataca" },
-    { "lev",   "Nivel",       'f', 0.f, -24, 18, "dB" },
+    { "lev",   "Nivel",       'f', 0.f, -24, 24, "dB" },
 };
 static const Def junoDefs[kJuno] =
 {
@@ -113,7 +113,7 @@ static const Def junoDefs[kJuno] =
     { "glide", "Tiempo",      'x', 0.1f, 0.005f, 5.f, "s" },
     { "glon",  "Portamento",  'c', 0.f, 0, 1, NOSI },
     { "wheel", "Rueda",       'n', 0.f, 0, 1, "" },
-    { "lev",   "Nivel",       'f', 0.f, -24, 18, "dB" },
+    { "lev",   "Nivel",       'f', 0.f, -24, 24, "dB" },
 };
 static const Def prophetDefs[kProphet] =
 {
@@ -163,7 +163,7 @@ static const Def prophetDefs[kProphet] =
     { "voices","Voces",       'c', 0.f, 0, 1, "5|10" },
     { "glide", "Tiempo",      'x', 0.1f, 0.005f, 5.f, "s" },
     { "glon",  "Glide",       'c', 0.f, 0, 1, NOSI },
-    { "lev",   "Nivel",       'f', 0.f, -24, 18, "dB" },
+    { "lev",   "Nivel",       'f', 0.f, -24, 24, "dB" },
 };
 static const Def fmDefs[kFmCommon] =
 {
@@ -183,7 +183,7 @@ static const Def fmDefs[kFmCommon] =
     { "keys",  "Teclas",      'c', 0.f, 0, 1, "Acordes|Solo" },
     { "glide", "Tiempo",      'x', 0.08f, 0.005f, 5.f, "s" },
     { "glon",  "Portamento",  'c', 0.f, 0, 1, NOSI },
-    { "lev",   "Nivel",       'f', 0.f, -24, 18, "dB" },
+    { "lev",   "Nivel",       'f', 0.f, -24, 24, "dB" },
 };
 static const Def opDefs[kOp] =
 {

@@ -165,6 +165,6 @@ inline bool presetValues (int m, int i, float* out)
             if (v < opDefs[k].lo || v > opDefs[k].hi) return false;
             out[opIndex (op, k)] = v;
         }
-    return level >= -24.f && level <= 18.f;
+    return level >= -24.f && level <= 24.f;
 }
 }

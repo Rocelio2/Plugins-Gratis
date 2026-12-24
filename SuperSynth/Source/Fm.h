@@ -64,7 +64,7 @@ struct FmOp
         const int faster = ((int) o[oRs] * std::min (31, std::max (0, note / 3 - 7))) >> 3;
         for (int guard = 0; guard < 5 && stage < 4; ++guard)
         {
-            const float goal = (float) std::max (16, (fmLevel ((int) o[oL1 + stage]) >> 1) * 64 + out - 4256);
+            const float goal = (float) std::max (16, (fmLevel ((int) o[oL1 + (stage == 3 && gate ? 2 : stage)]) >> 1) * 64 + out - 4256);
             if (stage == 3 && gate) { level += (goal - level) * std::min (1.f, 200.f * seconds); break; }
             const int q = std::min (63, (((int) o[oR1 + stage] * 41) >> 6) + faster);
             const float rate = 11.986f * (float) (1 << (q >> 2)) * (1.f + 0.25f * (float) (q & 3)) * seconds;
