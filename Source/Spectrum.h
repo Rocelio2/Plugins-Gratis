@@ -10,13 +10,13 @@ struct SoundTap
 {
     static constexpr int N = 4096;
     std::array<std::atomic<float>, N> before {}, after {};
-    std::atomic<int> position { 0 };
+    std::atomic<unsigned> position { 0 }; // cuenta sin dar la vuelta, para saber si sigue entrando sonido
     void push (float in, float out)
     {
-        const int p = position.load (std::memory_order_relaxed);
-        before[(size_t) p].store (in, std::memory_order_relaxed);
-        after[(size_t) p].store (out, std::memory_order_relaxed);
-        position.store ((p + 1) & (N - 1), std::memory_order_release);
+        const unsigned p = position.load (std::memory_order_relaxed);
+        before[(size_t) (p & (N - 1))].store (in, std::memory_order_relaxed);
+        after[(size_t) (p & (N - 1))].store (out, std::memory_order_relaxed);
+        position.store (p + 1, std::memory_order_release);
     }
 };
 
@@ -40,7 +40,7 @@ public:
     // Devuelve true si hay algo que dibujar de nuevo
     bool update (const SoundTap& tap, float fs)
     {
-        const int now = tap.position.load (std::memory_order_acquire);
+        const unsigned now = tap.position.load (std::memory_order_acquire);
         still = now == seen ? still + 1 : 0;
         seen = now;
         const bool silent = still > 4; // el audio esta parado
@@ -49,7 +49,7 @@ public:
             // Dos sonidos en una sola transformada: uno en cada parte del numero complejo
             for (int i = 0; i < N; ++i)
             {
-                const size_t j = (size_t) ((now + i) & (N - 1));
+                const size_t j = (size_t) ((now + (unsigned) i) & (N - 1));
                 re[(size_t) i] = window[(size_t) i] * tap.before[j].load (std::memory_order_relaxed);
                 im[(size_t) i] = window[(size_t) i] * tap.after[j].load (std::memory_order_relaxed);
             }
@@ -124,5 +124,6 @@ private:
 
     std::vector<float> re, im, window;
     std::vector<std::array<float, 2>> turn;
-    int seen = -1, still = 0;
+    unsigned seen = ~0u;
+    int still = 0;
 };
