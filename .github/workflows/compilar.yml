@@ -1,6 +1,7 @@
 name: Compilar plugin
 on:
   push:
+    paths-ignore: ['Sinte/**', '.github/workflows/sinte.yml']
   workflow_dispatch:
 permissions:
   contents: read
