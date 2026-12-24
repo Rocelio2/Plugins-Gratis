@@ -10,7 +10,7 @@ inline std::vector<EqBand> eqBandsOf (int module)
     {
         case mReverb: return { { 1, pRLowF, pRLowG, -1 }, { 2, pRMidF, pRMidG, -1 }, { 3, pRHighF, pRHighG, -1 } };
         case mDelay:  return { { 1, pDLowF, pDLowG, -1 }, { 2, pDMidF, pDMidG, -1 }, { 3, pDHighF, pDHighG, -1 } };
-        case mEq:     return { { 1, pLowF, pLow, -1 }, { 2, pMidF, pMid, pMidQ }, { 3, pHighF, pHigh, -1 } };
+        case mEq:     return { { 0, pEqHp, -1, -1 }, { 1, pLowF, pLow, -1 }, { 2, pEqM2F, pEqM2, pEqM2Q }, { 2, pMidF, pMid, pMidQ }, { 3, pHighF, pHigh, -1 } };
         case mMEq:    return { { 0, pQCut, -1, -1 }, { 1, pQLowF, pQLow, -1 }, { 2, pQM1F, pQM1, pQM1Q }, { 2, pQM2F, pQM2, pQM2Q }, { 3, pQHighF, pQHigh, -1 } };
         default:      return {};
     }
@@ -35,20 +35,21 @@ public:
         int best = -1;
         float nearest = 26.f;
         for (int b = 0; b < (int) bands.size(); ++b)
-            if (const float d = pointOf (b).getDistanceFrom (pos); d < nearest) { nearest = d; best = b; }
+            if (const float d = ! hasBand (b) ? 1000.f : pointOf (b).getDistanceFrom (pos); d < nearest) { nearest = d; best = b; }
         return best;
     }
     juce::Point<float> pointOf (int b) const
     {
         const auto& k = bands[(size_t) b];
-        return { xFor (processor.value (k.freq)), yFor (k.gain >= 0 ? processor.value (k.gain) : 0.f) };
+        return { juce::jmax (area().getX() + (compact ? 0.f : 10.f), xFor (snapped (processor, k.freq, processor.value (k.freq)))), yFor (k.gain >= 0 ? snapped (processor, k.gain, processor.value (k.gain)) : 0.f) };
     }
+    bool hasBand (int b) const { const auto& k = bands[(size_t) b]; return showsNow (processor, k.gain >= 0 ? k.gain : k.freq); }
     void moveBand (int b, juce::Point<float> pos)
     {
         const auto& k = bands[(size_t) b];
         const auto r = area();
-        set (k.freq, hzFor (pos.x));
-        if (k.gain >= 0) set (k.gain, (r.getCentreY() - pos.y) * 2.f * kRange / r.getHeight());
+        set (k.freq, snapped (processor, k.freq, hzFor (pos.x)));
+        if (k.gain >= 0) set (k.gain, snapped (processor, k.gain, (r.getCentreY() - pos.y) * 2.f * kRange / r.getHeight()));
         repaint();
     }
 
@@ -88,20 +89,14 @@ public:
             if (cursor >= 0.f && hover < 0 && held < 0) { g.setColour (col::cream.withAlpha (0.5f)); g.drawVerticalLine ((int) cursor, r.getY(), r.getBottom()); }
         }
         const float fs = (float) processor.rate;
-        std::vector<Biquad> filters (2 * bands.size());
-        const int model = juce::roundToInt (processor.value (modelParam (module)));
-        for (size_t b = 0; b < bands.size(); ++b)
-        {
-            const auto& k = bands[b];
-            makeEqBand (filters[2 * b], filters[2 * b + 1], k.type, processor.value (k.freq), k.gain >= 0 ? processor.value (k.gain) : 0.f, k.q >= 0 ? processor.value (k.q) : 0.7f, model, fs);
-        }
+        EqSet filters;
+        filters.build (eqStateOf (module, [this] (int p) { return processor.value (p); }), fs);
         juce::Path curve, fill;
         const int steps = compact ? 60 : 220;
         for (int i = 0; i <= steps; ++i)
         {
             const float t = (float) i / (float) steps, hz = juce::jmin (20.f * std::pow (1000.f, t), 0.49f * fs);
-            float db = 0.f;
-            for (auto& f : filters) db += f.magnitudeDb (hz, fs);
+            const float db = filters.magnitudeDb (hz, fs);
             const juce::Point<float> pt (a.getX() + t * a.getWidth(), yFor (juce::jlimit (-40.f, 40.f, db)));
             if (i == 0) { curve.startNewSubPath (pt); fill.startNewSubPath (pt.x, yFor (0.f)); } else curve.lineTo (pt);
             fill.lineTo (pt);
@@ -116,6 +111,7 @@ public:
 
         for (int b = 0; b < (int) bands.size(); ++b)
         {
+            if (! hasBand (b)) continue;
             const bool active = b == held || (held < 0 && b == hover);
             const auto dot = juce::Rectangle<float> (18.f, 18.f).withCentre (pointOf (b)).expanded (active ? 2.f : 0.f);
             g.setColour (juce::Colour (kModules[kDots[bands.size() > 3 ? b : b + 1]].colour).withMultipliedSaturation (on ? 1.f : 0.3f));
@@ -132,9 +128,9 @@ public:
         if (shown >= 0)
         {
             const auto& k = bands[(size_t) shown];
-            text = valueText (k.freq, processor.value (k.freq));
-            if (k.gain >= 0) text << "   " << valueText (k.gain, processor.value (k.gain));
-            if (k.q >= 0) text << "   " << valueText (k.q, processor.value (k.q));
+            text = shownText (processor, k.freq, processor.value (k.freq));
+            if (k.gain >= 0) text << "   " << shownText (processor, k.gain, processor.value (k.gain));
+            if (k.q >= 0 && showsNow (processor, k.q)) text << "   " << valueText (k.q, processor.value (k.q));
         }
         else if (cursor >= 0.f) text = valueText (bands[0].freq, juce::jlimit (20.f, 20000.f, hzFor (cursor)));
         g.drawText (text, getLocalBounds().reduced (8, 4), juce::Justification::topRight);
@@ -218,7 +214,7 @@ private:
         if (! isShowing()) return;
         const bool moving = listen();
         float sum = (processor.isOn (module) ? 1.f : 0.f) + 0.31f * processor.value (modelParam (module));
-        for (auto& b : bands) for (int p : { b.freq, b.gain, b.q }) if (p >= 0) sum = sum * 1.37f + processor.value (p);
+        for (int p = 0; p < kNumParams; ++p) if (kParams[p].module == module) sum += (1.f + 0.013f * (float) p) * processor.value (p);
         if (moving || sum != last) { last = sum; repaint(); }
     }
 

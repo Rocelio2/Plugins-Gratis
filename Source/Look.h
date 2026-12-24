@@ -87,7 +87,9 @@ public:
 
         const float k = r - thick - 2.f;
         const auto cap = juce::Rectangle<float> (2.f * k, 2.f * k).withCentre (c);
-        g.setGradientFill ({ juce::Colour (0xff4a433d), c.x, c.y - k, juce::Colour (0xff1f1b19), c.x, c.y + k, false });
+        const auto* painted = s.getProperties().getVarPointer ("cap");
+        const auto body = painted != nullptr ? juce::Colour ((juce::uint32) (juce::int64) *painted) : juce::Colour (0xff352f2b);
+        g.setGradientFill ({ body.brighter (0.25f), c.x, c.y - k, body.darker (0.55f), c.x, c.y + k, false });
         g.fillEllipse (cap);
         if (onCream && k > 18.f)
         {
@@ -159,12 +161,103 @@ inline void drawIcon (juce::Graphics& g, int m, juce::Rectangle<float> r, juce::
         case mSampler: { const float h[] = { 0.2f, 0.55f, 0.95f, 0.6f, 0.8f, 0.4f, 0.65f, 0.25f }; for (int i = 0; i < 8; ++i) { const float xx = x + s * (0.06f + 0.125f * (float) i); p.startNewSubPath (xx, y + s * (0.5f - 0.5f * h[i])); p.lineTo (xx, y + s * (0.5f + 0.5f * h[i])); } break; }
         case mPitch:  for (int i = 0; i < 2; ++i) { const float xx = x + s * (i == 0 ? 0.28f : 0.72f), a = y + s * (i == 0 ? 0.08f : 0.92f), b = y + s * (i == 0 ? 0.92f : 0.08f), d = i == 0 ? -s * 0.2f : s * 0.2f; p.startNewSubPath (xx, a); p.lineTo (xx, b); p.startNewSubPath (xx - s * 0.17f, b + d); p.lineTo (xx, b); p.lineTo (xx + s * 0.17f, b + d); } break;
         case mMulti:  for (int i = 0; i < 3; ++i) { const float xx = x + s * (0.02f + 0.34f * (float) i), top = y + s * (i == 0 ? 0.1f : i == 1 ? 0.35f : 0.22f); p.addRectangle (xx, top, s * 0.27f, y + s * 0.92f - top); } break;
+        case mOtt:    for (float d : { -1.f, 1.f }) for (int i = 0; i < 3; ++i) { const float xx = x + s * (0.2f + 0.3f * (float) i), a = cy + d * s * 0.12f, b = cy + d * s * 0.48f; p.startNewSubPath (xx, a); p.lineTo (xx, b); p.startNewSubPath (xx - s * 0.1f, b - d * s * 0.12f); p.lineTo (xx, b); p.lineTo (xx + s * 0.1f, b - d * s * 0.12f); } break;
+        case mWide:   for (float d : { -1.f, 1.f }) { p.startNewSubPath (cx + d * s * 0.1f, cy); p.lineTo (cx + d * s * 0.48f, cy); p.startNewSubPath (cx + d * s * 0.3f, cy - s * 0.18f); p.lineTo (cx + d * s * 0.48f, cy); p.lineTo (cx + d * s * 0.3f, cy + s * 0.18f); } p.startNewSubPath (cx, cy - s * 0.35f); p.lineTo (cx, cy + s * 0.35f); break;
+        case mAir:    for (int i = 0; i < 8; ++i) { const float a = 0.7853982f * (float) i, in = (i & 1) ? 0.2f : 0.14f, out = (i & 1) ? 0.34f : 0.49f; p.startNewSubPath (cx + s * in * std::sin (a), cy - s * in * std::cos (a)); p.lineTo (cx + s * out * std::sin (a), cy - s * out * std::cos (a)); } break;
+        case mDeEss:  p.startNewSubPath (cx + s * 0.22f, y + s * 0.2f); p.cubicTo (cx + s * 0.05f, y, cx - s * 0.34f, y + s * 0.12f, cx - s * 0.2f, y + s * 0.36f); p.cubicTo (cx - s * 0.08f, y + s * 0.54f, cx + s * 0.3f, y + s * 0.48f, cx + s * 0.22f, y + s * 0.76f); p.cubicTo (cx + s * 0.1f, y + s * 1.02f, cx - s * 0.2f, y + s * 0.94f, cx - s * 0.26f, y + s * 0.8f); p.startNewSubPath (x + s * 0.05f, y + s * 0.95f); p.lineTo (x + s * 0.95f, y + s * 0.05f); break;
+        case mCrush:  p.addRectangle (x + s * 0.08f, y + s * 0.04f, s * 0.84f, s * 0.2f); p.startNewSubPath (cx, y + s * 0.24f); p.lineTo (cx, y + s * 0.44f); p.startNewSubPath (x, y + s * 0.95f); p.lineTo (x + s, y + s * 0.95f); p.startNewSubPath (x + s * 0.12f, y + s * 0.72f); for (int i = 1; i <= 6; ++i) p.lineTo (x + s * (0.12f + 0.127f * (float) i), y + s * ((i & 1) ? 0.56f : 0.76f)); break;
+        case mCrystal: p.startNewSubPath (cx, y); p.lineTo (x + s * 0.8f, y + s * 0.34f); p.lineTo (cx, y + s); p.lineTo (x + s * 0.2f, y + s * 0.34f); p.closeSubPath(); p.startNewSubPath (x + s * 0.2f, y + s * 0.34f); p.lineTo (x + s * 0.8f, y + s * 0.34f); p.startNewSubPath (cx, y); p.lineTo (x + s * 0.4f, y + s * 0.34f); p.lineTo (cx, y + s); p.lineTo (x + s * 0.6f, y + s * 0.34f); p.closeSubPath(); break;
         case mMRes:   p.startNewSubPath (x, y + s * 0.75f); p.lineTo (x + s * 0.4f, y + s * 0.7f); p.lineTo (cx, y + s * 0.1f); p.lineTo (x + s * 0.6f, y + s * 0.7f); p.lineTo (x + s, y + s * 0.8f); p.startNewSubPath (x + s * 0.2f, y + s * 0.4f); p.lineTo (x + s * 0.8f, y + s * 0.4f); break;
         case mMLim:   p.startNewSubPath (x, y + s * 0.2f); p.lineTo (x + s, y + s * 0.2f); p.startNewSubPath (x, y + s * 0.9f); p.lineTo (x + s * 0.3f, y + s * 0.3f); p.lineTo (x + s * 0.7f, y + s * 0.3f); p.lineTo (x + s, y + s * 0.9f); break;
         default: break;
     }
     g.strokePath (p, juce::PathStrokeType (juce::jmax (1.6f, s * 0.045f), juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
+
+// El modelo elegido manda: que controles hay, en que posiciones se paran y que dice su texto
+inline int modelNow (const ReverbProcessor& p, int param) { const int m = modelLink (param).model; return m < 0 ? 0 : juce::roundToInt (p.value (m)); }
+inline float snapped (const ReverbProcessor& p, int param, float v) { return modelLink (param).model < 0 ? v : modelSnap (modelLink (param).role, modelNow (p, param), v); }
+inline juce::String shownText (const ReverbProcessor& p, int param, float value)
+{
+    const auto role = modelLink (param).role;
+    const int m = modelNow (p, param);
+    const float v = snapped (p, param, value);
+    switch (role)
+    {
+        case eHp: case eHpFree: if (v <= 10.5f) return "No"; break;
+        case eLp:       if (v >= 21900.f) return "No"; break;
+        case cSide:     if (v <= 20.5f) return "No"; break;
+        case cRelease:  if (autoRelease (m, v)) return "Auto"; break;
+        case cAttack:   { const float ms = realAttack (m, v); return ms < 10.f ? juce::String (ms, 2) + " ms" : valueText (param, ms); }
+        case cRatio: case cRatioAuto:
+            if (role == cRatioAuto && v < 1.05f) return "Auto";
+            if (m == cmOpto) return v < 10.f ? "Comprimir" : "Limitar";
+            if (m == cmMulti && v > 19.f) return "Nuke";
+            if ((m == cmPunch || m == cmBus) && v > 19.f) return utf8 ("\xe2\x88\x9e :1");
+            break;
+        default: break;
+    }
+    return valueText (param, v);
+}
+// Si el control pinta algo ahora mismo
+inline bool showsNow (const ReverbProcessor& p, int param)
+{
+    switch (param)
+    {
+        case pRVMode: case pRVEra: case pRVBass: case pRVBassF: case pRVDifE: case pRVDifL: return juce::roundToInt (p.value (pRType)) == 7;
+        case pIForm:  return p.value (pIMode) > 0.5f;
+        case pIRobot: return p.value (pIMode) > 1.5f;
+        case pDColor: return p.value (pDStyle) > 0.5f;
+        default:      return modelLink (param).model < 0 || modelShows (modelLink (param).role, modelNow (p, param));
+    }
+}
+// Cambia cuando hay que volver a colocar los controles de un efecto
+inline int layoutKey (const ReverbProcessor& p, int module)
+{
+    int key = 0;
+    auto add = [&] (std::initializer_list<int> list) { for (int i : list) key = key * 23 + juce::roundToInt (p.value (i)); };
+    switch (module)
+    {
+        case mReverb: add ({ pRType, pRVEra, pREqModel }); break;
+        case mDelay:  add ({ pDEqModel, pDStyle }); break;
+        case mEq:     add ({ pEqModel }); break;
+        case mComp:   add ({ pCompModel }); break;
+        case mMulti:  add ({ pJModel }); break;
+        case mPitch:  add ({ pIMode }); break;
+        case mMEq:    add ({ pQModel }); break;
+        case mMComp:  add ({ pKModel }); break;
+        default: break;
+    }
+    return key;
+}
+inline juce::Colour panelColour (const ReverbProcessor& p, int module)
+{
+    static const juce::uint32 eq[] = { 0, 0xff4a6484, 0xff50636f, 0xff303036, 0xff70706a }, comp[] = { 0, 0xff34343a, 0xff85857a, 0xff5a6068, 0xff465040, 0xff6a5038, 0xff50636f, 0xff3f7fa8, 0xff2a2d34, 0xff32406a }, era[] = { 0xff8a5426, 0xff454a90, 0xff4d6068 };
+    const int model = juce::roundToInt (p.value (module == mEq ? pEqModel : module == mMEq ? pQModel : module == mComp ? pCompModel : module == mMComp ? pKModel : module == mMulti ? pJModel : pRVEra));
+    if ((module == mEq || module == mMEq) && model > 0) return juce::Colour (eq[model]);
+    if ((module == mComp || module == mMComp || module == mMulti) && model > 0) return juce::Colour (comp[model]);
+    if (module == mReverb && juce::roundToInt (p.value (pRType)) == 7) return juce::Colour (era[model]);
+    return juce::Colour (kModules[module].colour);
+}
+// Tapas de las perillas de cada EQ
+inline juce::uint32 capColour (Role role, int m)
+{
+    const bool low = role == eLowF || role == eLowG, extra = role == eExtraF || role == eExtraG || role == eExtraQ, high = role == eHighF || role == eHighG, gain = role == eLowG || role == eMidG || role == eHighG;
+    if (role == roNone || role >= cRatio || m == eqClean) return 0;
+    if (m == eqPassive) return 0xff17171a;
+    if (m == eqBritish) return gain || role == ePreamp ? 0xff9a2f2f : 0xff5d6d7a;
+    if (m == eqAmerican) return gain ? 0xff2f62b5 : 0xff4a4a50;
+    return low ? 0xff5a4030 : extra ? 0xff2f5f9c : high ? 0xffb0342f : role == eMidF || role == eMidG || role == eMidQ ? 0xff3f8a4f : 0xff3a3a3a;
+}
+
+// Perilla que solo se para en las posiciones del equipo
+class StepSlider : public juce::Slider
+{
+public:
+    using juce::Slider::Slider;
+    std::function<float (float)> snap;
+    double snapValue (double v, DragMode) override { return snap != nullptr ? (double) snap ((float) v) : v; }
+};
 
 // Perilla, lista o interruptor segun el parametro
 class ParamControl : public juce::Component
@@ -205,6 +298,21 @@ public:
         addAndMakeVisible (slider);
         sliderLink = std::make_unique<State::SliderAttachment> (p.state, k.id, slider);
         slider.setDoubleClickReturnValue (true, k.def);
+        if (modelLink (index).model >= 0)
+        {
+            slider.snap = [&p, index] (float v) { return snapped (p, index, v); };
+            slider.textFromValueFunction = [&p, index] (double v) { return shownText (p, index, (float) v); };
+        }
+        followModel (p);
+    }
+    // Al cambiar de modelo: otro texto y otra tapa
+    void followModel (const ReverbProcessor& p)
+    {
+        if (modelLink (param).model < 0 || sliderLink == nullptr) return;
+        if (const auto cap = capColour (modelLink (param).role, modelNow (p, param)); cap != 0) slider.getProperties().set ("cap", (juce::int64) cap);
+        else slider.getProperties().remove ("cap");
+        slider.updateText();
+        slider.repaint();
     }
 
     void resized() override
@@ -220,7 +328,7 @@ public:
 
 private:
     juce::Label name;
-    juce::Slider slider { juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow };
+    StepSlider slider { juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow };
     juce::ComboBox combo;
     juce::ToggleButton toggle;
     std::unique_ptr<State::SliderAttachment> sliderLink;

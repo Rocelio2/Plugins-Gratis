@@ -1,5 +1,6 @@
 #pragma once
 // Pestaña Master: supresor de resonancias -> EQ -> compresor -> limitador. Actua sobre todo el sonido.
+#include "Models.h"
 #include "ReverbEngine.h"
 
 struct Biquad
@@ -28,15 +29,28 @@ struct Biquad
         const float A = std::pow (10.f, db / 40.f), w = 6.2831853f * std::min (hz, 0.45f * fs) / fs, al = std::sin (w) / (2.f * q), c = std::cos (w);
         set (1.f + al * A, -2.f * c, 1.f - al * A, 1.f + al / A, -2.f * c, 1.f - al / A);
     }
-    void highPass (float hz, float fs)
+    void highPass (float hz, float fs, float q = 0.70710678f)
     {
-        const float w = 6.2831853f * hz / fs, al = std::sin (w) * 0.70710678f, c = std::cos (w);
+        const float w = 6.2831853f * hz / fs, al = std::sin (w) / (2.f * q), c = std::cos (w);
         set (0.5f * (1.f + c), -(1.f + c), 0.5f * (1.f + c), 1.f + al, -2.f * c, 1.f - al);
     }
     void lowPass (float hz, float fs)
     {
         const float w = 6.2831853f * std::min (hz, 0.45f * fs) / fs, al = std::sin (w) * 0.70710678f, c = std::cos (w);
         set (0.5f * (1.f - c), 1.f - c, 0.5f * (1.f - c), 1.f + al, -2.f * c, 1.f - al);
+    }
+    // Pendientes suaves, de 6 dB por octava
+    void highPass1 (float hz, float fs) { const float k = std::tan (3.1415927f * hz / fs); set (1.f, -1.f, 0.f, 1.f + k, k - 1.f, 0.f); }
+    void shelf1 (float hz, float db, float dir, float fs)
+    {
+        const float A = std::pow (10.f, db / 40.f), k = std::tan (3.1415927f * std::min (hz, 0.45f * fs) / fs);
+        if (dir < 0.f) set (1.f + k * A, k * A - 1.f, 0.f, 1.f + k / A, k / A - 1.f, 0.f);
+        else set (A + k, k - A, 0.f, 1.f / A + k, k - 1.f / A, 0.f);
+    }
+    void bandPass (float hz, float q, float fs)
+    {
+        const float w = 6.2831853f * std::min (hz, 0.45f * fs) / fs, al = std::sin (w) / (2.f * q);
+        set (al, 0.f, -al, 1.f + al, -2.f * std::cos (w), 1.f - al);
     }
     float magnitudeDb (float hz, float fs) const
     {
@@ -182,14 +196,29 @@ struct CompModel { float attackMul, attackMin, attackMax, releaseMin, releaseMax
 inline constexpr CompModel kCompModels[] = {
     { 1.f,   0.05f, 200.f, 5.f,   3000.f, 6.f,  100.f, 0.f,   1.2f, 0.f, 0.f,   0.25f }, // Limpio
     { 0.05f, 0.02f, 0.8f,  50.f,  1100.f, 2.f,  20.f,  0.35f, 1.0f, 0.f, 0.35f, 0.05f }, // FET: ataque en microsegundos, armonicos impares
-    { 1.f,   10.f,  10.f,  60.f,  60.f,   10.f, 4.f,   0.5f,  2.5f, 0.f, 0.30f, 0.30f }, // Optico: suelta la mitad rapido y el resto despacio
+    { 1.f,   10.f,  10.f,  60.f,  60.f,   10.f, 20.f,  0.5f,  2.5f, 0.f, 0.30f, 0.30f }, // Optico: suelta la mitad rapido y el resto despacio
     { 1.f,   0.1f,  30.f,  100.f, 1200.f, 4.f,  10.f,  0.45f, 1.2f, 0.f, 0.12f, 0.10f }, // Consola VCA: soltar automatico, casi sin color
-    { 0.05f, 0.2f,  0.8f,  300.f, 5000.f, 12.f, 20.f,  0.4f,  2.0f, 1.f, 0.45f, 0.30f }, // Valvulas: cuanto mas entra, mas comprime
+    { 0.05f, 0.4f,  0.4f,  300.f, 5000.f, 12.f, 20.f,  0.4f,  2.0f, 1.f, 0.45f, 0.30f }, // Valvulas: cuanto mas entra, mas comprime
+    { 1.f,   5.f,   5.f,   80.f,  80.f,   0.f,  100.f, 0.f,   1.0f, 0.f, 0.10f, 0.10f }, // VCA de golpe: codo duro y soltar constante en dB
+    { 1.f,   4.f,   4.f,   100.f, 1500.f, 8.f,  6.f,   0.2f,  1.5f, 0.f, 0.45f, 0.22f }, // Puente de diodos
+    { 1.f,   0.5f,  100.f, 50.f,  2000.f, 10.f, 10.f,  0.3f,  2.0f, 0.f, 0.22f, 0.30f }, // Optico de valvulas con tiempos a mano
+    { 0.3f,  0.05f, 30.f,  50.f,  2000.f, 12.f, 100.f, 0.1f,  1.0f, 0.f, 0.30f, 0.22f }, // Multicaracter: el codo depende de la relacion
+    { 1.f,   0.03f, 30.f,  50.f,  2000.f, 3.f,  100.f, 0.1f,  1.0f, 0.f, 0.14f, 0.06f }, // Bus americano
 };
 class ModelComp
 {
 public:
-    void reset() { env = slow = 0.f; for (auto& d : dc) d = 0.f; }
+    bool allIn = false; // FET con todos los botones apretados
+    void reset() { env = slow = 0.f; side[0] = side[1] = 0.f; for (auto& d : dc) d = 0.f; }
+    // Lo que oye el compresor; con el filtro, los graves lo disparan menos
+    float sense (float l, float r, float ignoreHz, float fs)
+    {
+        if (ignoreHz <= 20.5f) return std::max (std::abs (l), std::abs (r));
+        const float k = 1.f - std::exp (-6.2831853f * ignoreHz / fs);
+        side[0] += k * (l - side[0]);
+        side[1] += k * (r - side[1]);
+        return std::max (std::abs (l - side[0]), std::abs (r - side[1]));
+    }
     // over: dB por encima del umbral. Devuelve cuantos dB hay que bajar.
     float reduce (float over, float ratio, float attackMs, float releaseMs, float analog, int model, float fs)
     {
@@ -197,19 +226,31 @@ public:
         if (attackMs != lastAttack || releaseMs != lastRelease || model != lastModel || fs != lastFs)
         {
             lastAttack = attackMs; lastRelease = releaseMs; lastModel = model; lastFs = fs;
+            attackMs = modelSnap (cAttack, model, attackMs);
+            releaseMs = modelSnap (cRelease, model, releaseMs);
+            automatic = autoRelease (model, releaseMs);
             attack = 1.f - std::exp (-1000.f / (std::min (m.attackMax, std::max (m.attackMin, attackMs * m.attackMul)) * fs));
-            release = 1.f - std::exp (-1000.f / (std::min (m.releaseMax, std::max (m.releaseMin, releaseMs)) * fs));
+            release = 1.f - std::exp (-1000.f / ((automatic ? 100.f : std::min (m.releaseMax, std::max (m.releaseMin, releaseMs))) * fs));
             slowUp = 1.f - std::exp (-1.f / (0.4f * fs));
             slowDown = 1.f - std::exp (-1.f / (m.slowRelease * fs));
             dcCoef = 1.f - std::exp (-6.2831853f * 5.f / fs);
         }
-        float slope = 1.f - 1.f / std::min (ratio, m.maxRatio);
+        const bool pushed = allIn && model == cmFet, optical = model == cmMulti && ratio > 9.f && ratio < 11.f;
+        float slope = pushed ? 0.97f : 1.f - 1.f / std::min (ratio, m.maxRatio);
+        if (pushed) over += 4.f;
         if (m.vari > 0.f) slope *= 0.35f + 0.65f * std::min (1.f, std::max (0.f, over) / 12.f);
-        const float half = 0.5f * m.knee;
-        const float want = over <= -half ? 0.f : over >= half ? slope * over : slope * (over + half) * (over + half) / (2.f * m.knee);
+        const float knee = model == cmMulti ? (ratio < 3.5f ? 24.f : ratio < 7.f ? 10.f : ratio < 15.f ? 8.f : 1.f) : pushed ? 1.f : m.knee, half = 0.5f * knee;
+        const float want = over <= -half ? 0.f : over >= half ? slope * over : slope * (over + half) * (over + half) / (2.f * knee);
         // Tras un golpe corto suelta rapido; tras comprimir un rato, suelta despacio
         slow += (want > slow ? slowUp : slowDown) * (want - slow);
-        const float goal = std::max (want, std::max (m.slowShare, 0.6f * analog) * slow);
+        const float share = model == cmConsole ? (automatic ? 0.6f : 0.f) : automatic ? 0.6f : optical ? 0.6f : m.slowShare;
+        const float goal = std::max (want, std::max (share, 0.6f * analog) * slow);
+        if (model == cmPunch)
+        {
+            // Cuanto mas se pasa, antes llega: 15 ms con 10 dB, 5 con 20. Al soltar, siempre 120 dB por segundo.
+            env = goal > env ? env + (1.f - std::exp (-std::max (4.f, goal - env) / (0.06f * fs))) * (goal - env) : std::max (goal, env - 120.f / fs);
+            return env;
+        }
         env += (goal > env ? attack : release) * (goal - env);
         return env;
     }
@@ -217,7 +258,7 @@ public:
     float colour (float y, int c, float analog, int model, float)
     {
         const auto& m = kCompModels[model];
-        const float warmth = std::max (analog, m.colour) * std::min (1.f, env / 8.f);
+        const float warmth = std::min (1.f, std::max (analog, m.colour) + (allIn && model == cmFet ? 0.4f : 0.f)) * std::min (1.f, env / 8.f + (model == cmMulti ? 0.35f : 0.f));
         if (warmth < 0.0005f) return y;
         const float added = analogCurve (y, 0.3f + 1.2f * warmth, m.bias) - y;
         dc[c] += dcCoef * (added - dc[c]);
@@ -225,34 +266,116 @@ public:
     }
 
 private:
-    float env = 0.f, slow = 0.f, dc[4] {}, attack = 1.f, release = 1.f, slowUp = 0.f, slowDown = 0.f, dcCoef = 0.f;
+    bool automatic = false;
+    float env = 0.f, slow = 0.f, side[2] {}, dc[4] {}, attack = 1.f, release = 1.f, slowUp = 0.f, slowDown = 0.f, dcCoef = 0.f;
     float lastAttack = -1.f, lastRelease = -1.f, lastFs = 0.f;
     int lastModel = -1;
 };
 
-// Ecualizadores: cada banda usa dos filtros; el segundo da la forma propia del modelo.
-// type: 0 corte de graves, 1 graves, 2 campana, 3 agudos
-enum EqModel { eqClean, eqPassive, eqBritish, eqAmerican, eqConsole };
 inline constexpr float kEqColour[] = { 0.f, 0.35f, 0.45f, 0.30f, 0.12f };
-inline void makeEqBand (Biquad& a, Biquad& b, int type, float hz, float db, float q, int model, float fs)
+
+// Valores de una EQ completa. Lo que el modelo no tiene llega apagado.
+struct EqState
 {
-    b.set (1.f, 0.f, 0.f, 1.f, 0.f, 0.f);
-    if (type == 0) { a.highPass (hz, fs); return; }
-    if (type == 2)
+    int model = 0;
+    float hp = 0.f, lp = 0.f, lowF = 100.f, low = 0.f, lowAtt = 0.f, highF = 8000.f, high = 0.f, highAtt = 0.f, highAttF = 20000.f, highWidth = 0.5f;
+    float midF[2] { 400.f, 2000.f }, mid[2] {}, midQ[2] { 0.7f, 0.7f };
+    bool lowBell = false, highBell = false, bandpass = false;
+};
+// get(p) da el valor de un parametro. Sirve igual para el motor y para el dibujo.
+template <typename Get>
+EqState eqStateOf (int module, Get&& get)
+{
+    EqState s;
+    const bool row = module == mEq, master = module == mMEq, reverb = module == mReverb;
+    s.model = std::min (kEqModels - 1, std::max (0, (int) (get (row ? pEqModel : master ? pQModel : reverb ? pREqModel : pDEqModel) + 0.5f)));
+    auto at = [&] (int p) { return modelSnap (modelLink (p).role, s.model, get (p)); };
+    auto use = [&] (int p, float off) { return modelShows (modelLink (p).role, s.model) ? at (p) : off; };
+    if (! row && ! master)
     {
-        // Americana: la campana se estrecha al subir o bajar mas
-        const float width = model == eqPassive ? 0.7f : model == eqBritish ? 0.85f : model == eqAmerican ? 0.55f + 1.2f * std::abs (db) / 12.f : model == eqConsole ? 1.2f : 1.f;
-        a.peak (hz, db, q * width, fs);
-        return;
+        const int first = reverb ? pRLowG : pDLowG;
+        s.low = at (first); s.lowF = at (first + 1); s.mid[1] = at (first + 2); s.midF[1] = at (first + 3); s.high = at (first + 4); s.highF = at (first + 5);
+        return s;
     }
-    const bool low = type == 1;
-    // Valvula pasiva: los agudos suben con una campana ancha, y los graves dejan un hueco justo encima
-    if (! low && model == eqPassive && db > 0.f) a.peak (hz, db, 0.5f, fs);
-    else a.shelf (hz, db, low ? -1.f : 1.f, fs);
-    if (model == eqPassive && low) b.peak (hz * 3.5f, -0.35f * std::max (0.f, db), 0.7f, fs);
-    if (model == eqBritish) b.peak (hz * (low ? 2.4f : 0.42f), -0.18f * db, 0.9f, fs);
-    if (model == eqConsole) b.peak (hz * (low ? 1.8f : 0.55f), -0.28f * db, 1.3f, fs);
+    auto both = [&] (int a, int b) { return row ? a : b; };
+    s.hp = use (both (pEqHp, pQCut), 0.f);
+    s.lp = use (both (pEqLp, pQLp), 0.f);
+    s.lowF = at (both (pLowF, pQLowF)); s.low = at (both (pLow, pQLow)); s.lowAtt = use (both (pEqAttLow, pQAttLow), 0.f);
+    s.lowBell = use (both (pEqLowBell, pQLowBell), 0.f) > 0.5f; s.highBell = use (both (pEqHighBell, pQHighBell), 0.f) > 0.5f;
+    s.midF[0] = at (both (pEqM2F, pQM1F)); s.mid[0] = use (both (pEqM2, pQM1), 0.f); s.midQ[0] = use (both (pEqM2Q, pQM1Q), 0.7f);
+    s.midF[1] = at (both (pMidF, pQM2F)); s.mid[1] = at (both (pMid, pQM2)); s.midQ[1] = use (both (pMidQ, pQM2Q), 0.7f);
+    s.highF = at (both (pHighF, pQHighF)); s.high = at (both (pHigh, pQHigh)); s.highWidth = 0.01f * use (both (pEqHighQ, pQHighQ), 50.f);
+    s.highAtt = use (both (pEqAttHigh, pQAttHigh), 0.f); s.highAttF = at (both (pEqAttHighF, pQAttHighF));
+    s.bandpass = use (both (pEqBand, pQBand), 0.f) > 0.5f;
+    return s;
 }
+
+// Los filtros de una EQ completa. Solo trabajan los que hacen algo.
+class EqSet
+{
+public:
+    void clear() { for (auto& f : filters) f.clear(); }
+    void build (const EqState& s, float fs)
+    {
+        std::uint32_t used = 0;
+        auto take = [&] (int i) -> Biquad& { used |= 1u << i; return filters[(size_t) i]; };
+        const int m = s.model;
+        if (s.hp > 10.5f)
+        {
+            if (m == eqBritish || m == eqConsole) { take (0).highPass (s.hp, fs, 1.f); take (1).highPass1 (s.hp, fs); } // 18 dB por octava
+            else take (0).highPass (s.hp, fs);
+        }
+        if (s.lp > 0.f && s.lp < 21900.f) take (2).lowPass (s.lp, fs);
+        if (s.bandpass) { take (0).highPass (50.f, fs); take (2).lowPass (15000.f, fs); }
+        // Americana: la campana se estrecha al subir o bajar mas
+        auto width = [] (float db) { return 0.55f + 1.2f * std::abs (db) / 12.f; };
+
+        const float lowUp = m == eqPassive ? std::max (0.f, s.low) : s.low, lowDown = s.lowAtt + (m == eqPassive ? std::max (0.f, -s.low) : 0.f);
+        if (std::abs (lowUp) > 0.001f)
+        {
+            if (m == eqPassive) take (3).shelf1 (1.8f * s.lowF, lowUp, -1.f, fs);
+            else if (s.lowBell) take (3).peak (s.lowF, lowUp, m == eqAmerican ? width (lowUp) : 1.1f, fs);
+            else if (m == eqConsole) take (3).shelf1 (s.lowF, lowUp, -1.f, fs);
+            else take (3).shelf (s.lowF, lowUp, -1.f, fs);
+            if (m == eqBritish) take (4).peak (2.4f * s.lowF, -0.18f * lowUp, 0.9f, fs);
+        }
+        // Valvula pasiva: atenuar actua algo mas arriba que subir; juntos dan peso abajo y un hueco encima
+        if (lowDown > 0.001f) take (5).shelf1 (5.5f * s.lowF, -lowDown, -1.f, fs);
+
+        for (int i = 0; i < 2; ++i)
+            if (std::abs (s.mid[i]) > 0.001f)
+                take (6 + i).peak (s.midF[i], s.mid[i], m == eqPassive ? 0.8f : m == eqBritish ? 0.75f + 0.05f * std::abs (s.mid[i]) : m == eqAmerican ? width (s.mid[i]) : s.midQ[i], fs);
+
+        const float highUp = m == eqPassive ? std::max (0.f, s.high) : s.high, highDown = s.highAtt + (m == eqPassive ? std::max (0.f, -s.high) : 0.f);
+        if (std::abs (highUp) > 0.001f)
+        {
+            if (m == eqPassive) take (8).peak (s.highF, highUp, 1.8f * std::pow (0.16f, s.highWidth), fs);
+            else if (s.highBell) take (8).peak (s.highF, highUp, m == eqAmerican ? width (highUp) : 1.1f, fs);
+            else if (m == eqConsole) take (8).shelf1 (s.highF, highUp, 1.f, fs);
+            else take (8).shelf (s.highF, highUp, 1.f, fs);
+            if (m == eqBritish) take (9).peak (0.42f * s.highF, -0.18f * highUp, 0.9f, fs);
+        }
+        if (highDown > 0.001f) take (10).shelf1 (0.6f * s.highAttF, -highDown, 1.f, fs);
+        for (int i = 0; i < kFilters; ++i) if (((active & ~used) >> i & 1u) != 0) filters[(size_t) i].clear();
+        active = used;
+    }
+    float run (float x, int c)
+    {
+        for (int i = 0; i < kFilters; ++i) if ((active >> i & 1u) != 0) x = filters[(size_t) i].run (x, c);
+        return x;
+    }
+    float magnitudeDb (float hz, float fs) const
+    {
+        float db = 0.f;
+        for (int i = 0; i < kFilters; ++i) if ((active >> i & 1u) != 0) db += filters[(size_t) i].magnitudeDb (hz, fs);
+        return db;
+    }
+
+private:
+    static constexpr int kFilters = 11;
+    std::array<Biquad, kFilters> filters;
+    std::uint32_t active = 0;
+};
 
 // Color de transformador: satura mas los graves, menos los medios, y deja limpios los agudos
 class TransformerColour
@@ -284,10 +407,11 @@ class MasterCompressor
 {
 public:
     void reset() { comp.reset(); reduction = 0.f; }
-    void process (float* x, float fs, float thresholdDb, float ratio, float attackMs, float releaseMs, float makeupDb, float mix, float analog, int model)
+    void process (float* x, float fs, float thresholdDb, float ratio, float attackMs, float releaseMs, float makeupDb, float mix, float analog, int model, float ignoreHz, bool allIn)
     {
-        const float peak = std::max (std::abs (x[0]), std::abs (x[1]));
-        reduction = comp.reduce (20.f * std::log10 (std::max (peak, 1.0e-6f)) - thresholdDb, ratio, attackMs, releaseMs, analog, model, fs);
+        comp.allIn = allIn;
+        const float peak = comp.sense (x[0], x[1], ignoreHz, fs);
+        reduction = comp.reduce (20.f * std::log10 (std::max (peak, 1.0e-6f)) - thresholdDb, modelSnap (cRatio, model, ratio), attackMs, releaseMs, analog, model, fs);
         const float g = std::pow (10.f, 0.05f * (makeupDb - reduction));
         for (int c = 0; c < 2; ++c) x[c] += mix * (comp.colour (x[c] * g, c, analog, model, fs) - x[c]);
     }
@@ -305,7 +429,13 @@ public:
     {
         fs = sampleRate;
         length = std::max (8, (int) (0.004f * fs));
-        for (auto& b : buffer) b.assign ((size_t) length, 0.f);
+        for (auto& b : buffer) b.assign ((size_t) (length + kPeakDelay), 0.f);
+        for (int p = 0; p < 3; ++p)
+            for (int i = 0; i < 12; ++i)
+            {
+                const float d = 3.1415927f * ((float) i - 5.f - 0.25f * (float) (p + 1)); // entre dos muestras
+                between[p][i] = std::sin (d) / d * (0.5f + 0.5f * std::cos (d / 6.5f));
+            }
         gains.assign ((size_t) length, 1.f);
         smooth.assign ((size_t) length, 1.f);
         reset();
@@ -315,13 +445,37 @@ public:
         for (auto& b : buffer) std::fill (b.begin(), b.end(), 0.f);
         std::fill (gains.begin(), gains.end(), 1.f);
         std::fill (smooth.begin(), smooth.end(), 1.f);
-        pos = 0; sum = (double) length; held = 1.f; lowest = 1.f; age = 0; reduction = 0.f;
+        for (auto& r : recent) r.fill (0.f);
+        write = 0; pos = 0; sum = (double) length; held = 1.f; lowest = 1.f; age = 0; reduction = 0.f;
     }
-    int latency() const { return length - 1; }
-    void process (float* x, float gainDb, float ceilingDb, float releaseMs)
+    int latency (bool truePeak = false) const { return length - 1 + (truePeak ? kPeakDelay : 0); }
+    // style: 0 limpio, 1 con pegada, 2 agresivo, 3 seguro
+    void process (float* x, float gainDb, float ceilingDb, float releaseMs, int style = 0, bool truePeak = false)
     {
+        static constexpr float releaseMul[] = { 1.f, 0.5f, 0.25f, 3.f }, clip[] = { 0.f, 1.6f, 1.15f, 0.f };
         const float pre = std::pow (10.f, 0.05f * gainDb), ceiling = std::pow (10.f, 0.05f * ceilingDb);
-        const float peak = pre * std::max (std::abs (x[0]), std::abs (x[1]));
+        releaseMs *= releaseMul[style];
+        float in[2] = { pre * x[0], pre * x[1] };
+        // Redondear las puntas deja mas volumen y golpe a cambio de algo de crujido
+        if (clip[style] > 0.f)
+            for (auto& v : in)
+            {
+                const float top = clip[style] * ceiling, knee = 0.7f * top, a = std::abs (v);
+                if (a > knee) v = std::copysign (knee + (top - knee) * std::tanh ((a - knee) / (top - knee)), v);
+            }
+        float peak = std::max (std::abs (in[0]), std::abs (in[1]));
+        if (truePeak)
+        {
+            peak = 0.f;
+            for (size_t c = 0; c < 2; ++c)
+            {
+                auto& r = recent[c];
+                for (size_t i = 11; i > 0; --i) r[i] = r[i - 1];
+                r[0] = in[c];
+                peak = std::max (peak, std::abs (r[5]));
+                for (auto& phase : between) { float v = 0.f; for (size_t i = 0; i < 12; ++i) v += phase[i] * r[i]; peak = std::max (peak, std::abs (v)); }
+            }
+        }
         const float need = peak > ceiling ? ceiling / peak : 1.f;
         gains[(size_t) pos] = need;
         // Minimo de la ventana; solo se recalcula cuando el minimo anterior sale
@@ -340,17 +494,22 @@ public:
         smooth[(size_t) pos] = held;
         const float g = (float) (sum / (double) length);
         reduction = -20.f * std::log10 (std::max (g, 1.0e-6f));
-        const int next = (pos + 1) % length;
+        const int size = length + kPeakDelay;
         for (int c = 0; c < 2; ++c)
         {
-            buffer[(size_t) c][(size_t) pos] = pre * x[c];
-            x[c] = std::max (-ceiling, std::min (ceiling, g * buffer[(size_t) c][(size_t) next]));
+            buffer[(size_t) c][(size_t) write] = in[c];
+            x[c] = std::max (-ceiling, std::min (ceiling, g * buffer[(size_t) c][(size_t) ((write + size - latency (truePeak)) % size)]));
         }
-        pos = next;
+        write = (write + 1) % size;
+        pos = (pos + 1) % length;
     }
     float reduction = 0.f;
 
 private:
+    static constexpr int kPeakDelay = 6;
+    float between[3][12] {};
+    std::array<std::array<float, 12>, 2> recent {};
+    int write = 0;
     std::array<std::vector<float>, 2> buffer;
     std::vector<float> gains, smooth;
     double sum = 1.0;

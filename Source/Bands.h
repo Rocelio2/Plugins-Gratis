@@ -46,7 +46,7 @@ public:
         {
             const float level = std::max (std::abs (bands[0][b]), std::abs (bands[1][b]));
             auto& comp = comps[(size_t) b];
-            reduction[b] = s.amount * comp.reduce (20.f * std::log10 (std::max (level, 1.0e-6f)) - s.threshold[b], s.ratio[b], s.attack, s.release, 0.f, s.model, fs);
+            reduction[b] = s.amount * comp.reduce (20.f * std::log10 (std::max (level, 1.0e-6f)) - s.threshold[b], modelSnap (cRatio, s.model, s.ratio[b]), s.attack, s.release, 0.f, s.model, fs);
             const float g = std::pow (10.f, 0.05f * (s.amount * s.gain[b] - reduction[b]));
             for (int c = 0; c < 2; ++c) x[c] += comp.colour (g * bands[c][b], c, 0.f, s.model, fs);
         }

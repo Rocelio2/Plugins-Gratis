@@ -4,12 +4,25 @@
 // Menu con los presets de un solo efecto
 inline void openModulePresets (ReverbProcessor& p, int module, juce::Component& button)
 {
-    juce::PopupMenu menu;
+    juce::PopupMenu menu, sub;
     menu.addSectionHeader ("Presets de " + utf8 (kModules[module].name));
     const auto& all = getModulePresets();
+    // Los que tienen grupo (por uso o por equipo) van en submenus
+    std::vector<const char*> groups;
     for (size_t i = 0; i < all.size(); ++i)
-        if (all[i].module == kModules[module].letter)
-            menu.addItem ((int) i + 1, utf8 (all[i].name));
+    {
+        if (all[i].module != kModules[module].letter) continue;
+        if (all[i].group == nullptr) menu.addItem ((int) i + 1, utf8 (all[i].name));
+        else if (std::none_of (groups.begin(), groups.end(), [&] (const char* g) { return std::strcmp (g, all[i].group) == 0; })) groups.push_back (all[i].group);
+    }
+    for (auto* group : groups)
+    {
+        sub.clear();
+        for (size_t i = 0; i < all.size(); ++i)
+            if (all[i].module == kModules[module].letter && all[i].group != nullptr && std::strcmp (all[i].group, group) == 0)
+                sub.addItem ((int) i + 1, utf8 (all[i].name));
+        menu.addSubMenu (utf8 (group), sub);
+    }
     menu.setLookAndFeel (&button.getLookAndFeel());
     const juce::Component::SafePointer<juce::Component> safe (&button);
     auto* processor = &p;
@@ -292,6 +305,23 @@ private:
     int hover = -1, picked = -1;
 };
 
+// Los controles que se ven ahora, en el orden en que se leen en el equipo
+inline std::vector<ParamControl*> visibleControls (const ReverbProcessor& p, juce::OwnedArray<ParamControl>& controls)
+{
+    static constexpr int eq[] = { pEqModel, pEqHp, pLowF, pLow, pEqAttLow, pEqLowBell, pEqM2F, pEqM2, pEqM2Q, pMidF, pMid, pMidQ, pHighF, pHigh, pEqHighQ, pEqAttHighF, pEqAttHigh, pEqHighBell, pEqLp, pEqBand, pEqDrive,
+                                  pQModel, pQCut, pQLowF, pQLow, pQAttLow, pQLowBell, pQM1F, pQM1, pQM1Q, pQM2F, pQM2, pQM2Q, pQHighF, pQHigh, pQHighQ, pQAttHighF, pQAttHigh, pQHighBell, pQLp, pQBand, pQDyn1, pQDyn2, pQAna };
+    std::vector<ParamControl*> list;
+    for (auto* c : controls)
+    {
+        c->followModel (p);
+        c->setVisible (showsNow (p, c->param));
+        if (c->isVisible()) list.push_back (c);
+    }
+    auto place = [] (const ParamControl* c) { return std::distance (std::begin (eq), std::find (std::begin (eq), std::end (eq), c->param)); };
+    std::stable_sort (list.begin(), list.end(), [&] (auto* a, auto* b) { return place (a) < place (b); });
+    return list;
+}
+
 // Pagina Editar: todos los parametros del efecto elegido
 class DetailPanel : public juce::Component
 {
@@ -306,6 +336,7 @@ public:
     {
         if (m == module) return;
         module = m;
+        key = m >= 0 ? layoutKey (processor, m) : 0;
         controls.clear();
         presets.setVisible (m >= 0);
         power.reset();
@@ -344,7 +375,7 @@ public:
             g.drawText (utf8 ("Pon un efecto en la fila de Principal para editarlo aqu\xc3\xad"), r, juce::Justification::centred);
             return;
         }
-        const juce::Colour c (kModules[module].colour);
+        const auto c = panelColour (processor, module);
         g.setGradientFill ({ c, 0.f, 0.f, c.darker (0.8f), 0.f, r.getBottom(), false });
         g.fillRoundedRectangle (r, 9.f);
         if (! ownBand.isEmpty())
@@ -360,7 +391,8 @@ public:
         g.setFont (juce::FontOptions (26.f, juce::Font::bold));
         g.drawText (utf8 (kModules[module].name), 96, 14, 500, 32, juce::Justification::centredLeft);
         g.setFont (juce::FontOptions (15.f));
-        g.drawText (utf8 (kModules[module].help), 96, 46, getWidth() - (ReverbProcessor::hasMeter (module) ? 420 : 160), 22, juce::Justification::centredLeft);
+        const int model = module == mEq ? juce::roundToInt (processor.value (pEqModel)) : module == mComp ? juce::roundToInt (processor.value (pCompModel)) : 0;
+        g.drawFittedText (utf8 (model == 0 ? kModules[module].help : module == mEq ? eqModelHelp (model) : compModelHelp (model)), 96, 46, getWidth() - (ReverbProcessor::hasMeter (module) ? 420 : 160), 22, juce::Justification::centredLeft, 1, 0.75f);
         if (ReverbProcessor::hasMeter (module)) drawModuleMeter (g, meterArea().toFloat(), processor, module, false);
         if (module == mPump) drawPumpShape (g, meterArea().translated (0, 28).withHeight (44).toFloat(), juce::roundToInt (processor.value (pPShape)), 0.01f * processor.value (pPCurve), 0.01f * processor.value (pPDepth));
     }
@@ -370,23 +402,24 @@ public:
         if (power) power->setBounds (getWidth() - 50, 24, 34, 34);
         if (controls.isEmpty()) return;
         auto r = getLocalBounds().reduced (24).withTrimmedTop (66);
-        const int n = controls.size();
-        auto place = [this] (int first, int last, juce::Rectangle<int> box, int columns)
+        const auto list = visibleControls (processor, controls);
+        const int n = (int) list.size();
+        auto place = [&list] (int first, int last, juce::Rectangle<int> box, int columns)
         {
             const int rows = juce::jmax (1, (last - first + columns - 1) / columns), h = juce::jmin (165, box.getHeight() / rows);
             box = box.withSizeKeepingCentre (box.getWidth(), h * rows);
             for (int i = first; i < last; ++i)
-                controls[i]->setBounds (juce::Rectangle<int> (box.getX() + ((i - first) % columns) * box.getWidth() / columns, box.getY() + ((i - first) / columns) * h, box.getWidth() / columns, h).reduced (4));
+                list[(size_t) i]->setBounds (juce::Rectangle<int> (box.getX() + ((i - first) % columns) * box.getWidth() / columns, box.getY() + ((i - first) / columns) * h, box.getWidth() / columns, h).reduced (4));
         };
         ownBand = {};
         if (module == mReverb || module == mDelay)
         {
             // Abajo, una franja con la EQ, el compresor y el ducking propios
             int own = 0;
-            while (own < n && controls[own]->param != pRLowG && controls[own]->param != pDLowG) ++own;
+            while (own < n && list[(size_t) own]->param != pRLowG && list[(size_t) own]->param != pDLowG) ++own;
             ownBand = r.removeFromBottom (206).expanded (10, 6);
             auto band = ownBand.withTrimmedTop (26).reduced (10, 6);
-            place (0, own, r.withTrimmedBottom (8), module == mReverb ? 8 : 6);
+            place (0, own, r.withTrimmedBottom (8), module == mReverb ? (own + 1) / 2 : own);
             if (eq) eq->setBounds (band.removeFromLeft (band.getWidth() * 44 / 100));
             band.removeFromLeft (8);
             place (own, own + 6, band.removeFromTop (band.getHeight() / 2), 6);
@@ -395,7 +428,7 @@ public:
         else if (module == mSat || module == mDist)
         {
             int own = 0;
-            while (own < n && controls[own]->param != pSBand && controls[own]->param != pXBand) ++own;
+            while (own < n && list[(size_t) own]->param != pSBand && list[(size_t) own]->param != pXBand) ++own;
             ownBand = r.removeFromBottom (190).expanded (10, 6);
             place (0, own, r.withTrimmedBottom (8), own);
             place (own, n, ownBand.withTrimmedTop (26).reduced (10, 6), n - own);
@@ -411,19 +444,24 @@ public:
             place (0, n, r, 5);
         else if (module == mEq)
         {
-            if (eq) eq->setBounds (r.removeFromTop (r.getHeight() - 150));
-            place (0, n, r, n);
+            if (eq) eq->setBounds (r.removeFromTop (r.getHeight() - 236));
+            place (0, n, r.withTrimmedTop (6), (n + 1) / 2);
         }
         else
-            place (0, n, r, n > 10 ? 6 : n > 6 ? 4 : juce::jmin (n, 4));
+            place (0, n, r, n > 10 ? 6 : n > 8 ? 5 : n > 6 ? 4 : juce::jmin (n, 4));
     }
     int current() const { return module; }
-    void refreshMeter() { if (module >= 0 && ReverbProcessor::hasMeter (module)) repaint (meterArea().withHeight (74)); }
+    void refreshMeter()
+    {
+        // Otro modelo, tipo o epoca: cambian los controles
+        if (module >= 0 && key != layoutKey (processor, module)) { key = layoutKey (processor, module); resized(); repaint(); }
+        if (module >= 0 && ReverbProcessor::hasMeter (module)) repaint (meterArea().withHeight (74));
+    }
     juce::Rectangle<int> meterArea() const { return { getWidth() - 300, 28, 236, 24 }; }
 
 private:
     ReverbProcessor& processor;
-    int module = -1;
+    int module = -1, key = 0;
     juce::TextButton presets;
     std::unique_ptr<EqGraph> eq;
     std::unique_ptr<SampleView> wave;
@@ -495,7 +533,7 @@ public:
     {
         const auto r = getLocalBounds().toFloat();
         const bool on = processor.isOn (module);
-        const auto c = juce::Colour (kModules[module].colour).withMultipliedSaturation (on ? 1.f : 0.3f).withMultipliedBrightness (on ? 1.f : 0.6f);
+        const auto c = panelColour (processor, module).withMultipliedSaturation (on ? 1.f : 0.3f).withMultipliedBrightness (on ? 1.f : 0.6f);
         g.setGradientFill ({ c, 0.f, 0.f, c.darker (0.85f), 0.f, r.getBottom(), false });
         g.fillRoundedRectangle (r, 9.f);
         g.setColour (col::cream);
@@ -533,10 +571,12 @@ public:
         if (eq) eq->setBounds (graph());
         auto r = getLocalBounds().reduced (10);
         r.removeFromTop (30 + graphHeight());
-        const int n = controls.size(), columns = module == mMRes ? 4 : module == mMEq ? 7 : n, rows = (n + columns - 1) / columns;
+        const auto list = visibleControls (processor, controls);
+        const int n = (int) list.size(), columns = module == mMRes ? 4 : module == mMEq ? (n + 1) / 2 : n, rows = (n + columns - 1) / columns;
         for (int i = 0; i < n; ++i)
-            controls[i]->setBounds (juce::Rectangle<int> (r.getX() + (i % columns) * r.getWidth() / columns, r.getY() + (i / columns) * r.getHeight() / rows, r.getWidth() / columns, r.getHeight() / rows).reduced (3));
+            list[(size_t) i]->setBounds (juce::Rectangle<int> (r.getX() + (i % columns) * r.getWidth() / columns, r.getY() + (i / columns) * r.getHeight() / rows, r.getWidth() / columns, r.getHeight() / rows).reduced (3));
     }
+    void refresh() { if (key != layoutKey (processor, module)) { key = layoutKey (processor, module); resized(); } repaint(); }
     juce::Rectangle<int> graph() const { return getLocalBounds().reduced (10).withTrimmedTop (26).withHeight (graphHeight()); }
 
 private:
@@ -545,6 +585,7 @@ private:
     ReverbProcessor& processor;
     const int module;
     PowerButton power;
+    int key = -1;
     juce::OwnedArray<ParamControl> controls;
 };
 
@@ -561,6 +602,8 @@ public:
         panels[2]->setBounds (r.removeFromLeft (r.getWidth() * 62 / 100).reduced (4));
         panels[3]->setBounds (r.reduced (4));
     }
+
+    void refresh() { for (auto* p : panels) p->refresh(); }
 
 private:
     juce::OwnedArray<MasterPanel> panels;
@@ -666,7 +709,7 @@ public:
         presetButton.setButtonText (index >= 0 && index < (int) getPresets().size() ? utf8 (getPresets()[(size_t) index].name) : juce::String ("Elegir preset"));
         const int m = processor.currentMasterPreset();
         masterPresets.setButtonText (m >= 0 && m < (int) getMasterPresets().size() ? utf8 (getMasterPresets()[(size_t) m].name) : utf8 ("Presets de m\xc3\xa1ster y mezcla"));
-        if (page == 2) master.repaint();
+        if (page == 2) master.refresh();
         repaint (kMeter);
     }
 
@@ -710,7 +753,7 @@ public:
     // Otras palabras con las que se puede buscar
     static juce::String alias (int m)
     {
-        return m == mFilter ? " wah vocales palabras talkbox peine" : m == mSampler ? " instrumento muestra adsr teclado zampler" : m == mPitch ? " tono bajar subir octava transponer" : m == mMulti ? " compresor por bandas" : m == mPump ? " bombeo ducking" : m == mSat ? " saturador saturacion" : m == mReverb ? " plate spring shimmer" : m == mDelay ? " eco" : m == mGate ? " gate" : m == mWobble ? " wow flutter" : m == mEq ? " ecualizador" : "";
+        return m == mFilter ? " wah vocales palabras talkbox peine" : m == mSampler ? " instrumento muestra adsr teclado zampler" : m == mPitch ? " robot formante garganta tono bajar subir octava transponer" : m == mMulti ? " compresor por bandas" : m == mPump ? " bombeo ducking" : m == mSat ? " saturador saturacion" : m == mReverb ? " plate spring shimmer vintage valhalla blackhole" : m == mDelay ? " eco" : m == mGate ? " gate" : m == mWobble ? " wow flutter" : m == mEq ? " ecualizador" : m == mOtt ? " compresion arriba multibanda xfer" : m == mWide ? " estereo ancho wider imager dimension" : m == mAir ? " brillo agudos excitador fresh" : m == mDeEss ? " eses sibilancia deesser voz silbido" : m == mCrush ? " destruir devil machacar bateria compresor" : m == mCrystal ? " crystallizer reversa granular eco pitch shimmer" : "";
     }
     void openList()
     {

@@ -31,7 +31,7 @@ struct ReverbParams
 // Caracter de cada tipo. Los retardos nunca bajan de un tamaño seguro, para que no suene metalica.
 enum VoiceField { vBase, vSpan, vDiffuse, vEarly, vBright, vMotion, vAttack, vSpring, kVoiceFields };
 using ReverbVoice = std::array<float, kVoiceFields>;
-inline constexpr int kReverbTypes = 7;
+inline constexpr int kReverbTypes = 9;
 inline constexpr std::array<ReverbVoice, kReverbTypes> kReverbVoices {{
     //  base  tam.  difus. ecos  brillo mov.  suav. muelle
     { { 0.35f, 2.00f, 1.00f, 1.0f, 1.00f, 1.0f, 1.0f, 0.f } },  // Sala
@@ -41,6 +41,8 @@ inline constexpr std::array<ReverbVoice, kReverbTypes> kReverbVoices {{
     { { 0.90f, 1.45f, 1.00f, 0.3f, 0.65f, 1.0f, 1.0f, 0.f } },  // Catedral: enorme y oscura
     { { 0.40f, 0.45f, 0.30f, 1.8f, 0.80f, 0.5f, 0.1f, 1.f } },  // Muelle
     { { 0.60f, 1.70f, 1.00f, 0.2f, 1.10f, 1.0f, 1.0f, 0.f } },  // Shimmer
+    { { 0.35f, 2.00f, 1.00f, 1.0f, 1.00f, 1.0f, 1.0f, 0.f } },  // Vintage: la hace VintageReverb
+    { { 1.20f, 1.20f, 2.00f, 0.0f, 0.95f, 1.5f, 1.0f, 0.f } },  // Agujero negro: tarda en nacer y no tiene paredes
 }};
 
 class ReverbEngine
@@ -62,7 +64,7 @@ public:
                 // Un retardo por franja: nunca coinciden dos canales
                 diffBase[s][c] = kStepMs[s] * 0.001f * fs * ((float) c + rand01()) / (float) N;
                 diffSign[s][c] = rand01() < 0.5f ? -1.f : 1.f;
-                diff[s][c].allocate ((int) (diffBase[s][c] * kMaxScale) + 8);
+                diff[s][c].allocate ((int) (2.f * diffBase[s][c] * kMaxScale) + 8);
             }
 
         for (int c = 0; c < N; ++c)

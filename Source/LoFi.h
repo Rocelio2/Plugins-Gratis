@@ -231,9 +231,9 @@ class Phaser
 {
 public:
     void reset() { for (auto& c : ch) c = {}; phase = 0.f; }
-    void process (float* x, float fs, float hz, float depth, float feedback, float mix)
+    void process (float* x, float fs, float hz, float depth, float feedback, float mix, int stages = 6, float synced = -1.f)
     {
-        phase += hz / fs;
+        phase = synced >= 0.f ? synced : phase + hz / fs;
         phase -= std::floor (phase);
         for (int c = 0; c < 2; ++c)
         {
@@ -241,8 +241,9 @@ public:
             const float lfo = std::sin (6.2831853f * (phase + 0.2f * (float) c));
             const float t = std::tan (3.1415927f * std::min (0.45f * fs, 900.f * std::pow (2.f, 1.8f * depth * lfo)) / fs), a = (t - 1.f) / (t + 1.f);
             float y = x[c] + feedback * s.last;
-            for (auto& z : s.z)
+            for (int n = 0; n < stages; ++n)
             {
+                float& z = s.z[(size_t) n];
                 const float out = a * y + z;
                 z = y - a * out;
                 y = out;
@@ -253,7 +254,7 @@ public:
     }
 
 private:
-    struct Channel { std::array<float, 6> z {}; float last = 0.f; } ch[2];
+    struct Channel { std::array<float, 12> z {}; float last = 0.f; } ch[2];
     float phase = 0.f;
 };
 

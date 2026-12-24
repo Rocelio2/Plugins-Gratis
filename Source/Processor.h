@@ -286,7 +286,7 @@ public:
     std::atomic<float> level { 0.f }, compMeter { 0.f }, limitMeter { 0.f };
     std::array<std::atomic<float>, kBands> cuts {};
     std::array<std::atomic<float>, kNumModules> ducks {};
-    static bool hasMeter (int m) { return m == mReverb || m == mDelay || m == mComp || m == mPump || m == mMulti; }
+    static bool hasMeter (int m) { return m == mReverb || m == mDelay || m == mComp || m == mPump || m == mMulti || m == mDeEss || m == mCrush; }
     std::array<std::atomic<float>, 3> bandCuts {};
     double rate = 48000.0;
 

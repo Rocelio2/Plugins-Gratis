@@ -91,6 +91,9 @@ public:
         if (fade < 0.f) fade = 0.f;
     }
 
+    bool isVoiced() const { return voiced; }
+    float periodSamples() const { return period; }
+
 private:
     void detect()
     {
