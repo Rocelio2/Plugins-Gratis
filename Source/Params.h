@@ -265,7 +265,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "sch",     "Cruce agudos",       1000, 10000, 3000, 3000, " Hz", mSat, 0 },
 
 
-    { "eqmod", "Modelo", 0, 4, 0, 2, "", mEq, 1, kChoice, "Limpio|V\xc3\xa1lvula pasiva|Consola inglesa|Americana|Consola de mezcla" },
+    { "eqmod", "Modelo", 0, 4, 0, 2, "", mEq, 0, kChoice, "Limpio|V\xc3\xa1lvula pasiva|Consola inglesa|Americana|Consola de mezcla" },
     { "low",     "Graves",             -12, 12, 0, 0, " dB", mEq, 1 },
     { "mid",     "Medios",             -12, 12, 0, 0, " dB", mEq, 2 },
     { "high",    "Agudos",             -12, 12, 0, 0, " dB", mEq, 1 },
