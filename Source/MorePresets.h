@@ -108,7 +108,7 @@ inline const std::vector<ModulePreset>& getModulePresets()
         { 'F', "Hey, hey", "ftype=7 fword=3 flfo=100 fsync=4 fshape=2 fres=55" },
         { 'F', "Miau", "ftype=7 fword=6 flfo=100 fsync=2 fshape=2 fres=50" },
         { 'F', "Vocales al tocar", "ftype=7 fword=2 fvowel=0 fenv=100 frel=200 fres=45" },
-        { 'F', "Wah con tu volumen", "ftype=2 fcut=400 fres=65 fenv=60 frel=150" },
+        { 'F', "Wah con tu volumen", "ftype=4 fcut=250 fres=55 fenv=70 frel=150" },
         { 'F', "Tembleque de dubstep", "ftype=4 fcut=700 fres=45 flfo=100 fsync=4 fshape=1" },
         { 'F', "Pasos al azar", "ftype=4 fcut=1500 fres=50 flfo=90 fsync=6 fshape=5" },
         { 'F', "Peine espacial", "ftype=6 fcut=350 fres=55 flfo=40 flrate=0.15 fster=60 fmix=60" },

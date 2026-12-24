@@ -146,7 +146,7 @@ private:
         {
             const float centre = size * hz[from][n] * std::pow (hz[to][n] / hz[from][n], f);
             h.stage[n].set (centre, width * bandwidth[n] / centre * size, fs);
-            h.gain[n] = (n == 1 ? -1.f : 1.f) * 2.4f * std::pow (width, -0.35f) * (gain[from][n] + f * (gain[to][n] - gain[from][n]));
+            h.gain[n] = (n == 1 ? -1.f : 1.f) * 3.4f * std::pow (width, -0.35f) * (gain[from][n] + f * (gain[to][n] - gain[from][n]));
         }
     }
 
