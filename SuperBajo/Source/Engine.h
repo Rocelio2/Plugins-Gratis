@@ -486,7 +486,8 @@ private:
             if (dirty > 0.f)
             {
                 // Saturacion promediada entre muestras (sin aliasing) y altavoz
-                const double v = push * (y + 0.04f), ar = logCosh (v), d = first ? 0. : v - was; first = false;
+                const double v = push * (y + 0.04f), ar = logCosh (v), d = first ? 0. : v - was;
+                if (first) { was = v; area = ar; first = false; }
                 float s = (float) (std::abs (d) > 1e-4 ? (ar - area) / d : std::tanh (0.5 * (v + was)));
                 was = v; area = ar;
                 s = s * dress - rest;
