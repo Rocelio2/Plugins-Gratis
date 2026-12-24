@@ -8,8 +8,8 @@ inline juce::StringArray optionsOf (const ss::Def& d) { return juce::StringArray
 
 inline juce::String valueText (const ss::Def& d, float v)
 {
-    auto hz = [] (float f) { return f >= 1000.f ? juce::String (f / 1000.f, 1) + " kHz" : juce::String (f, f < 20.f ? 1 : 0) + " Hz"; };
-    auto sec = [] (float s) { return s < 1.f ? juce::String (s * 1000.f, s < 0.01f ? 1 : 0) + " ms" : juce::String (s, 2) + " s"; };
+    auto hz = [] (float f) { return f >= 1000.f ? juce::String (f / 1000.f, 1) + " kHz" : (f < 20.f ? juce::String (f, 1) : juce::String (juce::roundToInt (f))) + " Hz"; };
+    auto sec = [] (float s) { return s < 1.f ? (s < 0.01f ? juce::String (s * 1000.f, 1) : juce::String (juce::roundToInt (s * 1000.f))) + " ms" : juce::String (s, 2) + " s"; };
     const auto unit = u8 (d.text);
     switch (d.kind)
     {

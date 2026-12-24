@@ -2,7 +2,7 @@
 name: Publicar
 on:
   push:
-    tags: ['multi-efecto-v*', 'zeus8-v*']
+    tags: ['multi-efecto-v*', 'zeus8-v*', 'super-synth-v*']
 permissions:
   contents: write
   actions: read
@@ -21,6 +21,7 @@ jobs:
           case "$TAG" in
             multi-efecto-v*) flujo=multi-efecto.yml; artefacto=MultiEfecto-Windows; nombre="Multi Efecto"; zip="MultiEfecto-$version-Windows.zip"; ultima=true ;;
             zeus8-v*) flujo=zeus8.yml; artefacto=Zeus8-Windows; nombre="Zeus 8"; zip="Zeus8-$version-Windows.zip"; ultima=false ;;
+            super-synth-v*) flujo=super-synth.yml; artefacto=SuperSynth-Windows; nombre="Super Synth"; zip="SuperSynth-$version-Windows.zip"; ultima=false ;;
           esac
           run=$(gh run list -w "$flujo" -b main -s success -L 1 --json databaseId -q '.[0].databaseId')
           gh run download "$run" -n "$artefacto" -D plugin
