@@ -18,28 +18,28 @@ struct VintageMode
 };
 inline constexpr int kVintageModes = 22, kNonlinear = 14;
 inline constexpr VintageMode kVintage[kVintageModes] = {
-    { 0.55f, 0.95f, 0.75f, 0.80f, 0.35f, 0.3f, 0.5f, 0.80f, 1.0f, 0.0f,   0, vmChorus, 1.f }, // Sala de conciertos
-    { 0.55f, 0.95f, 0.75f, 0.85f, 0.45f, 0.3f, 0.4f, 1.25f, 1.5f, 0.0f,   0, vmChorus, 1.f }, // Sala brillante
-    { 0.50f, 0.60f, 1.00f, 1.00f, 0.25f, 0.2f, 0.1f, 1.30f, 1.0f, 0.0f,   0, vmChorus, 1.f }, // Plate
-    { 0.42f, 0.60f, 0.70f, 0.85f, 0.80f, 0.4f, 0.1f, 0.70f, 0.8f, 0.0f,   0, vmChorus, 1.f }, // Habitacion
-    { 0.45f, 0.65f, 1.00f, 1.00f, 0.50f, 0.3f, 0.2f, 0.95f, 0.8f, 0.0f,   0, vmChorus, 1.f }, // Camara
-    { 0.70f, 0.90f, 1.00f, 1.00f, 0.10f, 0.1f, 1.0f, 0.90f, 0.9f, 0.0f,   0, vmRandom, 1.f }, // Espacio aleatorio
-    { 0.70f, 0.90f, 1.00f, 1.00f, 0.10f, 0.1f, 1.0f, 0.95f, 1.4f, 0.0f,   0, vmChorus, 1.f }, // Espacio con chorus
-    { 0.40f, 0.60f, 0.90f, 1.00f, 1.30f, 0.9f, 0.2f, 1.00f, 0.9f, 0.0f,   0, vmRandom, 1.f }, // Ambiente
-    { 0.60f, 0.80f, 0.60f, 1.00f, 0.90f, 0.4f, 0.3f, 0.75f, 1.4f, 0.0f, -12, vmChorus, 1.f }, // Santuario
-    { 0.55f, 0.95f, 0.90f, 0.95f, 0.35f, 0.3f, 0.5f, 0.75f, 1.5f, 1.4f,  13, vmChorus, 1.f }, // Sala sucia
-    { 0.45f, 0.50f, 1.00f, 0.95f, 0.25f, 0.2f, 0.1f, 1.15f, 0.6f, 1.4f,  13, vmChorus, 1.f }, // Plate sucio
-    { 0.60f, 0.90f, 1.00f, 1.00f, 0.15f, 0.2f, 0.3f, 1.10f, 1.6f, 0.0f,   0, vmChorus, 1.f }, // Plate liso
-    { 0.50f, 0.70f, 0.95f, 1.00f, 0.60f, 0.4f, 0.2f, 1.00f, 1.3f, 0.0f,   0, vmChorus, 1.f }, // Habitacion lisa
-    { 0.45f, 1.05f, 1.00f, 1.00f, 0.40f, 0.3f, 0.2f, 1.00f, 1.1f, 0.0f,   0, vmRandom, 1.f }, // Aleatoria lisa
-    { 1.00f, 0.00f, 1.00f, 1.00f, 0.00f, 0.0f, 0.0f, 1.00f, 1.0f, 0.0f,   0, vmChorus, 1.f }, // No lineal
-    { 0.55f, 0.95f, 0.85f, 0.90f, 0.30f, 0.3f, 0.5f, 0.75f, 1.3f, 0.9f,   0, vmTape,   1.f }, // Sala caotica
-    { 0.50f, 0.75f, 1.00f, 1.00f, 0.35f, 0.3f, 0.3f, 0.90f, 1.0f, 0.6f,   0, vmTape,   1.f }, // Camara caotica
-    { 0.50f, 0.85f, 1.00f, 1.00f, 0.25f, 0.3f, 0.3f, 1.15f, 0.8f, 0.0f,   0, vmTape,   1.f }, // Neutra caotica
-    { 0.75f, 0.85f, 0.90f, 1.00f, 0.10f, 0.2f, 0.7f, 1.10f, 1.4f, 0.0f,   0, vmChorus, 1.f }, // Catedral
-    { 0.45f, 1.10f, 0.80f, 0.95f, 0.75f, 0.4f, 0.4f, 1.00f, 1.1f, 0.0f,   0, vmChorus, 1.f }, // Palacio
-    { 0.42f, 0.90f, 0.90f, 0.90f, 0.55f, 0.4f, 0.2f, 0.70f, 0.9f, 0.7f, -13, vmChorus, 1.f }, // Camara 1979
-    { 0.55f, 0.95f, 0.95f, 1.00f, 0.30f, 0.3f, 0.4f, 0.65f, 1.5f, 0.4f, -14, vmChorus, 1.f }, // Sala 1984
+    { 0.55f, 0.95f, 0.75f, 0.80f, 0.35f, 0.3f, 0.5f, 0.80f, 1.0f, 0.0f,   0, vmChorus, 0.944f }, // Sala de conciertos
+    { 0.55f, 0.95f, 0.75f, 0.85f, 0.45f, 0.3f, 0.4f, 1.25f, 1.5f, 0.0f,   0, vmChorus, 0.871f }, // Sala brillante
+    { 0.50f, 0.60f, 1.00f, 1.00f, 0.25f, 0.2f, 0.1f, 1.30f, 1.0f, 0.0f,   0, vmChorus, 0.759f }, // Plate
+    { 0.42f, 0.60f, 0.70f, 0.85f, 0.80f, 0.4f, 0.1f, 0.70f, 0.8f, 0.0f,   0, vmChorus, 0.813f }, // Habitacion
+    { 0.45f, 0.65f, 1.00f, 1.00f, 0.50f, 0.3f, 0.2f, 0.95f, 0.8f, 0.0f,   0, vmChorus, 0.822f }, // Camara
+    { 0.70f, 0.90f, 1.00f, 1.00f, 0.10f, 0.1f, 1.0f, 0.90f, 0.9f, 0.0f,   0, vmRandom, 0.871f }, // Espacio aleatorio
+    { 0.70f, 0.90f, 1.00f, 1.00f, 0.10f, 0.1f, 1.0f, 0.95f, 1.4f, 0.0f,   0, vmChorus, 0.871f }, // Espacio con chorus
+    { 0.40f, 0.60f, 0.90f, 1.00f, 1.30f, 0.9f, 0.2f, 1.00f, 0.9f, 0.0f,   0, vmRandom, 0.785f }, // Ambiente
+    { 0.60f, 0.80f, 0.60f, 1.00f, 0.90f, 0.4f, 0.3f, 0.75f, 1.4f, 0.0f, -12, vmChorus, 0.794f }, // Santuario
+    { 0.55f, 0.95f, 0.90f, 0.95f, 0.35f, 0.3f, 0.5f, 0.75f, 1.5f, 1.4f,  13, vmChorus, 0.912f }, // Sala sucia
+    { 0.45f, 0.50f, 1.00f, 0.95f, 0.25f, 0.2f, 0.1f, 1.15f, 0.6f, 1.4f,  13, vmChorus, 0.767f }, // Plate sucio
+    { 0.60f, 0.90f, 1.00f, 1.00f, 0.15f, 0.2f, 0.3f, 1.10f, 1.6f, 0.0f,   0, vmChorus, 0.794f }, // Plate liso
+    { 0.50f, 0.70f, 0.95f, 1.00f, 0.60f, 0.4f, 0.2f, 1.00f, 1.3f, 0.0f,   0, vmChorus, 0.861f }, // Habitacion lisa
+    { 0.45f, 1.05f, 1.00f, 1.00f, 0.40f, 0.3f, 0.2f, 1.00f, 1.1f, 0.0f,   0, vmRandom, 0.841f }, // Aleatoria lisa
+    { 1.00f, 0.00f, 1.00f, 1.00f, 0.00f, 0.0f, 0.0f, 1.00f, 1.0f, 0.0f,   0, vmChorus, 1.059f }, // No lineal
+    { 0.55f, 0.95f, 0.85f, 0.90f, 0.30f, 0.3f, 0.5f, 0.75f, 1.3f, 0.9f,   0, vmTape,   0.944f }, // Sala caotica
+    { 0.50f, 0.75f, 1.00f, 1.00f, 0.35f, 0.3f, 0.3f, 0.90f, 1.0f, 0.6f,   0, vmTape,   0.871f }, // Camara caotica
+    { 0.50f, 0.85f, 1.00f, 1.00f, 0.25f, 0.3f, 0.3f, 1.15f, 0.8f, 0.0f,   0, vmTape,   0.871f }, // Neutra caotica
+    { 0.75f, 0.85f, 0.90f, 1.00f, 0.10f, 0.2f, 0.7f, 1.10f, 1.4f, 0.0f,   0, vmChorus, 0.891f }, // Catedral
+    { 0.45f, 1.10f, 0.80f, 0.95f, 0.75f, 0.4f, 0.4f, 1.00f, 1.1f, 0.0f,   0, vmChorus, 0.851f }, // Palacio
+    { 0.42f, 0.90f, 0.90f, 0.90f, 0.55f, 0.4f, 0.2f, 0.70f, 0.9f, 0.7f, -13, vmChorus, 0.902f }, // Camara 1979
+    { 0.55f, 0.95f, 0.95f, 1.00f, 0.30f, 0.3f, 0.4f, 0.65f, 1.5f, 0.4f, -14, vmChorus, 0.912f }, // Sala 1984
 };
 enum VintageEra { era70, era80, eraNow };
 
@@ -227,12 +227,14 @@ private:
         d.push (w);
         return z + g * w;
     }
-    static float quantise (float v, int bits)
+    float quantise (float v, int bits)
     {
         if (bits == 0 || v == 0.f) return v;
         float unit = std::ldexp (1.f, -bits);
         if (bits < 0) { int e = 0; std::frexp (v, &e); unit = std::ldexp (1.f, e + bits); }
-        return std::trunc (v / unit) * unit; // hacia cero: asi la cola siempre se apaga
+        // Redondeo al azar: ensucia sin acortar la cola, y el silencio sigue siendo silencio
+        ditherState = ditherState * 1664525u + 1013904223u;
+        return std::floor (v / unit + (float) (ditherState >> 8) / 16777216.f) * unit;
     }
 
     void moveModulation()
@@ -322,8 +324,9 @@ private:
         auto b = [&] (size_t s, float part) { return tap (apB[s], kApB[s] * u * part); };
         const float wl = d (0, 0.09f) + d (0, 0.71f) - b (1, 0.43f) + d (2, 0.27f) - d (3, 0.61f) + b (2, 0.77f) - d (1, 0.94f);
         const float wr = d (1, 0.12f) + d (1, 0.67f) - b (0, 0.51f) + d (3, 0.31f) - d (2, 0.57f) + b (3, 0.72f) - d (0, 0.97f);
-        held[0] = m.trim * (lateGain * wl + earlyGain * first[0]);
-        held[1] = m.trim * (lateGain * wr + earlyGain * first[1]);
+        const float trim = m.trim * (era == era70 ? 1.15f : era == eraNow ? 0.88f : 1.f);
+        held[0] = trim * (lateGain * wl + earlyGain * first[0]);
+        held[1] = trim * (lateGain * wr + earlyGain * first[1]);
     }
     float coefFast (float openness) const { return std::min (1.f, openness * openness); }
 
@@ -337,7 +340,7 @@ private:
     std::array<Biquad, 4> inFilter, outFilter;
     float ring[4] {}, damp[4] {}, low[4] {}, gain[4] {}, bassGain[4] {}, dampCoef[4] {};
     float phase[8] {}, mod[8] {}, modStep[8] {}, wander[8] {}, goal[8] {}, flutter = 0.f;
-    std::uint32_t seedState = 777;
+    std::uint32_t seedState = 777, ditherState = 99;
     int gateTime[2][kTaps] {};
     float gateGain[2][kTaps] {}, gateShape = -1.f, gateLp[2] {};
     float held[2] {}, hp[2] {}, lp[2] {}, hpCoef = 0.f, lpCoef = 1.f, bassCoef = 0.f;

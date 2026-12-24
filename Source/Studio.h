@@ -131,13 +131,14 @@ public:
         if (std::abs (hz - lastHz) > 0.5f)
         {
             lastHz = hz;
-            for (auto& f : filters) f.highPass (hz, fs);
+            for (size_t i = 0; i < 2; ++i) { filters[i].highPass (hz, fs); filters[2 + i].lowPass (hz, fs); }
             rise = 1.f - std::exp (-1.f / (0.001f * fs));
             fall = 1.f - std::exp (-1.f / (0.03f * fs));
         }
-        float top[2];
-        for (int c = 0; c < 2; ++c) top[c] = filters[0].run (x[c], c);
-        const float a = std::max (std::abs (x[0]), std::abs (x[1])), b = std::max (std::abs (filters[1].run (top[0], 0)), std::abs (filters[1].run (top[1], 1)));
+        // Cruce de 24 dB por octava: las dos partes quedan en fase y al sumarlas vuelve el sonido entero
+        float top[2], rest[2];
+        for (int c = 0; c < 2; ++c) { top[c] = filters[1].run (filters[0].run (x[c], c), c); rest[c] = filters[3].run (filters[2].run (x[c], c), c); }
+        const float a = std::max (std::abs (x[0]), std::abs (x[1])), b = std::max (std::abs (top[0]), std::abs (top[1]));
         whole += (a > whole ? rise : fall) * (a - whole);
         high += (b > high ? rise : fall) * (b - high);
         const float over = decibels (high) - decibels (whole) - thresholdDb;
@@ -145,12 +146,12 @@ public:
         reduction += (want > reduction ? rise : fall) * (want - reduction);
         const float cut = 1.f - fromDecibels (-reduction);
         for (int c = 0; c < 2; ++c)
-            x[c] = listen ? cut * (wide ? x[c] : top[c]) : x[c] - cut * (wide ? x[c] : top[c]);
+            x[c] = listen ? cut * (wide ? x[c] : top[c]) : wide ? x[c] - cut * x[c] : rest[c] + top[c] - cut * top[c];
     }
     float reduction = 0.f;
 
 private:
-    std::array<Biquad, 2> filters;
+    std::array<Biquad, 4> filters;
     float whole = 0.f, high = 0.f, rise = 0.f, fall = 0.f, lastHz = 0.f;
 };
 

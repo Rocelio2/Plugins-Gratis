@@ -333,14 +333,16 @@ public:
         const float lowUp = m == eqPassive ? std::max (0.f, s.low) : s.low, lowDown = s.lowAtt + (m == eqPassive ? std::max (0.f, -s.low) : 0.f);
         if (std::abs (lowUp) > 0.001f)
         {
-            if (m == eqPassive) take (3).shelf1 (1.8f * s.lowF, lowUp, -1.f, fs);
+            if (m == eqPassive) take (3).shelf1 (1.5f * s.lowF, lowUp, -1.f, fs);
             else if (s.lowBell) take (3).peak (s.lowF, lowUp, m == eqAmerican ? width (lowUp) : 1.1f, fs);
             else if (m == eqConsole) take (3).shelf1 (s.lowF, lowUp, -1.f, fs);
             else take (3).shelf (s.lowF, lowUp, -1.f, fs);
             if (m == eqBritish) take (4).peak (2.4f * s.lowF, -0.18f * lowUp, 0.9f, fs);
         }
         // Valvula pasiva: atenuar actua algo mas arriba que subir; juntos dan peso abajo y un hueco encima
-        if (lowDown > 0.001f) take (5).shelf1 (5.5f * s.lowF, -lowDown, -1.f, fs);
+        const float shared = 0.45f * std::min (std::max (0.f, lowUp), lowDown);
+        if (lowDown > 0.001f) take (5).shelf1 (5.5f * s.lowF, shared - lowDown, -1.f, fs);
+        if (shared > 0.001f) take (4).peak (4.5f * s.lowF, -0.7f * shared, 0.7f, fs);
 
         for (int i = 0; i < 2; ++i)
             if (std::abs (s.mid[i]) > 0.001f)
