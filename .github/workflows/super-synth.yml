@@ -1,0 +1,88 @@
+name: Super Synth
+on:
+  push:
+    paths: ['SuperSynth/**', '.github/workflows/super-synth.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sonido:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Medir el motor
+        shell: pwsh
+        run: |
+          function Publish($title, $lines) {
+            $lines = @($lines | Where-Object { $_ })
+            for ($i = 0; $i -lt $lines.Count -and $i -lt 300; $i += 40) {
+              $t = ($lines[$i..([Math]::Min($i + 39, $lines.Count - 1))] -join '%0A')
+              Write-Output "::notice title=$title::$t"
+            }
+          }
+          cmake -S SuperSynth/pruebas -B b -A x64 | Out-Null
+          $log = cmake --build b --config Release
+          if ($LASTEXITCODE -ne 0) { Publish 'compilacion' ($log | Select-String 'error'); $log; exit 1 }
+          $r = & ./b/Release/medir.exe
+          $code = $LASTEXITCODE
+          $r
+          Publish 'medidas' $r
+          exit $code
+  windows:
+    if: "!contains(github.event.head_commit.message, '[solo sonido]')"
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S SuperSynth -B build -A x64 -DCAPTURAS=ON
+      - name: Compilar
+        shell: pwsh
+        run: |
+          $log = cmake --build build --config Release --parallel
+          $code = $LASTEXITCODE
+          $log
+          if ($code -ne 0) { $log | Select-String 'error' | Select-Object -Unique -First 9 | ForEach-Object { Write-Output "::error::$_" } }
+          exit $code
+      - name: Guardar el plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuperSynth-Windows
+          path: |
+            build/SuperSynth_artefacts/Release/VST3
+            build/SuperSynth_artefacts/Release/Standalone
+          if-no-files-found: error
+      - name: Capturas y pruebas de la ventana
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem build -Recurse -Filter Captura.exe | Select-Object -First 1).FullName
+          $r = & $exe capturas
+          $code = $LASTEXITCODE
+          $r
+          Write-Output "::notice title=ventana::codigo $code%0A$($r -join '%0A')"
+          exit $code
+      # Deja las capturas de la ventana en la rama vista-previa-super
+      - name: Publicar capturas
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd capturas
+          git init -q -b vista-previa-super
+          git config user.name "Super Synth"
+          git config user.email "noreply@users.noreply.github.com"
+          git add .
+          git commit -q -m "Capturas de la interfaz"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" vista-previa-super
+      - name: Probar el VST3 con pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $vst = (Resolve-Path "build/SuperSynth_artefacts/Release/VST3/Super Synth.vst3").Path
+          $p = Start-Process ./pluginval/pluginval.exe -ArgumentList "--strictness-level 5 --validate `"$vst`"" -Wait -PassThru -NoNewWindow
+          exit $p.ExitCode
