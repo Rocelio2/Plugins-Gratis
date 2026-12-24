@@ -93,6 +93,21 @@ int main (int, char** argv)
     check (p.bandCuts[0].load() + p.bandCuts[1].load() + p.bandCuts[2].load() > 1.f, "medidores por bandas");
     p.removeFromChain (mDist); p.removeFromChain (mSat); p.removeFromChain (mEq); p.removeFromChain (mComp); content.showPage (1); shot ("13_editar_multibanda.png");
     p.place (mDist, 0); p.removeFromChain (mMulti); content.refresh(); shot ("14_editar_distorsion.png");
+    { // Sampler: cargar un archivo, tocarlo con MIDI, guardarlo en el proyecto y conservarlo al cambiar de preset
+      const auto file = juce::File::createTempFile (".wav"); juce::AudioBuffer<float> tone (1, 44100);
+      for (int i = 0; i < 44100; ++i) tone.setSample (0, i, 0.6f * std::exp (-2.5f * (float) i / 44100.f) * std::sin (6.2831853f * 220.f * (float) i / 44100.f) * (0.7f + 0.3f * std::sin ((float) i * 0.0011f)));
+      { juce::WavAudioFormat wav; std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (new juce::FileOutputStream (file), 44100, 1, 16, {}, 0)); w->writeFromAudioSampleBuffer (tone, 0, 44100); }
+      auto level = [&] (ReverbProcessor& q) { juce::AudioBuffer<float> quiet (2, 512); quiet.clear(); juce::MidiBuffer notes; notes.addEvent (juce::MidiMessage::noteOn (1, 60, 1.f), 100); q.processBlock (quiet, notes); const float before = quiet.getMagnitude (0, 0, 100); q.processBlock (quiet, midi); return before > 0.0001f ? -1.f : quiet.getMagnitude (0, 512); };
+      check (p.acceptsMidi() && p.loadSample (file) && p.sample() != nullptr && p.sample()->size() == 44100, "cargar un audio en el Sampler");
+      ReverbProcessor a; a.setParam (pOnReverb, 0.f); a.setParam (pOnSampler, 1.f); a.loadSample (file); a.prepareToPlay (48000, 512); const float direct = level (a); file.deleteFile(); check (direct > 0.2f, "tocar el Sampler con MIDI");
+      juce::MemoryBlock project; a.getStateInformation (project); ReverbProcessor b; b.setStateInformation (project.getData(), (int) project.getSize()); b.prepareToPlay (48000, 512);
+      check (b.sampleName() == a.sampleName() && std::abs (level (b) - direct) < 0.001f, "el audio se guarda dentro del proyecto"); a.applyPreset (3); check (a.chain().front() == mSampler && a.sample() != nullptr, "un preset no quita el Sampler");
+      juce::File broken = juce::File::createTempFile (".wav"); broken.replaceWithText ("no es audio"); check (! b.loadSample (broken) && b.sample() != nullptr, "un archivo malo no borra el audio"); broken.deleteFile();
+      p.place (mSampler, 0); p.setParam (pYMode, 2.f); p.setParam (pYStart, 5.f); p.setParam (pYEnd, 90.f); p.setParam (pYLStart, 35.f); p.keyboard.noteOn (1, 60, 1.f); audio.clear(); p.processBlock (audio, midi); midi.clear(); p.processBlock (audio, midi);
+      content.showPage (0); shot ("15_sampler_fila.png"); content.editModule (mSampler); shot ("16_editar_sampler.png");
+      SampleView view (p, false); view.setSize (1000, 100); view.moveMarker (0, 200.f); check (std::abs (p.value (pYStart) - 20.f) < 0.1f, "mover el inicio con el mouse");
+      p.keyboard.noteOff (1, 60, 0.f); midi.clear(); p.removeFromChain (mSampler); }
+    p.place (mFilter, 0); p.setParam (pFType, 7.f); content.editModule (mFilter); shot ("17_editar_filtro.png"); p.removeFromChain (mFilter);
     { std::vector<float> before; auto master = [&] { std::vector<float> v; for (int i = 0; i < kNumParams; ++i) if ((kParams[i].module >= mMRes && kParams[i].module <= mMLim) || i >= pOnMRes) v.push_back (p.value (i)); return v; };
       auto effects = [&] { std::vector<float> v; for (int i = 0; i < pOnMRes; ++i) if (kParams[i].module < mMRes || kParams[i].module == mGlobal) v.push_back (p.value (i)); return v; };
       before = master(); for (int i = 0; i < (int) getPresets().size(); ++i) p.applyPreset (i); check (master() == before, "los presets de efectos no tocan Master");

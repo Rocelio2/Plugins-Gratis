@@ -1,5 +1,5 @@
 #pragma once
-#include "EqGraph.h"
+#include "SampleView.h"
 
 // Menu con los presets de un solo efecto
 inline void openModulePresets (ReverbProcessor& p, int module, juce::Component& button)
@@ -78,6 +78,7 @@ public:
                 if (kParams[i].basic == 2) main.reset (c); else minor.add (c);
             }
         if (m == mEq) { eq = std::make_unique<EqGraph> (p, m, true); addAndMakeVisible (*eq); }
+        if (m == mSampler) { wave = std::make_unique<SampleView> (p, true); addAndMakeVisible (*wave); }
         addAndMakeVisible (power);
         addAndMakeVisible (cross);
         addAndMakeVisible (presets);
@@ -134,6 +135,7 @@ public:
         r.removeFromTop (92);
         if (ReverbProcessor::hasMeter (module)) meter = r.removeFromBottom (module == mMulti ? 78 : 24).reduced (5, 3);
         if (eq) eq->setBounds (r.removeFromBottom (72).reduced (5, 3));
+        if (wave) wave->setBounds (r.removeFromBottom (72).reduced (5, 3));
         if (module == mPump) shape = r.removeFromBottom (56).reduced (5, 3);
         const int h = minor.isEmpty() ? 0 : juce::jmin (92, r.getHeight() / minor.size());
         for (auto* c : minor)
@@ -160,6 +162,7 @@ private:
     juce::OwnedArray<ParamControl> minor;
     std::unique_ptr<ParamControl> main;
     std::unique_ptr<EqGraph> eq;
+    std::unique_ptr<SampleView> wave;
     juce::Rectangle<int> meter, shape;
     bool lit = true, dragging = false;
 };
@@ -307,6 +310,8 @@ public:
         presets.setVisible (m >= 0);
         power.reset();
         eq.reset();
+        wave.reset();
+        keys.reset();
         if (m >= 0)
         {
             power = std::make_unique<PowerButton> (processor, m);
@@ -314,6 +319,16 @@ public:
             for (int i = 0; i < kNumParams; ++i)
                 if (kParams[i].module == m)
                     addAndMakeVisible (controls.add (new ParamControl (processor, i, juce::Colour (kModules[m].colour), false)));
+        }
+        if (m == mSampler)
+        {
+            wave = std::make_unique<SampleView> (processor, false);
+            keys = std::make_unique<juce::MidiKeyboardComponent> (processor.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard);
+            keys->setAvailableRange (24, 107);
+            keys->setWantsKeyboardFocus (false);
+            keys->setScrollButtonsVisible (false);
+            addAndMakeVisible (*wave);
+            addAndMakeVisible (*keys);
         }
         if (! eqBandsOf (m).empty()) { eq = std::make_unique<EqGraph> (processor, m); addAndMakeVisible (*eq); }
         resized();
@@ -385,6 +400,13 @@ public:
             place (0, own, r.withTrimmedBottom (8), own);
             place (own, n, ownBand.withTrimmedTop (26).reduced (10, 6), n - own);
         }
+        else if (module == mSampler)
+        {
+            wave->setBounds (r.removeFromTop (100));
+            keys->setBounds (r.removeFromBottom (54));
+            keys->setKeyWidth ((float) keys->getWidth() / 49.f); // siete octavas
+            place (0, n, r.reduced (0, 4), 9);
+        }
         else if (module == mMulti)
             place (0, n, r, 5);
         else if (module == mEq)
@@ -404,6 +426,8 @@ private:
     int module = -1;
     juce::TextButton presets;
     std::unique_ptr<EqGraph> eq;
+    std::unique_ptr<SampleView> wave;
+    std::unique_ptr<juce::MidiKeyboardComponent> keys;
     juce::Rectangle<int> ownBand;
     juce::OwnedArray<ParamControl> controls;
     std::unique_ptr<PowerButton> power;
@@ -686,7 +710,7 @@ public:
     // Otras palabras con las que se puede buscar
     static juce::String alias (int m)
     {
-        return m == mPitch ? " tono bajar subir octava transponer" : m == mMulti ? " compresor por bandas" : m == mPump ? " bombeo ducking" : m == mSat ? " saturador saturacion" : m == mReverb ? " plate spring shimmer" : m == mDelay ? " eco" : m == mGate ? " gate" : m == mWobble ? " wow flutter" : m == mEq ? " ecualizador" : "";
+        return m == mFilter ? " wah vocales palabras talkbox peine" : m == mSampler ? " instrumento muestra adsr teclado zampler" : m == mPitch ? " tono bajar subir octava transponer" : m == mMulti ? " compresor por bandas" : m == mPump ? " bombeo ducking" : m == mSat ? " saturador saturacion" : m == mReverb ? " plate spring shimmer" : m == mDelay ? " eco" : m == mGate ? " gate" : m == mWobble ? " wow flutter" : m == mEq ? " ecualizador" : "";
     }
     void openList()
     {

@@ -28,30 +28,132 @@ private:
     float phase = 0.f, smooth[2] { 1.f, 1.f };
 };
 
-class LofiFilter
+// Filtro con movimiento: modos clasicos, peine y vocales que se encadenan como palabras
+class MovingFilter
 {
 public:
-    void reset() { for (auto& c : ch) c = {}; phase = 0.f; }
-    void process (float* x, float fs, int type, float hz, float resonance, float lfoDepth, float lfoHz)
+    enum Type { kLow, kHigh, kBand, kNotch, kLow24, kHigh24, kComb, kVowel };
+    struct Settings { int type; float hz, resonance, depth, rate, beat; int shape; float stereo, follow, release; int word; float vowel, mix; };
+
+    void prepare (float fs) { for (auto& c : ch) c.comb.allocate ((int) (fs / 20.f) + 8); }
+    void reset()
     {
-        phase += lfoHz / fs;
+        for (auto& c : ch) { for (auto& s : c.stage) s = {}; c.comb.clear(); c.move = 0.f; c.delay = 0.f; c.last = 0.f; c.held = 0.f; }
+        phase = env = 0.f;
+        tick = 0;
+        lastType = -1;
+    }
+    void process (float* x, float fs, const Settings& s)
+    {
+        if (s.type != lastType)
+        {
+            // Al cambiar de modo entra poco a poco, sin clic
+            lastType = s.type;
+            fade = 0.f;
+            tick = 0;
+            for (auto& c : ch) { for (auto& f : c.stage) f = {}; c.comb.clear(); }
+        }
+        fade += (1.f - std::exp (-1.f / (0.005f * fs))) * (1.f - fade);
+        phase += s.rate / fs;
         phase -= std::floor (phase);
-        const float moved = hz * std::pow (2.f, 2.f * lfoDepth * std::sin (6.2831853f * phase));
-        const float g = std::tan (3.1415927f * std::min (std::max (moved, 20.f), 0.45f * fs) / fs), k = 1.41f - 1.29f * resonance;
-        const float a1 = 1.f / (1.f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+        const float loud = std::max (std::abs (x[0]), std::abs (x[1]));
+        env += (1.f - std::exp (-1000.f / ((loud > env ? 3.f : std::max (5.f, s.release)) * fs))) * (loud - env);
+        const float slew = 1.f - std::exp (-1.f / (0.002f * fs));
+        // -48 dB o menos no mueve nada; 0 dB lo mueve entero
+        if (tick == 0) follow = s.follow * std::min (1.f, std::max (0.f, 1.f + 20.f * std::log10 (std::max (env, 1.0e-6f)) / 48.f));
         for (int c = 0; c < 2; ++c)
         {
-            auto& s = ch[c];
-            const float v3 = x[c] - s.b, v1 = a1 * s.a + a2 * v3, v2 = s.b + a2 * s.a + a3 * v3;
-            s.a = 2.f * v1 - s.a;
-            s.b = 2.f * v2 - s.b;
-            x[c] = type == 0 ? v2 : type == 1 ? x[c] - k * v1 - v2 : k * v1;
+            auto& h = ch[c];
+            float p = (s.beat >= 0.f ? s.beat : phase) + (c == 0 ? 0.f : 0.5f * s.stereo);
+            p -= std::floor (p);
+            if (p < h.last) { seed = seed * 1664525u + 1013904223u; h.held = (float) (seed >> 8) / 8388608.f - 1.f; }
+            h.last = p;
+            const float wave = s.shape == 0 ? std::sin (6.2831853f * p) : s.shape == 1 ? 1.f - 4.f * std::abs (p - 0.5f) : s.shape == 2 ? 2.f * p - 1.f
+                             : s.shape == 3 ? 1.f - 2.f * p : s.shape == 4 ? (p < 0.5f ? 1.f : -1.f) : h.held;
+            h.move += slew * (wave - h.move);
+            if (tick == 0) tune (h, fs, s);
+
+            const float in = x[c];
+            float y = 0.f;
+            if (s.type == kComb)
+            {
+                h.delay += slew * (h.wantedDelay - h.delay);
+                const float fb = 0.4f + 0.55f * s.resonance;
+                const float v = in + fb * h.comb.read (h.delay);
+                h.comb.push (v);
+                y = v * std::sqrt (1.f - fb * fb);
+            }
+            else if (s.type == kVowel)
+                for (int i = 0; i < 3; ++i) { h.stage[i].run (in); y += h.gain[i] * h.stage[i].band; }
+            else
+            {
+                auto& a = h.stage[0];
+                a.run (in);
+                y = s.type == kLow || s.type == kLow24 ? a.low : s.type == kHigh || s.type == kHigh24 ? a.high : s.type == kBand ? a.band : in - a.band;
+                if (s.type == kLow24 || s.type == kHigh24) { auto& b = h.stage[1]; b.run (y); y = s.type == kLow24 ? b.low : b.high; }
+            }
+            x[c] = in + fade * s.mix * (y - in);
         }
+        tick = (tick + 1) & 7;
     }
 
 private:
-    struct Channel { float a = 0.f, b = 0.f; } ch[2];
-    float phase = 0.f;
+    struct Stage
+    {
+        float a = 0.f, b = 0.f, g = 0.1f, k = 1.f, low = 0.f, band = 0.f, high = 0.f;
+        void set (float hz, float damping, float fs) { g = std::tan (3.1415927f * std::min (std::max (hz, 20.f), 0.45f * fs) / fs); k = damping; }
+        void run (float x)
+        {
+            const float a1 = 1.f / (1.f + g * (g + k)), v3 = x - b, v1 = a1 * (a + g * v3), v2 = b + g * v1;
+            a = 2.f * v1 - a;
+            b = 2.f * v2 - b;
+            low = v2; band = k * v1; high = x - band - v2;
+        }
+    };
+    struct Channel { Stage stage[3]; ReverbEngine::Delay comb; float move = 0.f, delay = 0.f, wantedDelay = 100.f, last = 0.f, held = 0.f, gain[3] {}; };
+
+    void tune (Channel& h, float fs, const Settings& s)
+    {
+        if (s.type == kVowel) { speak (h, fs, s); return; }
+        const float hz = std::min (0.45f * fs, std::max (20.f, s.hz * std::pow (2.f, 2.f * s.depth * h.move + 5.f * follow)));
+        if (s.type == kComb)
+        {
+            h.wantedDelay = std::max (2.f, fs / hz);
+            if (h.delay < 2.f) h.delay = h.wantedDelay;
+            return;
+        }
+        const bool steep = s.type == kLow24 || s.type == kHigh24;
+        h.stage[0].set (hz, steep ? 1.848f : 1.41f - 1.29f * s.resonance, fs);
+        if (steep) h.stage[1].set (hz, 0.765f * (1.f - 0.88f * s.resonance), fs);
+    }
+    // Cada vocal son tres resonancias de la boca; entre una y otra se pasa poco a poco
+    void speak (Channel& h, float fs, const Settings& s)
+    {
+        static constexpr float hz[5][3] = { { 750, 1300, 2600 }, { 480, 2000, 2650 }, { 290, 2300, 3000 }, { 490, 880, 2500 }, { 330, 700, 2400 } };
+        static constexpr float gain[5][3] = { { 1.f, 0.7f, 0.35f }, { 1.f, 0.6f, 0.4f }, { 1.f, 0.5f, 0.4f }, { 1.f, 0.6f, 0.15f }, { 1.f, 0.4f, 0.08f } };
+        enum { A, E, I, O, U };
+        struct Word { int length, vowels[5]; };
+        static constexpr Word words[] = { { 5, { A, E, I, O, U } }, { 3, { U, A, U } }, { 2, { I, A } }, { 2, { E, I } }, { 3, { O, I, E } }, { 2, { A, I } }, { 4, { I, A, O, U } } };
+        const auto& w = words[s.word];
+        const float at = std::min (1.f, std::max (0.f, s.vowel + 0.5f * s.depth * h.move + follow)) * (float) (w.length - 1);
+        const int i = std::min (w.length - 2, (int) at);
+        const float f = at - (float) i;
+        const int from = w.vowels[i], to = w.vowels[i + 1];
+        // Corte cambia el tamano de la voz: bajo, mas grande; alto, mas pequena
+        const float size = std::min (1.7f, std::max (0.6f, std::sqrt (s.hz / 2500.f))), width = 1.6f * std::pow (0.25f, s.resonance);
+        static constexpr float bandwidth[] = { 110.f, 140.f, 200.f };
+        for (int n = 0; n < 3; ++n)
+        {
+            const float centre = size * hz[from][n] * std::pow (hz[to][n] / hz[from][n], f);
+            h.stage[n].set (centre, width * bandwidth[n] / centre * size, fs);
+            h.gain[n] = (n == 1 ? -1.f : 1.f) * 2.4f * std::pow (width, -0.35f) * (gain[from][n] + f * (gain[to][n] - gain[from][n]));
+        }
+    }
+
+    Channel ch[2];
+    float phase = 0.f, env = 0.f, follow = 0.f, fade = 0.f;
+    unsigned seed = 7;
+    int tick = 0, lastType = -1;
 };
 
 class Speaker

@@ -7,6 +7,12 @@ inline juce::String utf8 (const char* s) { return juce::String::fromUTF8 (s); }
 inline juce::String valueText (int p, float v)
 {
     const juce::String unit (kParams[p].unit);
+    if (unit == " nota")
+    {
+        static const char* const notes[] = { "Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si" };
+        const int n = juce::roundToInt (v);
+        return juce::String (notes[n % 12]) + " " + juce::String (n / 12 - 2);
+    }
     if (unit == " Hz" && kParams[p].max > 50.f)
         return v >= 1000.f ? juce::String (v * 0.001f, 1) + " kHz" : juce::String (juce::roundToInt (v)) + unit;
     const int decimals = unit == " s" || unit == " Hz" || unit == " Q" || unit == " x" ? 2 : unit == " dB" || unit == " :1" ? 1 : 0;
@@ -83,10 +89,12 @@ public:
         if (! readPreset (getPresets()[(size_t) index], v, o))
             return;
         for (int p = 0; p < kNumParams; ++p)
-            if (p != pOut && ! (kParams[p].module >= mMRes && kParams[p].module <= mMLim) && p < pOnMRes)
+            if (p != pOut && kParams[p].module != mSampler && p != pOnSampler && ! (kParams[p].module >= mMRes && kParams[p].module <= mMLim) && p < pOnMRes)
                 setParam (p, v[(size_t) p]);
+        // El Sampler es tu instrumento: sigue puesto, delante de los efectos del preset
+        std::stable_partition (o.begin(), o.end(), [] (int m) { return m == mSampler; });
         order = o;
-        present = 0;
+        present = present.load() & (1u << mSampler);
         state.state.setProperty ("preset", index, nullptr);
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
@@ -98,7 +106,8 @@ public:
         auto v = EffectChain::defaults();
         if (! readValues (preset.values, v)) return;
         for (int p = 0; p < kNumParams; ++p)
-            if (kParams[p].module == module && p != pAKey && p != pAScale && p != pTKey && p != pTScale && p != pZGo)
+            if (kParams[p].module == module && p != pAKey && p != pAScale && p != pTKey && p != pTScale && p != pZGo
+                && p != pYRoot && p != pYStart && p != pYEnd && p != pYLStart) // la nota y los puntos son de tu audio
                 setParam (p, v[(size_t) p]);
         setParam (pOnReverb + module, 1.f);
     }
@@ -126,9 +135,12 @@ public:
         rate = sampleRate;
     }
 
-    void processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) override
+    void processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) override
     {
         juce::ScopedNoDenormals noDenormals;
+        keyboard.processNextMidiBuffer (midi, 0, buffer.getNumSamples(), true);
+        const auto* playing = current.load();
+        chainEngine.setSample (playing);
         if (auto* head = getPlayHead())
             if (auto position = head->getPosition())
                 if (auto b = position->getBpm())
@@ -155,8 +167,10 @@ public:
                 if (const int ch = getChannelIndexInProcessBlockBuffer (true, 1, c); ch < buffer.getNumChannels())
                     side[c] = buffer.getReadPointer (ch);
         float peak = 0.f, limited = 0.f;
+        auto event = midi.cbegin();
         for (int i = 0; i < buffer.getNumSamples(); ++i)
         {
+            for (; event != midi.cend() && (*event).samplePosition <= i; ++event) handleMidi ((*event).getMessage());
             float l = left[i], r = stereoIn ? right[i] : l;
             chainEngine.setSidechain (side[0] != nullptr ? side[0][i] : 0.f, side[1] != nullptr ? side[1][i] : 0.f);
             chainEngine.process (l, r);
@@ -169,6 +183,9 @@ public:
         level = juce::jmax (peak, level.load() * 0.85f);
         for (int m = 0; m < kNumModules; ++m) ducks[(size_t) m] = chainEngine.duckDb (m);
         for (int b = 0; b < 3; ++b) bandCuts[(size_t) b] = chainEngine.bandDb (b);
+        for (; event != midi.cend(); ++event) handleMidi ((*event).getMessage());
+        samplePosition = chainEngine.samplePosition();
+        inUse = playing;
         compMeter = chainEngine.compReduction();
         limitMeter = juce::jmax (limited, limitMeter.load() * 0.9f);
         wantedLatency = chainEngine.latency();
@@ -192,9 +209,9 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return "Multi Efecto"; }
-    bool acceptsMidi() const override { return false; }
+    bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return juce::jmax (isOn (mReverb) ? value (pDecay) : 0.f, isOn (mDelay) ? 20.f : 0.f) + 0.5; }
+    double getTailLengthSeconds() const override { return juce::jmax (isOn (mReverb) ? value (pDecay) : 0.f, isOn (mDelay) ? 20.f : 0.f, isOn (mSampler) ? 0.001f * value (pYRel) : 0.f) + 0.5; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}
@@ -209,6 +226,14 @@ public:
             text << juce::String::charToString ((juce::juce_wchar) kModules[m].letter);
         copy.setProperty ("order", text, nullptr);
         copy.setProperty ("present", (int) present.load(), nullptr);
+        {
+            const juce::ScopedLock lock (sampleLock);
+            if (encoded.isNotEmpty())
+            {
+                copy.setProperty ("sample", encoded, nullptr);
+                copy.setProperty ("sampleName", nameOfSample, nullptr);
+            }
+        }
         if (auto xml = copy.createXml())
             copyXmlToBinary (*xml, dest);
     }
@@ -217,13 +242,43 @@ public:
         auto xml = getXmlFromBinary (data, bytes);
         if (xml == nullptr || ! xml->hasTagName (state.state.getType()))
             return;
-        const auto tree = juce::ValueTree::fromXml (*xml);
+        auto tree = juce::ValueTree::fromXml (*xml);
+        restoreSample (tree.getProperty ("sample").toString(), tree.getProperty ("sampleName").toString());
+        // El audio se guarda aparte para no copiarlo en cada cambio
+        tree.removeProperty ("sample", nullptr);
+        tree.removeProperty ("sampleName", nullptr);
         Order o {};
         if (packOrder (tree.getProperty ("order").toString().toRawUTF8(), o))
             order = o;
         present = (std::uint32_t) (int) tree.getProperty ("present", 0);
         state.replaceState (tree);
     }
+
+    //== Audio del Sampler
+    static constexpr double kMaxSampleSeconds = 60.0;
+    const SampleData* sample() const { return current.load(); }
+    juce::String sampleName() const { const juce::ScopedLock lock (sampleLock); return nameOfSample; }
+    bool loadSample (const juce::File& file)
+    {
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        const std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+        juce::AudioBuffer<float> audio;
+        if (reader == nullptr || ! readAudio (*reader, audio)) return false;
+        const float peak = audio.getMagnitude (0, audio.getNumSamples());
+        if (peak > 1.f) audio.applyGain (1.f / peak);
+        // Copia sin perdida, dentro del proyecto: sigue sonando aunque muevas o borres el archivo
+        juce::MemoryBlock bytes;
+        juce::FlacAudioFormat flac;
+        juce::WavAudioFormat wav;
+        if (! writeAudio (flac, bytes, audio, reader->sampleRate) && ! writeAudio (wav, bytes, audio, reader->sampleRate)) return false;
+        useSample (audio, reader->sampleRate, juce::Base64::toBase64 (bytes.getData(), bytes.getSize()),
+                   file.getFileName() + (reader->lengthInSamples > audio.getNumSamples() ? " (primeros 60 s)" : ""));
+        updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+        return true;
+    }
+    std::atomic<float> samplePosition { -1.f };
+    juce::MidiKeyboardState keyboard;
 
     juce::AudioProcessorValueTreeState state;
     std::atomic<float> level { 0.f }, compMeter { 0.f }, limitMeter { 0.f };
@@ -273,6 +328,74 @@ private:
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
 
+    void handleMidi (const juce::MidiMessage& m)
+    {
+        if (m.isNoteOn()) chainEngine.noteOn (m.getNoteNumber(), m.getFloatVelocity());
+        else if (m.isNoteOff()) chainEngine.noteOff (m.getNoteNumber());
+        else if (m.isAllNotesOff() || m.isAllSoundOff()) chainEngine.allNotesOff();
+        else if (m.isController() && m.getControllerNumber() == 64) chainEngine.pedal (m.getControllerValue() >= 64);
+        else if (m.isPitchWheel()) chainEngine.pitchBend (2.f * (float) (m.getPitchWheelValue() - 8192) / 8192.f);
+    }
+
+    static bool readAudio (juce::AudioFormatReader& reader, juce::AudioBuffer<float>& audio)
+    {
+        if (reader.sampleRate < 1000.0 || reader.numChannels < 1) return false;
+        const int length = (int) juce::jmin ((double) reader.lengthInSamples, kMaxSampleSeconds * reader.sampleRate);
+        if (length < 64) return false;
+        audio.setSize (2, length);
+        audio.clear();
+        return reader.read (&audio, 0, length, 0, true, true);
+    }
+    static bool writeAudio (juce::AudioFormat& format, juce::MemoryBlock& bytes, const juce::AudioBuffer<float>& audio, double sampleRate)
+    {
+        bytes.reset();
+        auto stream = std::make_unique<juce::MemoryOutputStream> (bytes, false);
+        std::unique_ptr<juce::AudioFormatWriter> writer (format.createWriterFor (stream.get(), sampleRate, 2, 24, {}, 5));
+        if (writer == nullptr) return false;
+        stream.release(); // ahora es del escritor
+        return writer->writeFromAudioSampleBuffer (audio, 0, audio.getNumSamples());
+    }
+    void restoreSample (const juce::String& text, const juce::String& name)
+    {
+        {
+            const juce::ScopedLock lock (sampleLock);
+            if (text == encoded) return;
+        }
+        juce::MemoryOutputStream bytes;
+        if (text.isNotEmpty() && juce::Base64::convertFromBase64 (bytes, text))
+        {
+            juce::AudioFormatManager formats;
+            formats.registerFormat (new juce::FlacAudioFormat(), true);
+            formats.registerFormat (new juce::WavAudioFormat(), false);
+            const std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (std::make_unique<juce::MemoryInputStream> (bytes.getData(), bytes.getDataSize(), false)));
+            juce::AudioBuffer<float> audio;
+            if (reader != nullptr && readAudio (*reader, audio)) { useSample (audio, reader->sampleRate, text, name); return; }
+        }
+        const juce::ScopedLock lock (sampleLock);
+        encoded.clear();
+        nameOfSample.clear();
+        current = nullptr;
+    }
+    void useSample (const juce::AudioBuffer<float>& audio, double sampleRate, const juce::String& text, const juce::String& name)
+    {
+        auto data = std::make_unique<SampleData>();
+        data->rate = (float) sampleRate;
+        for (int c = 0; c < 2; ++c) data->ch[c].assign (audio.getReadPointer (c), audio.getReadPointer (c) + audio.getNumSamples());
+        const juce::ScopedLock lock (sampleLock);
+        encoded = text;
+        nameOfSample = name;
+        current = data.get();
+        samples.push_back (std::move (data));
+    }
+    // Borra los audios anteriores solo cuando el hilo de audio ya usa el nuevo
+    void freeOldSamples()
+    {
+        const juce::ScopedLock lock (sampleLock);
+        const auto* now = current.load();
+        if (samples.empty() || inUse.load() != now) return;
+        samples.erase (std::remove_if (samples.begin(), samples.end(), [now] (const auto& s) { return s.get() != now; }), samples.end());
+    }
+
     void pushParams()
     {
         static constexpr float beats[] = { 0.f, 2.f, 1.f, 0.75f, 0.5f, 1.f / 3.f, 0.25f };
@@ -288,10 +411,15 @@ private:
 
     void timerCallback() override
     {
+        freeOldSamples();
         if (wantedLatency.load() != getLatencySamples())
             setLatencySamples (wantedLatency.load());
     }
 
+    juce::CriticalSection sampleLock; // nunca lo toma el hilo de audio
+    std::vector<std::unique_ptr<SampleData>> samples;
+    std::atomic<const SampleData*> current { nullptr }, inUse { nullptr };
+    juce::String encoded, nameOfSample;
     EffectChain chainEngine;
     double bpm = 120.0;
     std::array<std::atomic<float>*, kNumParams> values {};

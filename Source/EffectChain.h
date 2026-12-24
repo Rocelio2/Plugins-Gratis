@@ -5,6 +5,7 @@
 #include "Color.h"
 #include "LoFi.h"
 #include "Pitch.h"
+#include "Sampler.h"
 #include "Tuner.h"
 
 using DelayLine = ReverbEngine::Delay;
@@ -64,6 +65,8 @@ public:
         magnetic.prepare (fs);
         brake.prepare (fs);
         pitch.prepare (fs);
+        sampler.prepare (fs);
+        filter.prepare (fs);
         beatStep = 2.0 / (double) fs;
         tamer.prepare (fs);
         limiter.prepare (fs);
@@ -83,6 +86,7 @@ public:
         duckEnv[0] = duckEnv[1] = external = 0.f;
         for (auto& d : ducked) d = 0.f;
         counter = 0;
+        sampler.reset();
         pingNow = target[pPing];
         for (int m = 0; m < kAllModules; ++m)
         {
@@ -95,6 +99,15 @@ public:
         dcCoef = lowpass (8.f);
         control();
     }
+
+    //== Notas para el Sampler
+    void setSample (const SampleData* d) { sampler.setSample (d); }
+    void noteOn (int note, float velocity) { if (isOn (mSampler)) { controlSampler(); sampler.noteOn (note, velocity); } }
+    void noteOff (int note) { sampler.noteOff (note); }
+    void pedal (bool down) { sampler.setPedal (down); }
+    void pitchBend (float semitones) { sampler.setBend (semitones); }
+    void allNotesOff() { sampler.allNotesOff(); }
+    float samplePosition() const { return isOn (mSampler) ? sampler.position() : -1.f; }
 
     void setParams (const Values& v) { target = v; engine.setParams (reverbParams()); }
     // Posicion en pulsos, para lo que va al tempo. Sin posicion (transporte parado) sigue sola.
@@ -114,8 +127,14 @@ public:
     {
         if (counter == 0) control();
         counter = (counter + 1) % 16;
-        const float dry[2] = { left, right };
-        dryPeak = std::max (std::abs (left), std::abs (right));
+        float dry[2] = { left, right };
+        // El Sampler cuenta como sonido original: tambien activa el ducking y la puerta
+        if (isOn (mSampler) || amount[mSampler] > 0.f)
+        {
+            sampler.render (sampled);
+            for (int c = 0; c < 2; ++c) dry[c] += amount[mSampler] * ((0.01f * cur[pYIn] - 1.f) * dry[c] + sampled[c]);
+        }
+        dryPeak = std::max (std::abs (dry[0]), std::abs (dry[1]));
         dryEnv += (dryPeak > dryEnv ? duckAttack : duckRelease) * (dryPeak - dryEnv);
         for (int i = 0; i < 2; ++i) duckEnv[i] += (dryPeak > duckEnv[i] ? duckAttack : duckHold) * (dryPeak - duckEnv[i]);
         gateEnv = std::max (dryPeak, gateEnv * gateRelease);
@@ -135,9 +154,9 @@ public:
             const int m = order[(size_t) slot];
             const bool on = isOn (m);
             amount[m] += fastSlew * ((on ? 1.f : 0.f) - amount[m]);
-            if (! on && amount[m] < 0.0005f) { amount[m] = 0.f; running[m] = false; continue; }
+            if (! on && amount[m] < 0.0005f) { if (m == mSampler && running[m]) sampler.reset(); amount[m] = 0.f; running[m] = false; continue; }
             if (! running[m]) { resetModule (m); running[m] = true; }
-            const bool separate = m == mEq || m == mComp || m == mGate || m == mDelay || m == mNoise || m == mTrem || m == mPump;
+            const bool separate = m == mSampler || m == mEq || m == mComp || m == mGate || m == mDelay || m == mNoise || m == mTrem || m == mPump;
             if (! separate)
             {
                 for (int c = 0; c < 2; ++c) { w[c] += tail[c]; tail[c] = 0.f; }
@@ -211,8 +230,16 @@ private:
                 for (int c = 0; c < 2; ++c) { x[c] *= g; tail[c] *= g; }
                 break;
             }
+            case mSampler: for (int c = 0; c < 2; ++c) { x[c] = 0.01f * cur[pYIn] * x[c] + sampled[c]; tail[c] *= 0.01f * cur[pYIn]; } break;
             case mPitch:  pitch.process (x, target[pISemi] + 0.01f * cur[pIFine], cur[pIGlide], 0.01f * cur[pIMix]); break;
-            case mFilter: filter.process (x, fs, (int) target[pFType], cur[pFCut], 0.01f * cur[pFRes], 0.01f * cur[pFLfo], cur[pFLRate]); break;
+            case mFilter:
+            {
+                static constexpr float beats[] = { 0.f, 4.f, 2.f, 1.f, 0.5f, 1.f / 3.f, 0.25f };
+                const int sync = (int) target[pFSync];
+                filter.process (x, fs, { (int) target[pFType], cur[pFCut], 0.01f * cur[pFRes], 0.01f * cur[pFLfo], cur[pFLRate], sync > 0 ? beatPhase (beats[sync]) : -1.f, (int) target[pFShape],
+                                         0.01f * cur[pFStereo], 0.01f * cur[pFEnv], cur[pFRel], (int) target[pFWord], 0.01f * cur[pFVowel], 0.01f * cur[pFMix] });
+                break;
+            }
             case mSpeaker: speaker.process (x, fs, (int) target[pOType], 0.01f * cur[pODrive], 0.01f * cur[pOMono], 0.01f * cur[pOMix]); break;
             case mPhaser: phaser.process (x, fs, cur[pHRate], 0.01f * cur[pHDepth], 0.01f * cur[pHFb], 0.01f * cur[pHMix]); break;
             case mBrake:  brake.process (x, target[pZGo] > 0.5f, cur[pZStop], cur[pZStart]); break;
@@ -482,8 +509,20 @@ private:
         y[1] *= gate;
     }
 
+    void controlSampler()
+    {
+        auto& s = sampler.settings;
+        auto pick = [this] (int p) { return (int) (target[(size_t) p] + 0.5f); };
+        s.attack = cur[pYAtk]; s.decay = cur[pYDec]; s.sustain = 0.01f * cur[pYSus]; s.release = cur[pYRel];
+        s.velocity = 0.01f * cur[pYVel]; s.glide = cur[pYGlide]; s.gain = std::pow (10.f, 0.05f * cur[pYLevel]); s.pan = 0.01f * cur[pYPan];
+        s.start = 0.01f * target[pYStart]; s.end = 0.01f * target[pYEnd]; s.loopStart = 0.01f * target[pYLStart]; s.loopFade = 0.01f * target[pYLFade];
+        s.semitones = target[pYSemi] + 0.01f * cur[pYFine]; s.cut = cur[pYCut]; s.res = 0.01f * cur[pYRes]; s.filterEnv = 0.01f * cur[pYFEnv];
+        s.vibRate = cur[pYVRate]; s.vibDepth = cur[pYVDepth]; s.reverse = target[pYRev] > 0.5f;
+        s.voices = pick (pYVoices); s.mode = pick (pYMode); s.chop = pick (pYChop); s.root = pick (pYRoot); s.filter = pick (pYFType);
+    }
     void control()
     {
+        if (isOn (mSampler)) controlSampler();
         for (int p = 0; p < kNumParams; ++p)
             cur[(size_t) p] = kParams[p].kind == kFloat ? cur[(size_t) p] + 0.02f * (target[(size_t) p] - cur[(size_t) p]) : target[(size_t) p];
         outGain = std::pow (10.f, 0.05f * cur[pOut]);
@@ -610,12 +649,14 @@ private:
     Digital digital;
     Magnetic magnetic;
     Tremolo tremolo;
-    LofiFilter filter;
+    MovingFilter filter;
     Speaker speaker;
     Pump pump;
     Phaser phaser;
     TapeStop brake;
     PitchEffect pitch;
+    Sampler sampler;
+    float sampled[2] {};
     ResonanceTamer tamer;
     std::array<Biquad, 10> masterEq;
     TransformerColour transformer;
