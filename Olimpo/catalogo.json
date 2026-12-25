@@ -1,0 +1,71 @@
+{
+  "olimpo": "1.0.0",
+  "pagina": "https://github.com/Rocelio2/Plugins-Gratis",
+  "plugins": [
+    {
+      "id": "polytheist",
+      "nombre": "Polytheist",
+      "antes": "Multi Efecto",
+      "codigo": "52737631",
+      "color": "3f9c86",
+      "efecto": true,
+      "descripcion": "28 efectos en uno: reverb, delay, EQ, compresores, afinador, distorsión, lo-fi y máster.",
+      "version": "3.0.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/polytheist-v3.0.0/Polytheist-3.0.0-Windows.zip",
+      "sha256": "2d83a67ff36d5b7ffe909ff770ec106d3173ffb268907f89c5df8ed7719c7c9a",
+      "bytes": 6005210
+    },
+    {
+      "id": "synth-atenea",
+      "nombre": "Synth Atenea",
+      "antes": "Super Synth",
+      "codigo": "53737934",
+      "color": "c9861c",
+      "efecto": false,
+      "descripcion": "Cuatro sintetizadores en uno: mono de los 70, polifónico, cinco voces y FM.",
+      "version": "1.1.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/synth-atenea-v1.1.0/SynthAtenea-1.1.0-Windows.zip",
+      "sha256": "13ee51b177300638c6ee7db68718e6567bdc034d5e9f54656aef09e015afa88e",
+      "bytes": 5648057
+    },
+    {
+      "id": "bajo-hades",
+      "nombre": "Bajo Hades",
+      "antes": "Super Bajo",
+      "codigo": "426a6f35",
+      "color": "b23a3a",
+      "efecto": false,
+      "descripcion": "Bajo eléctrico y contrabajo para funk: dedos, mute y slap.",
+      "version": "1.1.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/bajo-hades-v1.1.0/BajoHades-1.1.0-Windows.zip",
+      "sha256": "ad4261e12f148620153a7e551758d3b2003810507344901d5d3bc8c4f0ae335f",
+      "bytes": 5597974
+    },
+    {
+      "id": "retro-loki",
+      "nombre": "Retro Loki",
+      "antes": "Super Retro",
+      "codigo": "52657438",
+      "color": "6d9440",
+      "efecto": false,
+      "descripcion": "Instrumentos de videojuego, de los 8 bits a las portátiles de 2004.",
+      "version": "1.1.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/retro-loki-v1.1.0/RetroLoki-1.1.0-Windows.zip",
+      "sha256": "25dbf677940db0d459c39637ecfd239870a41116a6bd6c33fe45a8cd54f83c0e",
+      "bytes": 5616941
+    },
+    {
+      "id": "zeus",
+      "nombre": "Zeus",
+      "antes": "Zeus 8",
+      "codigo": "5a657538",
+      "color": "4a6cae",
+      "efecto": false,
+      "descripcion": "Sintetizador inspirado en los polifónicos analógicos de los 80.",
+      "version": "1.1.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/zeus-v1.1.0/Zeus-1.1.0-Windows.zip",
+      "sha256": "6321d7d898f629b9c64ab81c3cd9b660258252966c6ab0f7994c49c61e74e310",
+      "bytes": 5589838
+    }
+  ]
+}
