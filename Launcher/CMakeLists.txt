@@ -43,8 +43,8 @@ target_link_libraries(Ayudante PRIVATE juce::juce_cryptography juce::juce_recomm
 target_compile_definitions(Ayudante PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 add_dependencies(Olimpo_VST3 Ayudante)
 add_custom_command(TARGET Olimpo_VST3 POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_PROPERTY:Olimpo_VST3,JUCE_PLUGIN_ARTEFACT_FILE>/Contents/Resources"
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:Ayudante>" "$<TARGET_PROPERTY:Olimpo_VST3,JUCE_PLUGIN_ARTEFACT_FILE>/Contents/Resources/Instalador de Olimpo.exe"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Olimpo_VST3>/../Resources"
+    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:Ayudante>" "$<TARGET_FILE_DIR:Olimpo_VST3>/../Resources/Instalador de Olimpo.exe"
     VERBATIM)
 
 set(PARTES Source/Permiso.cpp Source/Polytheist.cpp Source/SoundFont.cpp)
