@@ -126,6 +126,7 @@ inline const std::vector<Preset>& getPresets()
 // Lee "id=valor id=valor". Devuelve false si algo no es valido.
 inline bool readValues (const char* text, EffectChain::Values& v)
 {
+    bool given[kNumParams] {};
     for (const char* s = text; *s != 0;)
     {
         const char* eq = std::strchr (s, '=');
@@ -135,9 +136,12 @@ inline bool readValues (const char* text, EffectChain::Values& v)
         const float x = std::strtof (eq + 1, &end);
         if (p < 0 || end == eq + 1 || x < kParams[p].min || x > kParams[p].max) return false;
         v[(size_t) p] = x;
+        given[p] = true;
         s = end;
         while (*s == ' ') ++s;
     }
+    for (const auto& pair : EffectChain::kMixPairs)
+        if (! given[pair.dry]) EffectChain::fillDry (v, pair);
     return true;
 }
 

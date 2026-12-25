@@ -17,6 +17,9 @@ int main (int, char** argv)
     juce::AudioBuffer<float> audio (2, 512);
     juce::MidiBuffer midi;
     juce::Random random (3);
+    // Los presets de prueba van a una carpeta temporal
+    UserPresets::root() = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("MultiEfectoPruebas");
+    UserPresets::root().deleteRecursively();
     auto play = [&]
     {
         for (int b = 0; b < 200; ++b)
@@ -136,6 +139,39 @@ int main (int, char** argv)
       auto effects = [&] { std::vector<float> v; for (int i = 0; i < pOnMRes; ++i) if (kParams[i].module < mMRes || kParams[i].module == mGlobal) v.push_back (p.value (i)); return v; };
       before = master(); for (int i = 0; i < (int) getPresets().size(); ++i) p.applyPreset (i); check (master() == before, "los presets de efectos no tocan Master");
       before = effects(); const auto row = p.chain(); for (int i = 0; i < (int) getMasterPresets().size(); ++i) p.applyMasterPreset (i); check (effects() == before && p.chain() == row, "los presets de Master no tocan los efectos"); }
+    { // Presets propios: de un efecto, de la fila y del master
+      using U = UserPresets; for (int m = 0; m < kNumModules; ++m) p.removeFromChain (m);
+      p.place (mReverb, 0); p.place (mDist, 1); p.place (mDelay, 0); p.setParam (pDecay, 6.f); p.setParam (pRDry, 90.f); p.setParam (pXDrive, 33.f); p.setParam (pDTime, 410.f); p.setParam (pOnDist, 0.f);
+      const auto row = p.chain(); p.applyMasterPreset (0); p.setParam (pLGain, 7.f);
+      check (p.saveUserPreset (U::effect, mReverb, utf8 ("Sala mía")) && p.saveUserPreset (U::chain, -1, "Mi/fila: 1?") && p.saveUserPreset (U::master, -1, "Mi master"), "guardar presets propios");
+      check (! p.saveUserPreset (U::chain, -1, " ../ ") || U::list (U::chain, -1).size() >= 1, "nombres raros"); check (! p.saveUserPreset (U::chain, -1, "  ") , "sin nombre no guarda");
+      check (U::list (U::effect, mReverb).size() == 1 && U::list (U::effect, mDelay).isEmpty() && U::list (U::master, -1).size() == 1, "cada preset en su lista");
+      p.applyPreset (4); p.applyMasterPreset (3); p.setParam (pLGain, 1.f); const float delay = p.value (pDTime), gain = p.value (pLGain);
+      check (p.loadUserPreset (U::effect, mReverb, U::fileFor (U::effect, mReverb, utf8 ("Sala mía"))) && std::abs (p.value (pDecay) - 6.f) < 0.05f && std::abs (p.value (pRDry) - 90.f) < 0.1f && p.value (pDTime) == delay && p.value (pLGain) == gain, "cargar el de un efecto no toca lo demas");
+      check (p.loadUserPreset (U::chain, -1, U::fileFor (U::chain, -1, "Mi/fila: 1?")) && p.chain() == row && ! p.isOn (mDist) && std::abs (p.value (pXDrive) - 33.f) < 0.1f && std::abs (p.value (pDTime) - 410.f) < 1.f && p.value (pLGain) == gain, "cargar la fila completa sin tocar el master");
+      check (p.chainName().isNotEmpty() && p.currentPreset() == -1, "se ve el nombre");
+      check (p.loadUserPreset (U::master, -1, U::fileFor (U::master, -1, "Mi master")) && std::abs (p.value (pLGain) - 7.f) < 0.05f && p.masterName() == "Mi master" && p.chain() == row, "cargar el master sin tocar la fila");
+      check (! p.loadUserPreset (U::chain, -1, U::fileFor (U::master, -1, "Mi master")), "un preset de otra clase no entra");
+      const auto bad = U::root().getChildFile ("malo.mepreset"); bad.replaceWithText ("<MultiEfectoPreset clase=\"master\"><valor id=\"lgain\" v=\"nan\"/><valor id=\"nada\" v=\"3\"/><valor id=\"kthr\" v=\"-900\"/></MultiEfectoPreset>");
+      check (p.loadUserPreset (U::master, -1, bad) && std::isfinite (p.value (pLGain)) && p.value (pKThr) >= -48.f, "valores imposibles"); bad.replaceWithText ("hola"); check (! p.loadUserPreset (U::master, -1, bad), "archivo roto");
+      juce::MemoryBlock project; p.loadUserPreset (U::master, -1, U::fileFor (U::master, -1, "Mi master")); p.getStateInformation (project); ReverbProcessor q; q.setStateInformation (project.getData(), (int) project.getSize()); check (q.masterName() == "Mi master" && std::abs (q.value (pRDry) - p.value (pRDry)) < 0.1f, "el proyecto recuerda el nombre");
+      content.showPage (2); content.askToSave (U::master, -1); content.prompt.name.setText ("Mi master", juce::sendNotificationSync); check (content.prompt.save.getButtonText() == "Reemplazar", "avisa si ya existe"); shot ("35_guardar_preset.png"); content.prompt.accept(); check (! content.prompt.isVisible(), "guardar cierra el cuadro"); }
+    { // Un proyecto de antes de la perilla Seco suena igual
+      ReverbProcessor a; a.setParam (pRMix, 70.f); a.setParam (pXMix, 35.f); juce::MemoryBlock project; a.getStateInformation (project); auto xml = juce::AudioProcessor::getXmlFromBinary (project.getData(), (int) project.getSize());
+      for (const auto& pair : EffectChain::kMixPairs) if (auto* e = xml->getChildByAttribute ("id", kParams[pair.dry].id)) xml->removeChildElement (e, true);
+      juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary (*xml, old); ReverbProcessor b; b.setParam (pRDry, 3.f); b.setStateInformation (old.getData(), (int) old.getSize());
+      std::printf ("proyecto antiguo: seco de la reverb %.1f, de la distorsion %.1f\n", b.value (pRDry), b.value (pXDry)); check (std::abs (b.value (pRDry) - 45.4f) < 0.2f && std::abs (b.value (pXDry) - 65.f) < 0.2f, "los proyectos antiguos suenan igual"); }
+    { // Analizar la cancion
+      content.showPage (2); content.song.open(); audio.clear(); p.processBlock (audio, midi); shot ("36_analizar_esperando.png");
+      int at = 0; auto song = [&] (int blocks) { for (int b = 0; b < blocks; ++b) { for (int i = 0; i < 512; ++i, ++at) { const float t = (float) at / 48000.f, beat = std::fmod (t, 0.5f), hat = std::fmod (t + 0.25f, 0.5f);
+        const float x = 0.5f * std::sin (6.2831853f * 55.f * beat) * std::exp (-9.f * beat) + 0.1f * (random.nextFloat() - 0.5f) * std::exp (-40.f * hat) + 0.06f * std::sin (6.2831853f * 330.f * t); audio.setSample (0, i, x); audio.setSample (1, i, x); } p.processBlock (audio, midi); content.refresh(); } };
+      for (int m = 0; m < kNumModules; ++m) p.removeFromChain (m);
+      song (700); check (! content.song.finished() && p.listener().progress() > 0.3f, "va escuchando"); shot ("37_analizar_escuchando.png");
+      song (1000); check (content.song.finished(), "termina de escuchar"); shot ("38_analizar_resultado.png"); std::printf ("cancion: %.0f bpm, %.1f LUFS\n", content.song.result().bpm, content.song.result().loudness);
+      check (std::abs (content.song.result().bpm - 120.f) < 3.f, "tempo de la cancion"); content.song.genre.setSelectedId (6, juce::sendNotificationSync); check (content.song.advice (0).genre == 4 && content.song.advice (2).genre == 4, "elegir el genero a mano");
+      const auto wanted = ReverbProcessor::genreName (content.song.advice (0).genre, content.song.advice (0).character); content.song.options[0].onClick(); check (p.masterName() == wanted && ! content.song.isVisible() && p.isOn (mMLim), "aplicar la recomendada"); play(); shot ("39_master_por_genero.png"); }
+    for (int m : { mReverb, mDelay, mDist, mSat, mPitch, mCrush }) p.place (m, 0); content.showPage (0); play(); shot ("40_seco_y_efecto.png"); content.editModule (mReverb); shot ("41_editar_seco.png");
+    UserPresets::root().deleteRecursively();
     for (int i = 0; i < (int) getPresets().size(); ++i) p.applyPreset (i);
     check (p.currentPreset() == (int) getPresets().size() - 1, "cargar todos los presets");
     return failures;

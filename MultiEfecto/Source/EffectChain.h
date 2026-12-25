@@ -2,6 +2,7 @@
 // Cadena de efectos en cualquier orden, seguida del master. C++17 puro, sin JUCE.
 #include "Params.h"
 #include "Bands.h"
+#include "Listener.h"
 #include "Color.h"
 #include "LoFi.h"
 #include "Pitch.h"
@@ -39,6 +40,34 @@ class EffectChain
 public:
     static constexpr float kMaxDelaySec = 2.f;
     using Values = std::array<float, kNumParams>;
+
+    // Efectos con dos perillas: Seco (lo que entra) y Efecto
+    struct MixPair { int module, dry, wet; };
+    static constexpr MixPair kMixPairs[] = { { mReverb, pRDry, pRMix }, { mDelay, pDDry, pDLevel }, { mChorus, pCDry, pCMix }, { mSat, pSDry, pSMix }, { mDist, pXDry, pXMix },
+                                             { mDigital, pBDry, pBMix }, { mFilter, pFDry, pFMix }, { mSpeaker, pODry, pOMix }, { mPhaser, pHDry, pHMix }, { mPitch, pIDry, pIMix },
+                                             { mComp, pCDryC, pCPar }, { mCrush, pCrDry, pCrMix }, { mCrystal, pGrDry, pGrMix } };
+    // Parte del sonido original que cada efecto ya deja pasar con su perilla Efecto en "a".
+    // Es tambien el valor de Seco de lo guardado antes de que existiera esa perilla: asi suena igual.
+    static float dryInside (int module, float a, int chorusType, int phaserType)
+    {
+        a *= 0.01f;
+        switch (module)
+        {
+            case mReverb: case mCrystal: return std::max (0.f, std::cos (1.5707963f * a));
+            case mDelay:  return 1.f;
+            case mChorus:
+            {
+                if (chorusType == 0) return 1.f - 0.4f * a;
+                if (chorusType == 1) return 1.f - 0.25f * a;
+                const float d = std::min (1.f, 2.f - 2.f * a), w = std::min (1.f, 2.f * a);
+                return d / std::sqrt (std::max (0.05f, d * d + w * w));
+            }
+            case mPhaser: return phaserType == 1 + ClassicPhaser::kFlanger ? 1.f / std::sqrt (1.f + 0.6f * a * a) : phaserType == 1 + ClassicPhaser::kTape ? 1.f - a : 1.f - 0.5f * a;
+            default:      return 1.f - a;
+        }
+    }
+    static void fillDry (Values& v, const MixPair& p)
+    { v[(size_t) p.dry] = 100.f * dryInside (p.module, v[(size_t) p.wet], (int) (v[pCMode] + 0.5f), (int) (v[pHType] + 0.5f)); }
 
     static Values defaults()
     {
@@ -104,14 +133,19 @@ public:
             amount[m] = isOn (m) ? 1.f : 0.f;
             running[m] = false;
         }
+        for (float& d : dryExtra) d = 0.f;
         for (int m = 0; m < kNumModules; ++m) { shownVersion[m] = -1; versionFade[m] = 1.f; versionLeaving[m] = false; }
         fastSlew = onePole (0.015f);
+        songListener.prepare (fs);
         delaySlew = onePole (0.12f);
         gateRelease = std::exp (-1.f / (0.01f * fs));
         dcCoef = lowpass (8.f);
         dynSlow = onePole (1.5f);
         control();
     }
+
+    // Escucha lo que entra a Master, para recomendar un preset
+    SongListener& listener() { return songListener; }
 
     // Sonido antes y despues de cada EQ, para dibujarlo
     const SoundTap& soundOf (int m) const { return taps[m == mReverb ? 0 : m == mDelay ? 1 : m == mEq ? 2 : 3]; }
@@ -171,7 +205,7 @@ public:
             const bool on = isOn (m);
             amount[m] += fastSlew * ((on ? 1.f : 0.f) - amount[m]);
             if (! on && amount[m] < 0.0005f) { if (m == mSampler && running[m]) sampler.reset(); if (m == mEq) hear (2, w, tail); amount[m] = 0.f; running[m] = false; continue; }
-            if (! running[m]) { resetModule (m); running[m] = true; }
+            if (! running[m]) { resetModule (m); running[m] = true; dryExtra[m] = dryWanted[m]; }
             const bool separate = m == mSampler || m == mEq || m == mComp || m == mGate || m == mDelay || m == mNoise || m == mTrem || m == mPump;
             if (! separate)
             {
@@ -181,6 +215,9 @@ public:
             const float before[2] = { w[0], w[1] }, tailBefore[2] = { tail[0], tail[1] };
             runModule (m, w);
             settle (m, before, tailBefore, w);
+            dryExtra[m] += fastSlew * (dryWanted[m] - dryExtra[m]);
+            if (std::abs (dryExtra[m]) > 0.00001f)
+                for (int c = 0; c < 2; ++c) { w[c] += dryExtra[m] * before[c]; tail[c] += dryExtra[m] * tailBefore[c]; }
             for (int c = 0; c < 2; ++c)
             {
                 w[c] = before[c] + amount[m] * (w[c] - before[c]);
@@ -654,6 +691,7 @@ private:
 
     void runMaster (float* x)
     {
+        songListener.push (x[0], x[1]);
         for (int m = mMRes; m <= mMLim; ++m)
         {
             const bool on = isOn (m);
@@ -745,6 +783,9 @@ private:
         for (int p = 0; p < kNumParams; ++p)
             cur[(size_t) p] = kParams[p].kind == kFloat ? cur[(size_t) p] + 0.02f * (target[(size_t) p] - cur[(size_t) p]) : target[(size_t) p];
         outGain = std::pow (10.f, 0.05f * cur[pOut]);
+        // Lo que falta o sobra del sonido original para llegar a lo que pide la perilla Seco
+        for (const auto& p : kMixPairs)
+            dryWanted[p.module] = 0.01f * cur[(size_t) p.dry] - dryInside (p.module, cur[(size_t) p.wet], pick (pCMode), pick (pHType));
         shiftUp = std::pow (2.f, target[pShift] / 12.f);
         shiftDown = 1.f / shiftUp;
         // Con colas largas o intervalos cortos la energia tarda en salir del bucle: se baja para que siempre se apague
@@ -918,6 +959,8 @@ private:
     PitchEffect pitch;
     Sampler sampler;
     float sampled[2] {};
+    float dryWanted[kNumModules] {}, dryExtra[kNumModules] {};
+    SongListener songListener;
     SoundTap taps[4];
     ResonanceTamer tamer;
     EqSet masterEq;

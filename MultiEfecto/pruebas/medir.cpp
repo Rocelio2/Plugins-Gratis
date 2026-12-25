@@ -1,5 +1,5 @@
 // Mide el motor real del plugin. Termina con error si algo no cumple.
-#include "../Source/MorePresets.h"
+#include "../Source/Mastering.h"
 #include <chrono>
 #include <cstdio>
 #include <memory>
@@ -85,6 +85,102 @@ static double peaky (const Track& x, float at, float T)
 static float sine (float hz, float t) { return std::sin (6.2831853f * std::fmod (hz * t, 1.f)); }
 static float voice (float hz, float t) { return 0.25f * (sine (hz, t) + 0.5f * sine (2 * hz, t) + 0.3f * sine (3 * hz, t) + 0.15f * sine (4 * hz, t)); }
 static float drum (float t) { const float s = std::fmod (t, 1.5f); return s < 0.2f ? 0.45f * rng.bi() * std::exp (-28 * s) + 0.4f * std::sin (1193.8f * s) * std::exp (-22 * s) : 0.f; }
+
+// Una cancion de mentira: bombo, palmas, platillos, bajo, acordes y una "voz" en el centro
+struct Song { float bpm = 124, drums = 1, hats = 1, bass = 1, chords = 1, voice = 0, gain = 0.25f; };
+static Stereo play (const Song& s, float seconds, float fs)
+{
+    Stereo o; Random r { 11 }; float last = 0, lastB = 0;
+    for (int i = 0; i < (int) (seconds * fs); ++i)
+    {
+        const float t = (float) i / fs, beat = t * s.bpm / 60.f, in = (beat - std::floor (beat)) * 60.f / s.bpm, half = std::fmod (beat + 0.5f, 1.f) * 60.f / s.bpm, two = std::fmod (beat + 1.f, 2.f) * 60.f / s.bpm;
+        const float n = r.bi(), bright = n - last; last = n; const float mid = 0.3f * n + 0.7f * lastB; lastB = mid;
+        const float kick = 0.9f * std::sin (6.2831853f * (52.f * in + 3.f * (1.f - std::exp (-30.f * in)))) * std::exp (-9.f * in);
+        const float m = s.drums * (kick + 0.5f * mid * std::exp (-22.f * two) + s.hats * 0.16f * bright * std::exp (-40.f * half)) + s.bass * 0.35f * (sine (82, t) + 0.4f * sine (164, t))
+                      + s.voice * (0.5f + 0.5f * sine (4.3f, t)) * (0.4f * sine (700, t) + 0.35f * sine (1400, t) + 0.3f * sine (2100, t));
+        const float a = s.chords * 0.22f, l = a * (sine (330, t) + sine (415, t) + 0.5f * sine (990, t)), q = a * (sine (330, t) + sine (494, t) + 0.5f * sine (1245, t));
+        o.l.push_back (s.gain * (m + l)); o.r.push_back (s.gain * (m + q));
+    }
+    return o;
+}
+static SongTraits hear (const Stereo& x, float fs)
+{
+    SongListener ear; ear.prepare (fs); ear.start();
+    for (int i = 0; i < (int) (0.7f * fs); ++i) ear.push (0.f, 0.f);
+    check (ear.progress() == 0.f, "el silencio del principio no cuenta");
+    for (size_t i = 0; i < x.l.size(); ++i) ear.push (x.l[i], x.r[i]);
+    check (ear.ready(), "16 segundos bastan");
+    return analyseSong (ear.data());
+}
+static void print (const char* name, const SongTraits& t, int genre = -1)
+{
+    const auto a = adviseMaster (t, genre);
+    std::printf ("CANCION %s: %.1f LUFS, %.0f bpm, %.1f golpes/s, graves %.1f, sub %.1f, agudos %.1f, voz %.1f, centro %.0f ->", name, t.loudness, t.bpm, t.onsets, t.low, t.sub, t.high, t.vocal, t.centred);
+    for (const auto& x : a) std::printf (" [%s, %s]", getGenres()[(size_t) x.genre].name, kCharacterInfo[x.character].name);
+    std::printf ("\n");
+}
+static void songs()
+{
+    for (float fs : { 44100.f, 96000.f })
+    { Stereo s; for (int i = 0; i < (int) (16.5f * fs); ++i) { const float v = 0.1f * sine (1000, (float) i / fs); s.l.push_back (v); s.r.push_back (v); }
+      const auto t = hear (s, fs); std::printf ("VOLUMEN de un tono de -20 a %.0f Hz: %.2f LUFS\n", fs, t.loudness); check (std::abs (t.loudness + 20) < 0.5f, "medir el volumen"); check (t.bpm == 0 && t.onsets < 0.3f, "un tono fijo no tiene golpes"); }
+    const int house = 6, ballad = 14;
+    const auto base = hear (play ({}, 17, FS), FS); print ("normal", base, house);
+    check (std::abs (base.bpm - 124) < 2.5f, "tempo 124"); check (base.onsets > 3.2f && base.onsets < 5.2f, "golpes");
+    for (float bpm : { 90.f, 105.f, 140.f }) { Song s; s.bpm = bpm; const auto t = hear (play (s, 17, 44100), 44100); print ("otro tempo", t); const float k = t.bpm / bpm; check (std::abs (k - 1) < 0.02f || std::abs (k - 2) < 0.04f || std::abs (k - 0.5f) < 0.01f, "seguir el tempo"); }
+    { Song s; s.hats = 7; const auto t = hear (play (s, 17, FS), FS); print ("muchos agudos", t, house); check (t.high > base.high + 10, "notar los agudos"); check (adviseMaster (t, house)[0].character == chBright, "recomendar suavizar agudos"); }
+    { Song s; s.hats = 0.1f; s.drums = 0.5f; const auto t = hear (play (s, 17, FS), FS); print ("pocos agudos", t, house); check (t.high < base.high - 3, "notar que faltan agudos"); }
+    { Song s; s.bass = 4; const auto t = hear (play (s, 17, FS), FS); print ("mucho bajo", t, house); check (t.low > base.low + 5, "notar el bajo"); check (adviseMaster (t, house)[0].character == chBass, "recomendar bajo"); }
+    { Song s; s.voice = 3; s.drums = 0.6f; const auto t = hear (play (s, 17, FS), FS); print ("voz al frente", t, house); check (t.vocal > base.vocal + 5, "notar la voz"); check (adviseMaster (t, house)[0].character == chVoice, "recomendar voz"); }
+    { Song s; s.drums = 0; s.bass = 0.6f; const auto t = hear (play (s, 17, FS), FS); print ("sin golpes", t); check (t.onsets < 1 && t.bpm == 0, "sin golpes no inventa tempo");
+      const auto c = characterOf (t, getGenres()[(size_t) ballad]); check (c[chCalm] > 1, "notar que es tranquila"); }
+
+    int n = 0;
+    for (int g = 0; g < (int) getGenres().size(); ++g)
+    {
+        auto check1 = EffectChain::defaults(); check (readValues (getGenres()[(size_t) g].values, check1), getGenres()[(size_t) g].name);
+        float worst = 0, top = 0;
+        for (int c = 0; c < kCharacters; ++c, ++n)
+            for (float gain : { 0.12f, 0.35f })
+            {
+                Song s; s.gain = gain; const auto in = play (s, 6, FS);
+                auto chain = std::make_unique<EffectChain>(); Setup set ("", "");
+                auto listen = [&] (const Stereo& x) { double e = 0; Biquad head, low; head.shelf (1500, 4, 1, FS); low.highPass (38, FS, 0.5f); for (size_t i = (size_t) FS; i < x.l.size(); ++i) { const float a = low.run (head.run (x.l[i], 0), 0), b = low.run (head.run (x.r[i], 1), 1); e += a * a + b * b; } return -0.691f + 10.f * (float) std::log10 (e / (double) (x.l.size() - (size_t) FS)); };
+                const float before = listen (in); const char* on = buildMaster (g, c, set.v, before);
+                for (int m = 0; m < kAllModules; ++m) set.v[(size_t) (pOnReverb + m)] = m >= mMRes && std::strchr (on, kModules[m].letter) != nullptr ? 1.f : 0.f;
+                chain->setParams (set.v); chain->setOrder (set.order); chain->prepare (FS); Stereo out = in;
+                for (size_t i = 0; i < out.l.size(); ++i) chain->process (out.l[i], out.r[i]);
+                const float lift = c == chEnergetic ? 1.f : c == chCalm ? -2.f : c == chBass || c == chVoice ? -0.5f : 0.f, off = listen (out) - getGenres()[(size_t) g].loudness - lift;
+                if (std::abs (off) > std::abs (worst)) worst = off;
+                top = std::max (top, std::max (peak (out.l), peak (out.r)));
+            }
+        std::printf ("GENERO %s: lo mas lejos del volumen buscado %+.1f dB, pico %.2f\n", getGenres()[(size_t) g].name, worst, top);
+        check (top <= 0.9f, "el limitador respeta el techo"); check (std::abs (worst) < 5, "volumen del genero");
+    }
+    std::printf ("MASTERIZACIONES por genero revisadas %d\n", n);
+}
+// Seco y Efecto: subir Seco suma exactamente el sonido original, y los valores de siempre no cambian nada
+static void dryKnobs()
+{
+    const Signal in = [] (float t) { return voice (220, t) * (std::fmod (t, 1.f) < 0.7f ? 1.f : 0.f); };
+    const auto original = run ({ "", "" }, in, 1.5f);
+    for (const auto& p : EffectChain::kMixPairs)
+    {
+        const char on[] = { kModules[p.module].letter, 0 };
+        float worst = 0;
+        for (float wet : { 0.f, 40.f, 100.f })
+        {
+            Setup a (on, ""), b (on, ""); a.v[(size_t) p.wet] = b.v[(size_t) p.wet] = wet; a.v[(size_t) p.dry] = 0.f; b.v[(size_t) p.dry] = 100.f;
+            const auto x = run (a, in, 1.5f), y = run (b, in, 1.5f);
+            for (size_t i = 24000; i < x.l.size(); ++i) worst = std::max (worst, std::abs (y.l[i] - x.l[i] - original.l[i]));
+        }
+        Setup full (on, ""); full.v[(size_t) p.wet] = 100.f; full.v[(size_t) p.dry] = 100.f; const auto f = run (full, in, 1.5f);
+        std::printf ("SECO en %s: error %.5f, con todo arriba pico %.2f\n", kModules[p.module].name, worst, peak (f.l)); check (worst < 0.002f, "Seco suma el original"); check (peak (f.l) < 2.f, "los dos arriba");
+        const auto def = EffectChain::defaults(); auto old = def; EffectChain::fillDry (old, p); if (p.module != mReverb && p.module != mCrystal) check (std::abs (old[(size_t) p.dry] - def[(size_t) p.dry]) < 0.01f, "valor inicial de Seco");
+    }
+    { const auto o = run ({ "R", "rmix=100 rdry=100 pre=80" }, [] (float t) { return t < 0.05f ? 0.3f * sine (1000, t) : 0.f; }, 0.05f), z = run ({ "R", "rmix=100 pre=80" }, [] (float t) { return t < 0.05f ? 0.3f * sine (1000, t) : 0.f; }, 0.05f);
+      std::printf ("REVERB con Efecto al 100%%: el instrumento queda a %.1f dB con Seco arriba y a %.1f dB como antes\n", tone (o.l, 1000, 0.01f, 0.05f), tone (z.l, 1000, 0.01f, 0.05f)); check (tone (o.l, 1000, 0.01f, 0.05f) > -11.f, "el instrumento no desaparece"); }
+}
 
 // Las versiones clasicas: que ninguna se dispare, que callen en silencio, que cambien el sonido y que cambiar de una a otra no chasquee
 static void versions()
@@ -187,6 +283,8 @@ int main()
       float alias = -200; for (float f : { 2000.f, 3000.f, 7000.f, 8000.f, 12000.f, 13000.f }) alias = std::max (alias, tone (o.l, f, 0.3f, 0.9f));
       const auto g = run ({ "X", ("xdrive=70 xtype=" + std::to_string (m)).c_str() }, [] (float t) { return voice (110, t); }, 1);
       std::printf ("DISTORSION %-9s nivel %.1f dB (entra %.1f), aliasing %.0f dB\n", modes[m], rms (g.l, 0.3f, 0.9f), rms (run ({ "", "" }, [] (float t) { return voice (110, t); }, 1).l, 0.3f, 0.9f), alias - rms (o.l, 0.3f, 0.9f)); if (m > 5) check (alias - rms (o.l, 0.3f, 0.9f) < -45 && std::abs (rms (g.l, 0.3f, 0.9f) + 14) < 8, "pedal"); }
+    dryKnobs();
+    songs();
     versions();
 
     { const auto n = run ({ "N", "nfollow=0" }, [] (float) { return 0.f; }, 1), f = run ({ "N", "nfollow=100" }, [] (float) { return 0.f; }, 1); std::printf ("RUIDO solo %.0f dB, siguiendo silencio %.0f dB\n", rms (n.l, 0.2f, 1), rms (f.l, 0.2f, 1)); check (rms (f.l, 0.2f, 1) < -120, "seguir"); }

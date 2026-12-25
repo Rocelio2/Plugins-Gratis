@@ -1,34 +1,9 @@
 #pragma once
+#include "Panels.h"
 #include "SampleView.h"
 
 // Menu con los presets de un solo efecto
-inline void openModulePresets (ReverbProcessor& p, int module, juce::Component& button)
-{
-    juce::PopupMenu menu, sub;
-    menu.addSectionHeader ("Presets de " + utf8 (kModules[module].name));
-    const auto& all = getModulePresets();
-    // Los que tienen grupo (por uso o por equipo) van en submenus
-    std::vector<const char*> groups;
-    for (size_t i = 0; i < all.size(); ++i)
-    {
-        if (all[i].module != kModules[module].letter) continue;
-        if (all[i].group == nullptr) menu.addItem ((int) i + 1, utf8 (all[i].name));
-        else if (std::none_of (groups.begin(), groups.end(), [&] (const char* g) { return std::strcmp (g, all[i].group) == 0; })) groups.push_back (all[i].group);
-    }
-    for (auto* group : groups)
-    {
-        sub.clear();
-        for (size_t i = 0; i < all.size(); ++i)
-            if (all[i].module == kModules[module].letter && all[i].group != nullptr && std::strcmp (all[i].group, group) == 0)
-                sub.addItem ((int) i + 1, utf8 (all[i].name));
-        menu.addSubMenu (utf8 (group), sub);
-    }
-    menu.setLookAndFeel (&button.getLookAndFeel());
-    const juce::Component::SafePointer<juce::Component> safe (&button);
-    auto* processor = &p;
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (button),
-        [safe, processor] (int result) { if (safe != nullptr && result > 0) processor->applyModulePreset (result - 1); });
-}
+inline void openModulePresets (ReverbProcessor&, int module, juce::Component& button);
 
 // Cuanto esta bajando un efecto en este momento
 inline void drawDuckMeter (juce::Graphics& g, juce::Rectangle<float> r, float db, const char* prefix = "")
@@ -86,9 +61,12 @@ public:
         for (int i = 0; i < kNumParams; ++i)
             if (kParams[i].module == m && kParams[i].basic > 0)
             {
-                auto* c = new ParamControl (p, i, colour(), kParams[i].basic == 2);
+                // Seco va en la banda clara junto a Efecto cuando esa es la perilla grande
+                const auto* pair = pairOf (m);
+                const bool dryBelow = pair != nullptr && i == pair->dry && kParams[pair->wet].basic == 2;
+                auto* c = new ParamControl (p, i, colour(), kParams[i].basic == 2 || dryBelow);
                 addAndMakeVisible (c);
-                if (kParams[i].basic == 2) main.reset (c); else minor.add (c);
+                if (dryBelow) dry.reset (c); else if (kParams[i].basic == 2) main.reset (c); else minor.add (c);
             }
         if (m == mEq) { eq = std::make_unique<EqGraph> (p, m, true); addAndMakeVisible (*eq); }
         if (m == mSampler) { wave = std::make_unique<SampleView> (p, true); addAndMakeVisible (*wave); }
@@ -110,7 +88,7 @@ public:
         if (on == lit) return;
         lit = on;
         for (auto* c : minor) c->setAlpha (on ? 1.f : 0.4f);
-        if (main) main->setAlpha (on ? 1.f : 0.45f);
+        for (auto* c : { main.get(), dry.get() }) if (c != nullptr) c->setAlpha (on ? 1.f : 0.45f);
         repaint();
     }
 
@@ -144,15 +122,30 @@ public:
         presets.setButtonText (top.getWidth() > 50 ? "Presets" : "...");
         presets.setBounds (top.withSizeKeepingCentre (juce::jmin (78, top.getWidth()), 19));
         auto band = r.removeFromBottom ((int) kBand - 6);
-        if (main) main->setBounds (band.reduced (2, 8));
+        if (dry != nullptr)
+        {
+            // Dos perillas iguales: al lado si caben, y si no una encima de la otra
+            band = band.reduced (2, 6);
+            dry->setBounds (band.getWidth() >= 150 ? band.removeFromLeft (band.getWidth() / 2) : band.removeFromTop (band.getHeight() / 2));
+        }
+        if (main) main->setBounds (dry != nullptr ? band : band.reduced (2, 8));
         r.removeFromTop (92);
         if (ReverbProcessor::hasMeter (module)) meter = r.removeFromBottom (module == mMulti ? 78 : 24).reduced (5, 3);
         if (eq) eq->setBounds (r.removeFromBottom (72).reduced (5, 3));
         if (wave) wave->setBounds (r.removeFromBottom (72).reduced (5, 3));
         if (module == mPump) shape = r.removeFromBottom (56).reduced (5, 3);
-        const int h = minor.isEmpty() ? 0 : juce::jmin (92, r.getHeight() / minor.size());
+        // Seco y Efecto comparten linea
+        const auto* pair = dry == nullptr ? pairOf (module) : nullptr;
+        const bool together = pair != nullptr && kParams[pair->wet].basic == 1;
+        const int rows = minor.size() - (together ? 1 : 0), h = rows < 1 ? 0 : juce::jmin (92, r.getHeight() / rows);
+        juce::Rectangle<int> shared;
         for (auto* c : minor)
-            c->setBounds (r.removeFromTop (h).reduced (2, 3));
+        {
+            if (together && c->param == pair->wet) { c->setBounds (shared); continue; }
+            auto line = r.removeFromTop (h).reduced (together && c->param == pair->dry ? 0 : 2, 3);
+            if (together && c->param == pair->dry) { c->setBounds (line.removeFromLeft (line.getWidth() / 2)); shared = line; }
+            else c->setBounds (line);
+        }
     }
 
     void mouseDown (const juce::MouseEvent&) override { dragging = false; }
@@ -173,7 +166,8 @@ private:
     CrossButton cross;
     juce::TextButton presets;
     juce::OwnedArray<ParamControl> minor;
-    std::unique_ptr<ParamControl> main;
+    static const EffectChain::MixPair* pairOf (int m) { for (const auto& p : EffectChain::kMixPairs) if (p.module == m) return &p; return nullptr; }
+    std::unique_ptr<ParamControl> main, dry;
     std::unique_ptr<EqGraph> eq;
     std::unique_ptr<SampleView> wave;
     juce::Rectangle<int> meter, shape;
@@ -630,7 +624,7 @@ class Content : public juce::Component, private juce::Timer
 public:
     static constexpr int kWidth = 1200, kHeight = 740;
 
-    explicit Content (ReverbProcessor& p) : processor (p), edit (p), master (p),
+    explicit Content (ReverbProcessor& p) : song (p), processor (p), edit (p), master (p),
         mix (p, pMix, col::ink, true), out (p, pOut, col::ink, true)
     {
         const char* names[] = { "Principal", "Editar", "M\xc3\xa1ster" };
@@ -649,6 +643,18 @@ public:
         masterPresets.onClick = [this] { openMasterPresets(); };
         for (auto* b : { &previous, &next, &presetButton }) addAndMakeVisible (b);
         addChildComponent (masterPresets);
+        saveChain.setButtonText ("Guardar");
+        saveMaster.setButtonText ("Guardar");
+        analyse.setButtonText (utf8 ("Analizar canción"));
+        saveChain.setTooltip (utf8 ("Guarda la fila de efectos completa como preset tuyo"));
+        saveMaster.setTooltip (utf8 ("Guarda el máster como preset tuyo"));
+        analyse.setTooltip (utf8 ("Escucha la canción y propone una masterización"));
+        saveChain.onClick = [this] { askToSave (UserPresets::chain, -1); };
+        saveMaster.onClick = [this] { askToSave (UserPresets::master, -1); };
+        analyse.onClick = [this] { song.open(); };
+        song.onApply = [this] { refresh(); };
+        addAndMakeVisible (saveChain);
+        for (auto* b : { &saveMaster, &analyse }) addChildComponent (b);
 
         row.makeStrip = [this] (int m)
         {
@@ -689,7 +695,7 @@ public:
         catcher.owner = this;
 
         for (auto* c : std::initializer_list<juce::Component*> { &rowView, &edit, &master, &search, &mix, &out }) addAndMakeVisible (c);
-        for (auto* c : std::initializer_list<juce::Component*> { &list, &catcher, &ghost }) addChildComponent (c);
+        for (auto* c : std::initializer_list<juce::Component*> { &list, &catcher, &ghost, &song, &prompt }) addChildComponent (c);
         setWantsKeyboardFocus (true);
         setSize (kWidth, kHeight);
         showPage (0);
@@ -705,7 +711,8 @@ public:
         search.setVisible (i == 0);
         edit.setVisible (i == 1);
         master.setVisible (i == 2);
-        masterPresets.setVisible (i == 2);
+        for (auto* b : { &masterPresets, &saveMaster, &analyse }) b->setVisible (i == 2);
+        if (song.isVisible()) song.dismiss();
         closeList();
         refresh();
         repaint();
@@ -720,10 +727,10 @@ public:
             fitRow();
         }
         edit.update (chain);
-        const int index = processor.currentPreset();
-        presetButton.setButtonText (index >= 0 && index < (int) getPresets().size() ? utf8 (getPresets()[(size_t) index].name) : juce::String ("Elegir preset"));
-        const int m = processor.currentMasterPreset();
-        masterPresets.setButtonText (m >= 0 && m < (int) getMasterPresets().size() ? utf8 (getMasterPresets()[(size_t) m].name) : utf8 ("Presets de m\xc3\xa1ster y mezcla"));
+        const auto chosen = processor.chainName(), chosenMaster = processor.masterName();
+        presetButton.setButtonText (chosen.isNotEmpty() ? chosen : juce::String ("Elegir preset"));
+        masterPresets.setButtonText (chosenMaster.isNotEmpty() ? chosenMaster : utf8 ("Presets de máster y mezcla"));
+        song.refresh();
         if (page == 2) master.refresh();
         repaint (kMeter);
     }
@@ -827,20 +834,60 @@ public:
     {
         for (int i = 0; i < 3; ++i) tabs[i].setBounds (330 + i * 110, 13, 110, 32);
         previous.setBounds (800, 13, 32, 32);
-        presetButton.setBounds (836, 13, 304, 32);
-        next.setBounds (1144, 13, 32, 32);
+        presetButton.setBounds (836, 13, 216, 32);
+        next.setBounds (1056, 13, 32, 32);
+        saveChain.setBounds (1096, 13, 84, 32);
         search.setBounds (16, 74, 330, 34);
         rowView.setBounds (14, 116, kWidth - 28, kHeight - 84 - 116 - 8);
         fitRow();
         edit.setBounds (16, 76, kWidth - 32, kHeight - 84 - 76 - 10);
         master.setBounds (12, 70, kWidth - 24, kHeight - 84 - 70 - 6);
-        masterPresets.setBounds (560, kHeight - 60, 340, 36);
+        analyse.setBounds (464, kHeight - 60, 144, 36);
+        masterPresets.setBounds (616, kHeight - 60, 250, 36);
+        saveMaster.setBounds (872, kHeight - 60, 84, 36);
+        prompt.setBounds (getLocalBounds());
+        song.setBounds (getLocalBounds());
         mix.setBounds (kWidth - 230, kHeight - 82, 100, 80);
         out.setBounds (kWidth - 120, kHeight - 82, 100, 80);
     }
 
+    //== Presets propios
+    void askToSave (UserPresets::Kind kind, int module)
+    {
+        const juce::String heading = kind == UserPresets::chain ? utf8 ("Guardar todos los efectos") : kind == UserPresets::master ? utf8 ("Guardar el máster") : "Guardar " + utf8 (kModules[module].name);
+        prompt.ask (heading, {}, [kind, module] (const juce::String& n) { return UserPresets::fileFor (kind, module, n).existsAsFile(); },
+                    [this, kind, module] (const juce::String& n) { const bool ok = processor.saveUserPreset (kind, module, n); refresh(); return ok; });
+    }
+    // Lo tuyo va arriba en los tres menus: guardar, cargar y borrar
+    void addOwnPresets (juce::PopupMenu& menu, UserPresets::Kind kind, int module)
+    {
+        const juce::Component::SafePointer<Content> safe (this);
+        menu.addItem ("Guardar como preset...", [safe, kind, module] { if (safe != nullptr) safe->askToSave (kind, module); });
+        const auto files = UserPresets::list (kind, module);
+        juce::PopupMenu own, trash;
+        const auto now = kind == UserPresets::chain ? processor.chainName() : kind == UserPresets::master ? processor.masterName() : juce::String();
+        for (const auto& file : files)
+        {
+            const auto name = file.getFileNameWithoutExtension();
+            own.addItem (name, true, name == now, [safe, kind, module, file] { if (safe != nullptr) { safe->processor.loadUserPreset (kind, module, file); safe->refresh(); } });
+            trash.addItem (name, [file] { file.moveToTrash(); });
+        }
+        if (! files.isEmpty())
+        {
+            own.addSeparator();
+            own.addSubMenu ("Enviar a la papelera", trash);
+            own.addItem ("Abrir la carpeta", [kind, module] { UserPresets::folder (kind, module).revealToUser(); });
+        }
+        menu.addSubMenu ("Mis presets", own, ! files.isEmpty());
+        menu.addSeparator();
+    }
+
+    NamePrompt prompt;
+    SongPanel song;
+
     bool keyPressed (const juce::KeyPress& k) override
     {
+        if (k == juce::KeyPress::escapeKey && song.isVisible()) { song.dismiss(); return true; }
         if (k == juce::KeyPress::escapeKey && carried >= 0) { endCarry(); refresh(); return true; }
         return false;
     }
@@ -905,6 +952,7 @@ private:
     void openPresets()
     {
         juce::PopupMenu menu, sub;
+        addOwnPresets (menu, UserPresets::chain, -1);
         const auto& all = getPresets();
         for (size_t i = 0; i < all.size(); ++i)
         {
@@ -924,18 +972,31 @@ private:
     void openMasterPresets()
     {
         juce::PopupMenu menu, sub;
-        const auto& all = getMasterPresets();
-        for (size_t i = 0; i < all.size(); ++i)
+        const juce::Component::SafePointer<Content> safe (this);
+        addOwnPresets (menu, UserPresets::master, -1);
+        const auto now = processor.masterName();
+        juce::PopupMenu byGenre;
+        for (int g = 0; g < (int) getGenres().size(); ++g)
         {
-            sub.addItem ((int) i + 1, utf8 (all[i].name), true, (int) i == processor.currentMasterPreset());
-            if (i + 1 == all.size() || std::strcmp (all[i].group, all[i + 1].group) != 0)
-            {
-                menu.addSubMenu (utf8 (all[i].group), sub);
-                sub.clear();
-            }
+            sub.clear();
+            for (int c = 0; c < kCharacters; ++c)
+                sub.addItem (utf8 (kCharacterInfo[c].name), true, now == ReverbProcessor::genreName (g, c),
+                             [safe, g, c] { if (safe != nullptr) { safe->processor.applyGenre (g, c); safe->refresh(); } });
+            byGenre.addSubMenu (utf8 (getGenres()[(size_t) g].name), sub);
+        }
+        menu.addSubMenu (utf8 ("Masterización por género"), byGenre);
+        const auto& all = getMasterPresets();
+        std::vector<const char*> groups;
+        for (const auto& p : all)
+            if (std::none_of (groups.begin(), groups.end(), [&] (const char* g) { return std::strcmp (g, p.group) == 0; })) groups.push_back (p.group);
+        for (auto* group : groups)
+        {
+            sub.clear();
+            for (size_t i = 0; i < all.size(); ++i)
+                if (std::strcmp (all[i].group, group) == 0) sub.addItem ((int) i + 1, utf8 (all[i].name), true, (int) i == processor.currentMasterPreset());
+            menu.addSubMenu (utf8 (group), sub);
         }
         menu.setLookAndFeel (&getLookAndFeel());
-        const juce::Component::SafePointer<Content> safe (this);
         menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (masterPresets),
             [safe] (int result)
             { if (safe != nullptr && result > 0) { safe->processor.applyMasterPreset (result - 1); safe->refresh(); } });
@@ -948,7 +1009,7 @@ private:
 
     const juce::Rectangle<int> kMeter { 24, kHeight - 40, 420, 14 };
     ReverbProcessor& processor;
-    juce::TextButton tabs[3], previous, next, presetButton, masterPresets;
+    juce::TextButton tabs[3], previous, next, presetButton, masterPresets, saveChain, saveMaster, analyse;
     juce::TextEditor search;
     ChainRow row;
     juce::Viewport rowView; // despues de row: se destruye antes que ella
@@ -960,6 +1021,35 @@ private:
     Ghost ghost;
     int page = 0, carried = -1;
 };
+
+inline void openModulePresets (ReverbProcessor& p, int module, juce::Component& button)
+{
+    juce::PopupMenu menu, sub;
+    menu.addSectionHeader ("Presets de " + utf8 (kModules[module].name));
+    if (auto* content = button.findParentComponentOfClass<Content>()) content->addOwnPresets (menu, UserPresets::effect, module);
+    const auto& all = getModulePresets();
+    // Los que tienen grupo (por uso o por equipo) van en submenus
+    std::vector<const char*> groups;
+    for (size_t i = 0; i < all.size(); ++i)
+    {
+        if (all[i].module != kModules[module].letter) continue;
+        if (all[i].group == nullptr) menu.addItem ((int) i + 1, utf8 (all[i].name));
+        else if (std::none_of (groups.begin(), groups.end(), [&] (const char* g) { return std::strcmp (g, all[i].group) == 0; })) groups.push_back (all[i].group);
+    }
+    for (auto* group : groups)
+    {
+        sub.clear();
+        for (size_t i = 0; i < all.size(); ++i)
+            if (all[i].module == kModules[module].letter && all[i].group != nullptr && std::strcmp (all[i].group, group) == 0)
+                sub.addItem ((int) i + 1, utf8 (all[i].name));
+        menu.addSubMenu (utf8 (group), sub);
+    }
+    menu.setLookAndFeel (&button.getLookAndFeel());
+    const juce::Component::SafePointer<juce::Component> safe (&button);
+    auto* processor = &p;
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (button),
+        [safe, processor] (int result) { if (safe != nullptr && result > 0) processor->applyModulePreset (result - 1); });
+}
 
 class ReverbEditor : public juce::AudioProcessorEditor
 {

@@ -1,6 +1,6 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
-#include "MorePresets.h"
+#include "UserPresets.h"
 
 inline juce::String utf8 (const char* s) { return juce::String::fromUTF8 (s); }
 
@@ -96,6 +96,7 @@ public:
         order = o;
         present = present.load() & (1u << mSampler);
         state.state.setProperty ("preset", index, nullptr);
+        state.state.removeProperty ("presetName", nullptr);
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
     // Solo cambia un efecto. La nota y la escala de tu cancion se respetan.
@@ -116,15 +117,56 @@ public:
         const auto& preset = getMasterPresets()[(size_t) index];
         auto v = EffectChain::defaults();
         if (! readValues (preset.values, v)) return;
+        useMaster (v, preset.active, index, {});
+    }
+    static juce::String genreName (int genre, int character) { return utf8 (getGenres()[(size_t) genre].name) + utf8 (" · ") + utf8 (kCharacterInfo[character].name); }
+    // Masterizacion por genero. Con el volumen medido de la cancion, el umbral y el empuje se ajustan a ella.
+    void applyGenre (int genre, int character, float lufs = 0.f)
+    {
+        EffectChain::Values v;
+        const char* active = buildMaster (genre, character, v, lufs);
+        useMaster (v, active, -1, genreName (genre, character));
+    }
+
+    //== Presets del usuario
+    bool saveUserPreset (UserPresets::Kind kind, int module, const juce::String& name)
+    {
+        EffectChain::Values v;
+        for (int p = 0; p < kNumParams; ++p) v[(size_t) p] = value (p);
+        const auto file = UserPresets::fileFor (kind, module, name);
+        std::uint32_t mask = 0;
+        for (int m : chain()) mask |= 1u << m;
+        if (UserPresets::cleanName (name).isEmpty() || ! UserPresets::write (file, kind, module, v, orderText(), mask)) return false;
+        if (kind != UserPresets::effect) nameIt (kind, -1, file.getFileNameWithoutExtension());
+        return true;
+    }
+    bool loadUserPreset (UserPresets::Kind kind, int module, const juce::File& file)
+    {
+        EffectChain::Values v;
+        juce::String text;
+        std::uint32_t mask = 0;
+        if (! UserPresets::read (file, kind, module, v, text, mask)) return false;
+        Order o {};
+        if (kind == UserPresets::chain && ! packOrder (text.toRawUTF8(), o)) return false;
         for (int p = 0; p < kNumParams; ++p)
-            if (kParams[p].module >= mMRes && kParams[p].module <= mMLim)
-                setParam (p, v[(size_t) p]);
-        for (int m = mMRes; m <= mMLim; ++m)
-            setParam (pOnReverb + m, std::strchr (preset.active, kModules[m].letter) != nullptr ? 1.f : 0.f);
-        state.state.setProperty ("masterPreset", index, nullptr);
+            if (UserPresets::holds (kind, module, p)) setParam (p, v[(size_t) p]);
+        if (kind == UserPresets::effect) { setParam (pOnReverb + module, 1.f); return true; }
+        if (kind == UserPresets::chain)
+        {
+            const std::uint32_t sampler = 1u << mSampler;
+            // El Sampler es tu instrumento: si estaba puesto se queda, delante cuando el preset no lo tenia
+            if ((mask & sampler) == 0) std::stable_partition (o.begin(), o.end(), [] (int m) { return m == mSampler; });
+            order = o;
+            present = (mask & ~sampler) | (present.load() & sampler);
+        }
+        nameIt (kind, -1, file.getFileNameWithoutExtension());
+        return true;
     }
     int currentMasterPreset() const { return (int) state.state.getProperty ("masterPreset", -1); }
     int currentPreset() const { return (int) state.state.getProperty ("preset", -1); }
+    // Nombre de lo ultimo que se cargo, sea de fabrica o tuyo
+    juce::String chainName() const { return nameOf ("presetName", currentPreset(), getPresets()); }
+    juce::String masterName() const { return nameOf ("masterName", currentMasterPreset(), getMasterPresets()); }
 
     //== Audio
     void prepareToPlay (double sampleRate, int) override
@@ -221,10 +263,7 @@ public:
     void getStateInformation (juce::MemoryBlock& dest) override
     {
         auto copy = state.copyState();
-        juce::String text;
-        for (int m : order.load())
-            text << juce::String::charToString ((juce::juce_wchar) kModules[m].letter);
-        copy.setProperty ("order", text, nullptr);
+        copy.setProperty ("order", orderText(), nullptr);
         copy.setProperty ("present", (int) present.load(), nullptr);
         {
             const juce::ScopedLock lock (sampleLock);
@@ -251,10 +290,12 @@ public:
         if (packOrder (tree.getProperty ("order").toString().toRawUTF8(), o))
             order = o;
         present = (std::uint32_t) (int) tree.getProperty ("present", 0);
+        addMissingDry (tree);
         state.replaceState (tree);
     }
 
     const SoundTap& soundOf (int eqModule) const { return chainEngine.soundOf (eqModule); }
+    SongListener& listener() { return chainEngine.listener(); }
 
     //== Audio del Sampler
     static constexpr double kMaxSampleSeconds = 60.0;
@@ -313,6 +354,54 @@ private:
             }
         }
         return layout;
+    }
+
+    void useMaster (const EffectChain::Values& v, const char* active, int index, const juce::String& name)
+    {
+        for (int p = 0; p < kNumParams; ++p)
+            if (kParams[p].module >= mMRes && kParams[p].module <= mMLim && p < pOnReverb)
+                setParam (p, v[(size_t) p]);
+        for (int m = mMRes; m <= mMLim; ++m)
+            setParam (pOnReverb + m, std::strchr (active, kModules[m].letter) != nullptr ? 1.f : 0.f);
+        nameIt (UserPresets::master, index, name);
+    }
+    void nameIt (UserPresets::Kind kind, int index, const juce::String& name)
+    {
+        const bool isMaster = kind == UserPresets::master;
+        state.state.setProperty (isMaster ? "masterPreset" : "preset", index, nullptr);
+        const juce::Identifier id (isMaster ? "masterName" : "presetName");
+        if (name.isEmpty()) state.state.removeProperty (id, nullptr); else state.state.setProperty (id, name, nullptr);
+        updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+    }
+    template <typename List>
+    juce::String nameOf (const char* id, int index, const List& list) const
+    {
+        const auto own = state.state.getProperty (id).toString();
+        return own.isNotEmpty() ? own : index >= 0 && index < (int) list.size() ? utf8 (list[(size_t) index].name) : juce::String();
+    }
+    juce::String orderText() const
+    {
+        juce::String text;
+        for (int m : order.load()) text << juce::String::charToString ((juce::juce_wchar) kModules[m].letter);
+        return text;
+    }
+    // Proyectos guardados antes de la perilla Seco: se pone donde suenan igual que siempre
+    static void addMissingDry (juce::ValueTree& tree)
+    {
+        auto v = EffectChain::defaults();
+        const auto child = [&tree] (int p) { return tree.getChildWithProperty ("id", kParams[p].id); };
+        const auto read = [&] (int p) { if (const auto c = child (p); c.isValid()) v[(size_t) p] = (float) c.getProperty ("value", v[(size_t) p]); };
+        read (pCMode); read (pHType);
+        for (const auto& pair : EffectChain::kMixPairs)
+        {
+            if (child (pair.dry).isValid()) continue;
+            read (pair.wet);
+            EffectChain::fillDry (v, pair);
+            juce::ValueTree c ("PARAM");
+            c.setProperty ("id", kParams[pair.dry].id, nullptr);
+            c.setProperty ("value", v[(size_t) pair.dry], nullptr);
+            tree.appendChild (c, nullptr);
+        }
     }
 
     void setChain (const std::vector<int>& list)
