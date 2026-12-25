@@ -42,6 +42,7 @@ Sampler, Afinador, Autotune, Pitch, Distorsión (11 modos, cinco de ellos pedale
 - Todas las imitaciones son aproximaciones propias a partir de información pública, sin relación con ninguna marca.
 - **Pitch** puede cuidar la garganta de la voz o convertirla en robot. **Delay** tiene siete estilos, de cinta a lata de aceite.
 - **Por bandas:** Satura y Distorsión pueden trabajar en graves, medios y agudos por separado.
+- **Paso alto y paso bajo en las cuatro EQ** (fila, reverb, delay y máster), en todos los modelos, con pendiente de 6, 12, 24 o 48 dB por octava. En el dibujo son el primer y el último punto: se arrastran, y la rueda del mouse cambia la pendiente.
 - **EQ visual:** muestra el sonido en vivo, antes y después de la EQ, y la frecuencia donde está el mouse. Arrastra los puntos de la curva; la rueda del mouse cambia el ancho y doble clic la devuelve a cero.
 - Reverb y Delay tienen su propia EQ y su propio compresor. Los de la fila afectan a todo el sonido.
 - El supresor de resonancias añade unos 43 ms de retraso a 48 kHz, que el DAW compensa. Conviene apagarlo al grabar.

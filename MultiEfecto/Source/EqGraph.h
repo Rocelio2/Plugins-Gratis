@@ -1,17 +1,18 @@
 #pragma once
 #include "Look.h"
 
-// Una banda de EQ: que parametros la mueven. type: 0 corte de graves, 1 graves, 2 campana, 3 agudos. -1 = no tiene.
+// Una banda de EQ: que parametros la mueven. type: 0 paso alto, 1 graves, 2 campana, 3 agudos, 4 paso bajo. -1 = no tiene.
+// En los pasos, "q" es la pendiente.
 struct EqBand { int type, freq, gain, q; };
 
 inline std::vector<EqBand> eqBandsOf (int module)
 {
     switch (module)
     {
-        case mReverb: return { { 1, pRLowF, pRLowG, -1 }, { 2, pRMidF, pRMidG, -1 }, { 3, pRHighF, pRHighG, -1 } };
-        case mDelay:  return { { 1, pDLowF, pDLowG, -1 }, { 2, pDMidF, pDMidG, -1 }, { 3, pDHighF, pDHighG, -1 } };
-        case mEq:     return { { 0, pEqHp, -1, -1 }, { 1, pLowF, pLow, -1 }, { 2, pEqM2F, pEqM2, pEqM2Q }, { 2, pMidF, pMid, pMidQ }, { 3, pHighF, pHigh, -1 } };
-        case mMEq:    return { { 0, pQCut, -1, -1 }, { 1, pQLowF, pQLow, -1 }, { 2, pQM1F, pQM1, pQM1Q }, { 2, pQM2F, pQM2, pQM2Q }, { 3, pQHighF, pQHigh, -1 } };
+        case mReverb: return { { 0, pRHp, -1, pRHpS }, { 1, pRLowF, pRLowG, -1 }, { 2, pRMidF, pRMidG, -1 }, { 3, pRHighF, pRHighG, -1 }, { 4, pRLp, -1, pRLpS } };
+        case mDelay:  return { { 0, pDHp, -1, pDHpS }, { 1, pDLowF, pDLowG, -1 }, { 2, pDMidF, pDMidG, -1 }, { 3, pDHighF, pDHighG, -1 }, { 4, pDLp, -1, pDLpS } };
+        case mEq:     return { { 0, pEqHp, -1, pEqHpS }, { 1, pLowF, pLow, -1 }, { 2, pEqM2F, pEqM2, pEqM2Q }, { 2, pMidF, pMid, pMidQ }, { 3, pHighF, pHigh, -1 }, { 4, pEqLp, -1, pEqLpS } };
+        case mMEq:    return { { 0, pQCut, -1, pQHpS }, { 1, pQLowF, pQLow, -1 }, { 2, pQM1F, pQM1, pQM1Q }, { 2, pQM2F, pQM2, pQM2Q }, { 3, pQHighF, pQHigh, -1 }, { 4, pQLp, -1, pQLpS } };
         default:      return {};
     }
 }
@@ -41,7 +42,8 @@ public:
     juce::Point<float> pointOf (int b) const
     {
         const auto& k = bands[(size_t) b];
-        return { juce::jmax (area().getX() + (compact ? 0.f : 10.f), xFor (snapped (processor, k.freq, processor.value (k.freq)))), yFor (k.gain >= 0 ? snapped (processor, k.gain, processor.value (k.gain)) : 0.f) };
+        const float edge = compact ? 0.f : 10.f;
+        return { juce::jlimit (area().getX() + edge, area().getRight() - edge, xFor (snapped (processor, k.freq, processor.value (k.freq)))), yFor (k.gain >= 0 ? snapped (processor, k.gain, processor.value (k.gain)) : 0.f) };
     }
     bool hasBand (int b) const { const auto& k = bands[(size_t) b]; return showsNow (processor, k.gain >= 0 ? k.gain : k.freq); }
     void moveBand (int b, juce::Point<float> pos)
@@ -114,7 +116,7 @@ public:
             if (! hasBand (b)) continue;
             const bool active = b == held || (held < 0 && b == hover);
             const auto dot = juce::Rectangle<float> (18.f, 18.f).withCentre (pointOf (b)).expanded (active ? 2.f : 0.f);
-            g.setColour (juce::Colour (kModules[kDots[bands.size() > 3 ? b : b + 1]].colour).withMultipliedSaturation (on ? 1.f : 0.3f));
+            g.setColour (juce::Colour (kModules[kDots[bands.size() > 5 ? b : b < 2 ? b : b + 1]].colour).withMultipliedSaturation (on ? 1.f : 0.3f));
             g.fillEllipse (dot);
             g.setColour (col::cream);
             g.drawEllipse (dot, active ? 2.4f : 1.4f);
@@ -130,7 +132,9 @@ public:
             const auto& k = bands[(size_t) shown];
             text = shownText (processor, k.freq, processor.value (k.freq));
             if (k.gain >= 0) text << "   " << shownText (processor, k.gain, processor.value (k.gain));
-            if (k.q >= 0 && showsNow (processor, k.q)) text << "   " << valueText (k.q, processor.value (k.q));
+            if (k.type == 0 || k.type == 4)
+                text = utf8 (k.type == 0 ? "Paso alto   " : "Paso bajo   ") + text + "   " + (processor.value (k.q) < 0.5f ? utf8 ("pendiente normal") : processor.state.getParameter (kParams[k.q].id)->getCurrentValueAsText() + "/oct");
+            else if (k.q >= 0 && showsNow (processor, k.q)) text << "   " << valueText (k.q, processor.value (k.q));
         }
         else if (cursor >= 0.f) text = valueText (bands[0].freq, juce::jlimit (20.f, 20000.f, hzFor (cursor)));
         g.drawText (text, getLocalBounds().reduced (8, 4), juce::Justification::topRight);
@@ -166,13 +170,15 @@ public:
         const int b = bandAt (e.position);
         if (b < 0 || bands[(size_t) b].q < 0) return;
         const int q = bands[(size_t) b].q;
+        // En los pasos la rueda cambia la pendiente; en las campanas, el ancho
+        if (kParams[q].kind == kChoice) { if (std::abs (w.deltaY) > 0.01f) processor.setParam (q, juce::jlimit (0.f, kParams[q].max, processor.value (q) + (w.deltaY > 0.f ? 1.f : -1.f))); return; }
         processor.setParam (q, juce::jlimit (kParams[q].min, kParams[q].max, processor.value (q) * std::pow (2.f, 1.5f * w.deltaY)));
     }
 
 private:
     static int modelParam (int m) { return m == mReverb ? pREqModel : m == mDelay ? pDEqModel : m == mEq ? pEqModel : pQModel; }
     static constexpr float kRange = 18.f;
-    static constexpr int kDots[] = { mMagnet, mDist, mSat, mEq, mDelay };
+    static constexpr int kDots[] = { mMagnet, mDist, mSat, mEq, mDelay, mPhaser };
     juce::Rectangle<float> area() const { return getLocalBounds().toFloat().reduced (compact ? 0.f : 6.f, 0.f); }
     float hzFor (float x) const { return SpectrumView::hzAt ((x - area().getX()) / area().getWidth()); }
     float xFor (float hz) const { return area().getX() + area().getWidth() * std::log (hz / 20.f) / std::log (1000.f); }

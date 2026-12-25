@@ -76,9 +76,13 @@ int main (int, char** argv)
       check (std::abs (quiet - 0.2f) < 0.01f && loud < 0.12f, "otra pista baja el sonido"); }
     { // Mover un punto de la EQ con el mouse
       EqGraph graph (p, mReverb); graph.setSize (500, 160);
-      p.setParam (pRMidG, 0.f); const auto from = graph.pointOf (1); const int b = graph.bandAt (from.translated (4.f, 3.f));
-      check (b == 1, "encontrar el punto bajo el mouse"); graph.moveBand (1, from.translated (60.f, -40.f));
-      check (p.value (pRMidG) > 6.f && p.value (pRMidF) > 1500.f && graph.pointOf (1).getDistanceFrom (from.translated (60.f, -40.f)) < 1.5f, "arrastrar un punto de la EQ");
+      p.setParam (pRMidG, 0.f); const auto from = graph.pointOf (2); const int b = graph.bandAt (from.translated (4.f, 3.f));
+      check (b == 2, "encontrar el punto bajo el mouse"); graph.moveBand (2, from.translated (60.f, -40.f));
+      check (p.value (pRMidG) > 6.f && p.value (pRMidF) > 1500.f && graph.pointOf (2).getDistanceFrom (from.translated (60.f, -40.f)) < 1.5f, "arrastrar un punto de la EQ");
+      for (int m : { mReverb, mDelay, mEq, mMEq })
+      { EqGraph e (p, m); e.setSize (500, 160); const auto all = eqBandsOf (m); const int last = (int) all.size() - 1; const auto a = e.pointOf (0), z = e.pointOf (last);
+        e.moveBand (0, a.translated (120.f, 0.f)); e.moveBand (last, z.translated (-120.f, 0.f)); check (p.value (all[0].freq) > 60.f && p.value (all[(size_t) last].freq) < 9000.f && e.pointOf (0).x < e.pointOf (last).x, "arrastrar paso alto y paso bajo"); if (m != mReverb) for (const auto& k : { all[0], all[(size_t) last] }) p.setParam (k.freq, kParams[k.freq].def); }
+      p.setParam (pRHpS, 3.f); p.setParam (pRLpS, 4.f);
       p.setParam (pRLowG, -8.f); p.setParam (pLow, 5.f); p.setParam (pMid, -6.f); }
     // Sin pantalla no corren los relojes de la ventana: se lee el sonido a mano
     auto listen = [&] { std::function<void (juce::Component&)> visit = [&] (juce::Component& c) { if (auto* e = dynamic_cast<EqGraph*> (&c)) for (int i = 0; i < 4; ++i) e->listen(); for (auto* child : c.getChildren()) visit (*child); }; visit (content); };
@@ -123,7 +127,7 @@ int main (int, char** argv)
       const char* eqs[] = { "18_eq_limpia.png", "19_eq_pasiva.png", "20_eq_inglesa.png", "21_eq_americana.png", "22_eq_consola.png" };
       for (int m = 0; m < kEqModels; ++m) { p.setParam (pEqModel, (float) m); p.setParam (pLow, 5.f); p.setParam (pEqAttLow, 5.f); p.setParam (pMid, 4.f); p.setParam (pHigh, 4.f); content.refresh(); content.editModule (mReverb); content.editModule (mEq); play(); listen(); shot (eqs[m]); }
       p.setParam (pEqModel, (float) eqAmerican); p.setParam (pMid, 4.8f); check (shownText (p, pMid, p.value (pMid)).contains ("4") && ! shownText (p, pMid, p.value (pMid)).contains ("4.8"), "la americana va por pasos");
-      check (! showsNow (p, pEqHp) && showsNow (p, pEqBand), "cada EQ tiene sus controles");
+      check (! showsNow (p, pEqAttLow) && showsNow (p, pEqBand) && showsNow (p, pEqHp) && showsNow (p, pEqLp), "cada EQ tiene sus controles");
       p.place (mComp, 0); const char* comps[] = { "", "23_comp_fet.png", "", "24_comp_consola.png", "", "25_comp_golpe.png", "", "", "26_comp_multi.png", "" };
       for (int m = 0; m < kCompKinds; ++m) { p.setParam (pCompModel, (float) m); if (*comps[m] != 0) { content.editModule (mComp); play(); shot (comps[m]); } }
       p.setParam (pCompModel, (float) cmConsole); check (shownText (p, pCRel, 2000.f) == "Auto", "soltar automatico");
@@ -161,6 +165,10 @@ int main (int, char** argv)
       for (const auto& pair : EffectChain::kMixPairs) if (auto* e = xml->getChildByAttribute ("id", kParams[pair.dry].id)) xml->removeChildElement (e, true);
       juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary (*xml, old); auto bHeap = std::make_unique<ReverbProcessor>(); auto& b = *bHeap; b.setParam (pRDry, 3.f); b.setStateInformation (old.getData(), (int) old.getSize());
       std::printf ("proyecto antiguo: seco de la reverb %.1f, de la distorsion %.1f\n", b.value (pRDry), b.value (pXDry)); check (std::abs (b.value (pRDry) - 45.4f) < 0.2f && std::abs (b.value (pXDry) - 65.f) < 0.2f, "los proyectos antiguos suenan igual"); }
+    { // Un filtro guardado en un modelo que antes no lo tenia no empieza a sonar
+      auto a = std::make_unique<ReverbProcessor>(); a->setParam (pEqModel, (float) eqAmerican); a->setParam (pEqHp, 300.f); a->setParam (pQLp, 5000.f); juce::MemoryBlock now, old; a->getStateInformation (now); auto b = std::make_unique<ReverbProcessor>(); b->setStateInformation (now.getData(), (int) now.getSize()); check (std::abs (b->value (pEqHp) - 300.f) < 1.f, "los filtros se guardan");
+      auto xml = juce::AudioProcessor::getXmlFromBinary (now.getData(), (int) now.getSize()); for (int s : { pEqHpS, pEqLpS, pQHpS, pQLpS }) if (auto* e = xml->getChildByAttribute ("id", kParams[s].id)) xml->removeChildElement (e, true);
+      juce::AudioProcessor::copyXmlToBinary (*xml, old); b->setStateInformation (old.getData(), (int) old.getSize()); check (b->value (pEqHp) < 10.5f && std::abs (b->value (pQLp) - 5000.f) < 5.f, "proyectos antiguos: filtros que no existian siguen apagados"); }
     { // Analizar la cancion
       content.showPage (2); content.song.open(); audio.clear(); p.processBlock (audio, midi); shot ("36_analizar_esperando.png");
       int at = 0; auto song = [&] (int blocks) { for (int b = 0; b < blocks; ++b) { for (int i = 0; i < 512; ++i, ++at) { const float t = (float) at / 48000.f, beat = std::fmod (t, 0.5f), hat = std::fmod (t + 0.25f, 0.5f);

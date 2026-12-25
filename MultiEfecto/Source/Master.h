@@ -34,13 +34,14 @@ struct Biquad
         const float w = 6.2831853f * hz / fs, al = std::sin (w) / (2.f * q), c = std::cos (w);
         set (0.5f * (1.f + c), -(1.f + c), 0.5f * (1.f + c), 1.f + al, -2.f * c, 1.f - al);
     }
-    void lowPass (float hz, float fs)
+    void lowPass (float hz, float fs, float q = 0.70710678f)
     {
-        const float w = 6.2831853f * std::min (hz, 0.45f * fs) / fs, al = std::sin (w) * 0.70710678f, c = std::cos (w);
+        const float w = 6.2831853f * std::min (hz, 0.45f * fs) / fs, al = std::sin (w) / (2.f * q), c = std::cos (w);
         set (0.5f * (1.f - c), 1.f - c, 0.5f * (1.f - c), 1.f + al, -2.f * c, 1.f - al);
     }
     // Pendientes suaves, de 6 dB por octava
     void highPass1 (float hz, float fs) { const float k = std::tan (3.1415927f * hz / fs); set (1.f, -1.f, 0.f, 1.f + k, k - 1.f, 0.f); }
+    void lowPass1 (float hz, float fs) { const float k = std::tan (3.1415927f * std::min (hz, 0.45f * fs) / fs); set (k, k, 0.f, 1.f + k, k - 1.f, 0.f); }
     void shelf1 (float hz, float db, float dir, float fs)
     {
         const float A = std::pow (10.f, db / 40.f), k = std::tan (3.1415927f * std::min (hz, 0.45f * fs) / fs);
@@ -54,9 +55,9 @@ struct Biquad
     }
     float magnitudeDb (float hz, float fs) const
     {
-        const float w = 6.2831853f * hz / fs, c1 = std::cos (w), s1 = std::sin (w), c2 = std::cos (2.f * w), s2 = std::sin (2.f * w);
-        const float nr = b0 + b1 * c1 + b2 * c2, ni = b1 * s1 + b2 * s2, dr = 1.f + a1 * c1 + a2 * c2, di = a1 * s1 + a2 * s2;
-        return 10.f * std::log10 (std::max (1.0e-12f, (nr * nr + ni * ni) / (dr * dr + di * di)));
+        const double w = 6.283185307179586 * hz / fs, c1 = std::cos (w), s1 = std::sin (w), c2 = std::cos (2. * w), s2 = std::sin (2. * w);
+        const double nr = b0 + b1 * c1 + b2 * c2, ni = b1 * s1 + b2 * s2, dr = 1. + a1 * c1 + a2 * c2, di = a1 * s1 + a2 * s2;
+        return (float) (10. * std::log10 (std::max (1.0e-12, (nr * nr + ni * ni) / (dr * dr + di * di))));
     }
 };
 
@@ -280,6 +281,7 @@ struct EqState
     int model = 0;
     float hp = 0.f, lp = 0.f, lowF = 100.f, low = 0.f, lowAtt = 0.f, highF = 8000.f, high = 0.f, highAtt = 0.f, highAttF = 20000.f, highWidth = 0.5f;
     float midF[2] { 400.f, 2000.f }, mid[2] {}, midQ[2] { 0.7f, 0.7f };
+    int hpSlope = 0, lpSlope = 0; // 0 la del modelo, 1 a 4: 6, 12, 24 y 48 dB por octava
     bool lowBell = false, highBell = false, bandpass = false;
 };
 // get(p) da el valor de un parametro. Sirve igual para el motor y para el dibujo.
@@ -291,6 +293,10 @@ EqState eqStateOf (int module, Get&& get)
     s.model = std::min (kEqModels - 1, std::max (0, (int) (get (row ? pEqModel : master ? pQModel : reverb ? pREqModel : pDEqModel) + 0.5f)));
     auto at = [&] (int p) { return modelSnap (modelLink (p).role, s.model, get (p)); };
     auto use = [&] (int p, float off) { return modelShows (modelLink (p).role, s.model) ? at (p) : off; };
+    s.hp = at (row ? pEqHp : master ? pQCut : reverb ? pRHp : pDHp);
+    s.lp = at (row ? pEqLp : master ? pQLp : reverb ? pRLp : pDLp);
+    s.hpSlope = (int) (get (row ? pEqHpS : master ? pQHpS : reverb ? pRHpS : pDHpS) + 0.5f);
+    s.lpSlope = (int) (get (row ? pEqLpS : master ? pQLpS : reverb ? pRLpS : pDLpS) + 0.5f);
     if (! row && ! master)
     {
         const int first = reverb ? pRLowG : pDLowG;
@@ -298,8 +304,6 @@ EqState eqStateOf (int module, Get&& get)
         return s;
     }
     auto both = [&] (int a, int b) { return row ? a : b; };
-    s.hp = use (both (pEqHp, pQCut), 0.f);
-    s.lp = use (both (pEqLp, pQLp), 0.f);
     s.lowF = at (both (pLowF, pQLowF)); s.low = at (both (pLow, pQLow)); s.lowAtt = use (both (pEqAttLow, pQAttLow), 0.f);
     s.lowBell = use (both (pEqLowBell, pQLowBell), 0.f) > 0.5f; s.highBell = use (both (pEqHighBell, pQHighBell), 0.f) > 0.5f;
     s.midF[0] = at (both (pEqM2F, pQM1F)); s.mid[0] = use (both (pEqM2, pQM1), 0.f); s.midQ[0] = use (both (pEqM2Q, pQM1Q), 0.7f);
@@ -322,11 +326,13 @@ public:
         const int m = s.model;
         if (s.hp > 10.5f)
         {
-            if (m == eqBritish || m == eqConsole) { take (0).highPass (s.hp, fs, 1.f); take (1).highPass1 (s.hp, fs); } // 18 dB por octava
+            if (s.hpSlope > 0) steep (s.hpSlope, [&] (int i, float q) { auto& f = take (i == 0 ? 0 : 10 + i); if (q > 0.f) f.highPass (s.hp, fs, q); else f.highPass1 (s.hp, fs); });
+            else if (m == eqBritish || m == eqConsole) { take (0).highPass (s.hp, fs, 1.f); take (1).highPass1 (s.hp, fs); } // 18 dB por octava
             else take (0).highPass (s.hp, fs);
         }
-        if (s.lp > 0.f && s.lp < 21900.f) take (2).lowPass (s.lp, fs);
-        if (s.bandpass) { take (0).highPass (50.f, fs); take (2).lowPass (15000.f, fs); }
+        if (s.lp > 0.f && s.lp < 21900.f)
+            steep (s.lpSlope > 0 ? s.lpSlope : 2, [&] (int i, float q) { auto& f = take (i == 0 ? 2 : 13 + i); if (q > 0.f) f.lowPass (s.lp, fs, q); else f.lowPass1 (s.lp, fs); });
+        if (s.bandpass) { take (17).highPass (50.f, fs); take (18).lowPass (15000.f, fs); }
         // Americana: la campana se estrecha al subir o bajar mas
         auto width = [] (float db) { return 0.55f + 1.2f * std::abs (db) / 12.f; };
 
@@ -374,7 +380,16 @@ public:
     }
 
 private:
-    static constexpr int kFilters = 11;
+    // Butterworth: planos hasta el corte, con una seccion cada 12 dB. q = 0: seccion de 6 dB
+    template <typename Section>
+    static void steep (int slope, Section&& section)
+    {
+        if (slope == 1) section (0, 0.f);
+        else if (slope == 2) section (0, 0.70710678f);
+        else if (slope == 3) { section (0, 0.54119610f); section (1, 1.3065630f); }
+        else { section (0, 0.50979558f); section (1, 0.60134489f); section (2, 0.89997622f); section (3, 2.5629154f); }
+    }
+    static constexpr int kFilters = 19;
     std::array<Biquad, kFilters> filters;
     std::uint32_t active = 0;
 };

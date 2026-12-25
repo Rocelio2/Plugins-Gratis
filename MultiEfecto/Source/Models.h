@@ -35,6 +35,8 @@ inline constexpr ModelLink modelLink (int p)
         case pQAttHigh: return { eHighAtt, pQModel };    case pQAttHighF: return { eHighAttF, pQModel };
         case pQBand: return { eBandpass, pQModel };      case pQDyn1: case pQDyn2: return { eDynamic, pQModel };
 
+        case pRHp: return { eHp, pREqModel };            case pRLp: return { eLp, pREqModel };
+        case pDHp: return { eHp, pDEqModel };            case pDLp: return { eLp, pDEqModel };
         case pRLowF: return { eLowF, pREqModel };        case pRLowG: return { eLowG, pREqModel };
         case pRMidF: return { eMidF, pREqModel };        case pRMidG: return { eMidG, pREqModel };
         case pRHighF: return { eHighF, pREqModel };      case pRHighG: return { eHighG, pREqModel };
@@ -56,8 +58,7 @@ inline constexpr bool modelShows (Role r, int m)
 {
     switch (r)
     {
-        case eHp:       return m == eqClean || m == eqBritish || m == eqConsole;
-        case eLp:       return m == eqClean || m == eqConsole;
+        // Paso alto y paso bajo estan en todos, aunque el equipo original no los tuviera
         case eLowAtt: case eHighAtt: case eHighAttF: case eHighQ: return m == eqPassive;
         case eBell:     return m == eqAmerican || m == eqConsole;
         case eMidQ:     return m == eqClean || m == eqConsole;

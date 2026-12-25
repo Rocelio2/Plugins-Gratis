@@ -392,6 +392,16 @@ private:
         const auto child = [&tree] (int p) { return tree.getChildWithProperty ("id", kParams[p].id); };
         const auto read = [&] (int p) { if (const auto c = child (p); c.isValid()) v[(size_t) p] = (float) c.getProperty ("value", v[(size_t) p]); };
         read (pCMode); read (pHType);
+        // Antes, estos modelos no tenian estos filtros: si quedo un valor guardado, no debe empezar a sonar
+        const auto quiet = [&] (int slope, int filter, int model, std::initializer_list<int> without)
+        {
+            if (child (slope).isValid()) return;
+            read (model);
+            if (auto c = child (filter); c.isValid() && std::find (without.begin(), without.end(), juce::roundToInt (v[(size_t) model])) != without.end()) c.setProperty ("value", kParams[filter].def, nullptr);
+        };
+        quiet (pEqHpS, pEqHp, pEqModel, { eqPassive, eqAmerican });
+        quiet (pEqLpS, pEqLp, pEqModel, { eqPassive, eqBritish, eqAmerican });
+        quiet (pQLpS, pQLp, pQModel, { eqPassive, eqBritish, eqAmerican });
         for (const auto& pair : EffectChain::kMixPairs)
         {
             if (child (pair.dry).isValid()) continue;

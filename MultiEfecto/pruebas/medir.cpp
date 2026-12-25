@@ -187,6 +187,35 @@ static void dryKnobs()
       std::printf ("REVERB con Efecto al 100%%: el instrumento queda a %.1f dB con Seco arriba y a %.1f dB como antes\n", tone (o.l, 1000, 0.01f, 0.05f), tone (z.l, 1000, 0.01f, 0.05f)); check (tone (o.l, 1000, 0.01f, 0.05f) > -11.f, "el instrumento no desaparece"); }
 }
 
+// Paso alto y paso bajo: en las cuatro EQ, en los cinco modelos y con las pendientes que dicen
+static void passFilters()
+{
+    struct Place { int module, model, hp, hps, lp, lps; };
+    static const Place places[] = { { mReverb, pREqModel, pRHp, pRHpS, pRLp, pRLpS }, { mDelay, pDEqModel, pDHp, pDHpS, pDLp, pDLpS }, { mEq, pEqModel, pEqHp, pEqHpS, pEqLp, pEqLpS }, { mMEq, pQModel, pQCut, pQHpS, pQLp, pQLpS } };
+    static const float wanted[] = { 0, 6, 12, 24, 48 };
+    for (const auto& w : places)
+        for (int model = 0; model < kEqModels; ++model)
+        {
+            auto v = EffectChain::defaults(); v[(size_t) w.model] = (float) model;
+            const auto at = [&] (float hz) { EqSet e; e.build (eqStateOf (w.module, [&] (int p) { return v[(size_t) p]; }), FS); return e.magnitudeDb (hz, FS); };
+            check (std::abs (at (40)) < 0.01f && std::abs (at (15000)) < 0.01f, "apagados no tocan nada");
+            v[(size_t) w.hp] = 320; v[(size_t) w.lp] = 2000;
+            for (int s = 1; s <= 4; ++s)
+            {
+                v[(size_t) w.hps] = v[(size_t) w.lps] = (float) s;
+                const float low = at (80) - at (40), high = at (4000) - at (8000);
+                if (w.module == mReverb && model == 0) std::printf ("PASOS pendiente %.0f: paso alto %.1f, paso bajo %.1f dB por octava\n", wanted[s], low, high);
+                check (std::abs (low - wanted[s]) < 0.5f + 0.02f * wanted[s] && high > 0.85f * wanted[s] && high < 1.35f * wanted[s] + 1.f, "pendiente");
+            }
+            v[(size_t) w.hps] = v[(size_t) w.lps] = 0; check (at (40) < -25 && at (10000) < -20 && at (800) > -3, "la pendiente normal tambien corta");
+        }
+    // En el sonido real
+    const Signal in = [] (float t) { return 0.1f * (sine (60, t) + sine (1000, t) + sine (12000, t)); };
+    for (const char* s : { "E|eqhp=300 eqhps=3 eqlp=4000 eqlps=3", "q|qcut=300 qhps=3 qlp=4000 qlps=3" })
+    { const char on[] = { s[0], 0 }; const auto o = run (Setup (on, s + 2), in, 2); std::printf ("PASOS en %s: 60 Hz %.1f, 1 kHz %.1f, 12 kHz %.1f dB (entran a -20)\n", on, tone (o.l, 60, 1, 2), tone (o.l, 1000, 1, 2), tone (o.l, 12000, 1, 2)); check (tone (o.l, 60, 1, 2) < -65 && tone (o.l, 12000, 1, 2) < -55 && std::abs (tone (o.l, 1000, 1, 2) + 20) < 0.5f, "filtrar de verdad"); }
+    { const auto o = run ({ "D", "dtime=300 dfb=0 dlevel=100 dhp=300 dhps=4 dlp=4000 dlps=4" }, [&] (float t) { return t < 0.25f ? in (t) : 0.f; }, 0.6f); std::printf ("PASOS en el delay: eco 60 Hz %.1f, 1 kHz %.1f, 12 kHz %.1f dB\n", tone (o.l, 60, 0.35f, 0.5f), tone (o.l, 1000, 0.35f, 0.5f), tone (o.l, 12000, 0.35f, 0.5f)); check (tone (o.l, 1000, 0.35f, 0.5f) > tone (o.l, 60, 0.35f, 0.5f) + 30 && tone (o.l, 1000, 0.35f, 0.5f) > tone (o.l, 12000, 0.35f, 0.5f) + 30, "solo filtra el eco"); }
+}
+
 // Las versiones clasicas: que ninguna se dispare, que callen en silencio, que cambien el sonido y que cambiar de una a otra no chasquee
 static void versions()
 {
@@ -289,6 +318,7 @@ int main()
       const auto g = run ({ "X", ("xdrive=70 xtype=" + std::to_string (m)).c_str() }, [] (float t) { return voice (110, t); }, 1);
       std::printf ("DISTORSION %-9s nivel %.1f dB (entra %.1f), aliasing %.0f dB\n", modes[m], rms (g.l, 0.3f, 0.9f), rms (run ({ "", "" }, [] (float t) { return voice (110, t); }, 1).l, 0.3f, 0.9f), alias - rms (o.l, 0.3f, 0.9f)); if (m > 5) check (alias - rms (o.l, 0.3f, 0.9f) < -45 && std::abs (rms (g.l, 0.3f, 0.9f) + 14) < 8, "pedal"); }
     dryKnobs();
+    passFilters();
     songs();
     versions();
 

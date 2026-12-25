@@ -302,8 +302,8 @@ private:
 // Los controles que se ven ahora, en el orden en que se leen en el equipo
 inline std::vector<ParamControl*> visibleControls (const ReverbProcessor& p, juce::OwnedArray<ParamControl>& controls)
 {
-    static constexpr int eq[] = { pEqModel, pEqHp, pLowF, pLow, pEqAttLow, pEqLowBell, pEqM2F, pEqM2, pEqM2Q, pMidF, pMid, pMidQ, pHighF, pHigh, pEqHighQ, pEqAttHighF, pEqAttHigh, pEqHighBell, pEqLp, pEqBand, pEqDrive,
-                                  pQModel, pQCut, pQLowF, pQLow, pQAttLow, pQLowBell, pQM1F, pQM1, pQM1Q, pQM2F, pQM2, pQM2Q, pQHighF, pQHigh, pQHighQ, pQAttHighF, pQAttHigh, pQHighBell, pQLp, pQBand, pQDyn1, pQDyn2, pQAna };
+    static constexpr int eq[] = { pEqModel, pEqHp, pEqHpS, pLowF, pLow, pEqAttLow, pEqLowBell, pEqM2F, pEqM2, pEqM2Q, pMidF, pMid, pMidQ, pHighF, pHigh, pEqHighQ, pEqAttHighF, pEqAttHigh, pEqHighBell, pEqLp, pEqLpS, pEqBand, pEqDrive,
+                                  pQModel, pQCut, pQHpS, pQLowF, pQLow, pQAttLow, pQLowBell, pQM1F, pQM1, pQM1Q, pQM2F, pQM2, pQM2Q, pQHighF, pQHigh, pQHighQ, pQAttHighF, pQAttHigh, pQHighBell, pQLp, pQLpS, pQBand, pQDyn1, pQDyn2, pQAna };
     std::vector<ParamControl*> list;
     for (auto* c : controls)
     {
@@ -424,14 +424,16 @@ public:
         {
             // Abajo, una franja con la EQ, el compresor y el ducking propios
             int own = 0;
-            while (own < n && list[(size_t) own]->param != pRLowG && list[(size_t) own]->param != pDLowG) ++own;
+            while (own < n && list[(size_t) own]->param != pRHp && list[(size_t) own]->param != pDHp) ++own;
+            int second = own;
+            while (second < n && list[(size_t) second]->param != pREqModel && list[(size_t) second]->param != pDEqModel) ++second;
             ownBand = r.removeFromBottom (206).expanded (10, 6);
             auto band = ownBand.withTrimmedTop (26).reduced (10, 6);
             place (0, own, r.withTrimmedBottom (8), module == mReverb ? (own + 1) / 2 : own);
-            if (eq) eq->setBounds (band.removeFromLeft (band.getWidth() * 44 / 100));
+            if (eq) eq->setBounds (band.removeFromLeft (band.getWidth() * 36 / 100));
             band.removeFromLeft (8);
-            place (own, own + 6, band.removeFromTop (band.getHeight() / 2), 6);
-            place (own + 6, n, band, n - own - 6);
+            place (own, second, band.removeFromTop (band.getHeight() / 2), second - own);
+            place (second, n, band, n - second);
         }
         else if (module == mSat || module == mDist)
         {
