@@ -20,8 +20,8 @@ El motor es propio, hecho a partir de información pública. No contiene muestra
 
 ## Instalación
 
-1. Descarga [Synth Atenea 1.1.0](../../../raw/main/Olimpo/SynthAtenea.zip).
-2. Descomprime el ZIP dentro de `C:\Program Files\Common Files\VST3`. Si Windows pide permiso, acéptalo.
+1. Descarga [Synth Atenea 1.1.0](../../../releases/download/synth-atenea-v1.1.0/SynthAtenea-1.1.0-Windows.zip) y extrae el ZIP.
+2. Copia la carpeta `VST3/Synth Atenea.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
 ## Cómo se usa

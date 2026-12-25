@@ -29,8 +29,8 @@ Eso cubre al plugin. Si con él tocas la melodía de un juego y la publicas, esa
 
 ## Instalación
 
-1. Descarga [Retro Loki 1.1.0](../../../raw/main/Olimpo/RetroLoki.zip).
-2. Descomprime el ZIP dentro de `C:\Program Files\Common Files\VST3`. Si Windows pide permiso, acéptalo.
+1. Descarga [Retro Loki 1.1.0](../../../releases/download/retro-loki-v1.1.0/RetroLoki-1.1.0-Windows.zip) y extrae el ZIP.
+2. Copia la carpeta `VST3/Retro Loki.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
 ## Cómo se usa
