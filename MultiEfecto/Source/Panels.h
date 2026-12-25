@@ -99,57 +99,124 @@ private:
     bool failed = false, replacing = false;
 };
 
-// Escucha la cancion, cuenta lo que oyo y propone tres masterizaciones
+// Revisa un archivo de audio completo sin parar la ventana
+class SongFileReader : public juce::Thread
+{
+public:
+    explicit SongFileReader (const juce::File& f) : Thread ("Analizar cancion"), file (f) { startThread(); }
+    ~SongFileReader() override { stopThread (4000); }
+    std::atomic<int> state { 0 }; // 1 listo, 2 no se pudo
+    std::atomic<float> done { 0.f };
+    SongTraits traits;
+
+    void run() override
+    {
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        const std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+        if (reader == nullptr || reader->sampleRate < 8000.0 || reader->numChannels < 1) { state = 2; return; }
+        SongListener ear;
+        ear.prepare ((float) reader->sampleRate);
+        ear.start();
+        juce::AudioBuffer<float> block (2, 32768);
+        for (juce::int64 at = 0; at < reader->lengthInSamples && ear.active(); at += block.getNumSamples())
+        {
+            if (threadShouldExit()) return;
+            const int n = (int) juce::jmin ((juce::int64) block.getNumSamples(), reader->lengthInSamples - at);
+            if (! reader->read (&block, 0, n, at, true, true)) { state = 2; return; }
+            if (reader->numChannels == 1) block.copyFrom (1, 0, block, 0, 0, n);
+            for (int i = 0; i < n; ++i) ear.push (block.getSample (0, i), block.getSample (1, i));
+            done = (float) ((double) at / (double) reader->lengthInSamples);
+        }
+        if (ear.heard() < 500) { state = 2; return; }
+        traits = analyseSong (ear.data(), ear.heard());
+        state = 1;
+    }
+
+private:
+    const juce::File file;
+};
+
+// Revisa la cancion completa, cuenta lo que encontro y recomienda una masterizacion
 class SongPanel : public Overlay
 {
 public:
     std::function<void()> onApply;
-    juce::TextButton options[3], again;
+    juce::TextButton use, again, finish, choose;
     juce::ComboBox genre;
 
-    explicit SongPanel (ReverbProcessor& p) : Overlay (780, 430), processor (p)
+    explicit SongPanel (ReverbProcessor& p) : Overlay (760, 400), processor (p)
     {
         title = utf8 ("Analizar canción");
-        for (int i = 0; i < 3; ++i)
-        {
-            options[i].onClick = [this, i] { apply (i); };
-            addChildComponent (options[i]);
-        }
-        again.setButtonText ("Escuchar otra vez");
+        use.onClick = [this] { apply(); };
+        use.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff3f9c86));
+        use.setColour (juce::TextButton::textColourOffId, col::cream);
+        again.setButtonText ("Analizar otra vez");
         again.onClick = [this] { listen(); };
-        addChildComponent (again);
+        finish.setButtonText ("Terminar y recomendar");
+        finish.onClick = [this] { conclude(); };
+        choose.setButtonText ("Elegir archivo...");
+        choose.onClick = [this] { chooseFile(); };
         genre.addItem (utf8 ("Calcular el género"), 1);
         for (size_t i = 0; i < getGenres().size(); ++i) genre.addItem (utf8 (getGenres()[i].name), (int) i + 2);
         genre.setSelectedId (1, juce::dontSendNotification);
-        genre.onChange = [this] { advise(); };
-        addAndMakeVisible (genre);
+        genre.onChange = [this] { if (done) { advised = adviseMaster (traits, genre.getSelectedId() - 2); show(); } };
+        for (auto* c : std::initializer_list<juce::Component*> { &use, &again, &finish, &choose, &genre }) addAndMakeVisible (c);
+        show();
     }
-    void open() { setVisible (true); toFront (false); if (! done) listen(); }
+    void open()
+    {
+        setVisible (true);
+        toFront (false);
+        if (! done && reader == nullptr && ! processor.listener().active()) listen();
+        show();
+    }
     void listen()
     {
-        done = false;
+        reader.reset();
+        done = wrong = false;
+        lastHeard = stalled = 0;
         processor.listener().start();
         show();
     }
-    void dismiss() override
+    void readFile (const juce::File& file)
     {
-        if (! done) processor.listener().stop();
-        setVisible (false);
+        processor.listener().stop();
+        done = wrong = false;
+        reader = std::make_unique<SongFileReader> (file);
+        show();
     }
+    // Corre siempre, tambien con el cuadro cerrado
     void refresh()
     {
-        if (! isVisible() || done) return;
-        if (processor.listener().ready())
+        if (reader != nullptr)
         {
-            traits = analyseSong (processor.listener().data());
-            done = true;
-            advise();
+            const int s = reader->state.load();
+            if (s == 1) { const auto found = reader->traits; reader.reset(); finishWith (found); }
+            else if (s == 2) { reader.reset(); wrong = true; show(); }
         }
-        repaint();
+        else if (! done && processor.listener().active())
+        {
+            // Cuando deja de sonar unos 3 segundos, la cancion termino
+            const int n = processor.listener().heard();
+            stalled = n == lastHeard ? stalled + 1 : 0;
+            lastHeard = n;
+            finish.setEnabled (n >= kEnough);
+            if (n >= kEnough && stalled > 60) conclude();
+        }
+        else if (! done && processor.listener().heard() >= SongListener::kFrames) conclude();
+        if (isVisible() && ! done) repaint();
+    }
+    juce::String status() const
+    {
+        if (done || wrong) return utf8 (done ? "Ver análisis" : "Analizar canción");
+        if (reader != nullptr) return "Revisando...";
+        return processor.listener().active() ? "Escuchando " + clock() : utf8 ("Analizar canción");
     }
     bool finished() const { return done; }
+    bool failed() const { return wrong; }
     const SongTraits& result() const { return traits; }
-    Advice advice (int i) const { return advices[(size_t) i]; }
+    Advice advice() const { return advised; }
 
     void paint (juce::Graphics& g) override
     {
@@ -161,101 +228,129 @@ public:
         r.removeFromTop (44);
         if (! done)
         {
-            const float at = processor.listener().progress();
-            g.drawFittedText (utf8 ("Dale a reproducir en tu programa, en la parte más fuerte de la canción (por ejemplo, el coro). Escucho 16 segundos y te propongo tres masterizaciones."),
+            if (wrong)
+            {
+                g.setColour (juce::Colour (0xffff9a7a));
+                g.drawFittedText (utf8 ("No pude leer ese archivo, o es demasiado corto. Prueba con otro en WAV, FLAC, OGG o MP3."), r.removeFromTop (44), juce::Justification::topLeft, 2);
+                return;
+            }
+            const bool fromFile = reader != nullptr;
+            g.drawFittedText (utf8 (fromFile ? "Revisando la canción completa..." : "Reproduce la canción completa en tu programa, de principio a fin. Cuando termine, o cuando la pares, te recomiendo un preset. Puedes cerrar este cuadro mientras suena."),
                               r.removeFromTop (44), juce::Justification::topLeft, 2);
-            r.removeFromTop (22);
-            const auto bar = r.removeFromTop (16).toFloat();
-            g.setColour (col::ink);
-            g.fillRoundedRectangle (bar, 5.f);
-            g.setColour (juce::Colour (0xff3f9c86));
-            if (at > 0.f) g.fillRoundedRectangle (bar.withWidth (juce::jmax (10.f, bar.getWidth() * at)), 5.f);
+            r.removeFromTop (16);
+            const auto line = r.removeFromTop (34);
+            if (fromFile)
+            {
+                const auto bar = line.withSizeKeepingCentre (line.getWidth(), 16).toFloat();
+                g.setColour (col::ink);
+                g.fillRoundedRectangle (bar, 5.f);
+                g.setColour (juce::Colour (0xff3f9c86));
+                g.fillRoundedRectangle (bar.withWidth (juce::jmax (10.f, bar.getWidth() * reader->done.load())), 5.f);
+            }
+            else
+            {
+                const bool sounding = lastHeard > 0;
+                g.setColour (sounding ? juce::Colour (0xffffe08a) : col::faint);
+                g.setFont (juce::FontOptions (sounding ? 26.f : 15.f, juce::Font::bold));
+                g.drawText (sounding ? "Escuchando " + clock() : utf8 ("Esperando a que suene la canción..."), line, juce::Justification::centredLeft);
+            }
+            r.removeFromTop (18);
             g.setColour (col::faint);
             g.setFont (juce::FontOptions (13.f));
-            g.drawText (utf8 (at > 0.f ? "Escuchando..." : "Esperando a que suene la canción..."), r.removeFromTop (28), juce::Justification::centredLeft);
+            g.drawFittedText (utf8 ("¿Tienes la canción exportada? Elige el archivo y la reviso en segundos. Mejor si está sin masterizar."), r.removeFromTop (20), juce::Justification::centredLeft, 1, 0.8f);
             return;
         }
-        auto left = r.removeFromLeft (300);
-        const auto lines = describe();
-        for (int i = 0; i < lines.size(); ++i)
+        auto left = r.removeFromLeft (330);
+        for (const auto& line : describe())
         {
-            auto row = left.removeFromTop (31);
+            auto row = left.removeFromTop (28);
             g.setFont (juce::FontOptions (14.f));
             g.setColour (col::faint);
-            g.drawText (lines.getName (i), row.removeFromLeft (120), juce::Justification::centredLeft);
+            g.drawText (line.first, row.removeFromLeft (120), juce::Justification::centredLeft);
             g.setColour (col::cream);
             g.setFont (juce::FontOptions (15.f, juce::Font::bold));
-            g.drawFittedText (lines.getValue (i), row, juce::Justification::centredLeft, 1, 0.7f);
+            g.drawFittedText (line.second, row, juce::Justification::centredLeft, 1, 0.7f);
         }
+        auto right = r.withTrimmedLeft (20);
+        g.setColour (col::faint);
+        g.setFont (juce::FontOptions (14.f));
+        g.drawText (utf8 ("Te recomiendo"), right.removeFromTop (24), juce::Justification::centredLeft);
+        g.setColour (col::cream);
+        g.setFont (juce::FontOptions (22.f, juce::Font::bold));
+        g.drawFittedText (utf8 (getGenres()[(size_t) advised.genre].name), right.removeFromTop (30), juce::Justification::centredLeft, 1, 0.7f);
+        g.setColour (juce::Colour (0xffffe08a));
+        g.drawFittedText (utf8 (kCharacterInfo[advised.character].name), right.removeFromTop (30), juce::Justification::centredLeft, 1, 0.7f);
+        g.setColour (col::cream);
+        g.setFont (juce::FontOptions (14.f));
+        g.drawFittedText (utf8 (kCharacterInfo[advised.character].help), right.removeFromTop (40), juce::Justification::topLeft, 2);
+        g.setColour (col::faint);
         g.setFont (juce::FontOptions (13.f));
-        for (int i = 0; i < 3; ++i)
-        {
-            const auto b = options[i].getBounds();
-            g.setColour (col::faint);
-            g.drawFittedText (utf8 (kCharacterInfo[advices[(size_t) i].character].help), b.withY (b.getBottom() + 2).withHeight (18).reduced (4, 0), juce::Justification::centredLeft, 1, 0.8f);
-        }
-        g.drawFittedText (utf8 ("Es una orientación: si el género no acierta, elígelo arriba. El empuje se ajusta al volumen de tu canción."),
-                          box().reduced (24, 0).withTrimmedTop (376).withHeight (36).withTrimmedRight (190), juce::Justification::centredLeft, 2);
+        g.drawFittedText (utf8 ("El género es una estimación: si no acierta, elígelo arriba y la recomendación cambia."), box().reduced (24, 0).withTrimmedTop (344).withHeight (34).withTrimmedRight (330), juce::Justification::centredLeft, 2);
     }
     void resized() override
     {
         Overlay::resized();
-        auto r = box().reduced (24, 0);
+        const auto r = box().reduced (24, 0);
         genre.setBounds (r.withTrimmedTop (62).withHeight (28).withTrimmedLeft (120).withWidth (240));
-        again.setBounds (r.withTrimmedTop (378).withHeight (32).removeFromRight (170));
-        auto right = r.withTrimmedTop (106).withTrimmedLeft (320);
-        for (auto& o : options) { o.setBounds (right.removeFromTop (44)); right.removeFromTop (40); }
+        use.setBounds (r.withTrimmedTop (262).withHeight (44).withTrimmedLeft (350));
+        auto low = r.withTrimmedTop (344).withHeight (34);
+        choose.setBounds (low.removeFromRight (150));
+        low.removeFromRight (10);
+        again.setBounds (low.removeFromRight (150));
+        finish.setBounds (r.withTrimmedTop (344).withHeight (34).withWidth (210));
     }
 
 private:
-    struct Lines
+    static constexpr int kEnough = 2000; // 20 segundos
+    juce::String clock() const { const int s = processor.listener().heard() / 100; return juce::String (s / 60) + ":" + juce::String (s % 60).paddedLeft ('0', 2); }
+    std::vector<std::pair<juce::String, juce::String>> describe() const
     {
-        juce::StringArray names, values;
-        void add (const juce::String& n, const juce::String& v) { names.add (n); values.add (v); }
-        int size() const { return names.size(); }
-        juce::String getName (int i) const { return names[i]; }
-        juce::String getValue (int i) const { return values[i]; }
-    };
-    Lines describe() const
-    {
-        const auto& g = getGenres()[(size_t) advices[0].genre];
-        const auto c = characterOf (traits, g);
-        Lines l;
-        l.add (utf8 ("Se parece a"), utf8 (g.name));
-        l.add ("Tempo", traits.bpm > 0.f ? "unos " + juce::String (juce::roundToInt (traits.bpm)) + " BPM" : juce::String ("sin pulso claro"));
-        l.add (utf8 ("Energía"), utf8 (traits.onsets >= 5.5f ? "movida" : traits.onsets <= 2.2f ? "tranquila" : "media"));
-        l.add ("Bajo", utf8 (c[chBass] > 1.f ? "destaca" : c[chBass] < -1.f ? "poco para el género" : "normal para el género"));
-        l.add ("Agudos", utf8 (c[chBright] > 1.f ? "muchos para el género" : c[chDull] > 1.f ? "pocos para el género" : "normales para el género"));
-        l.add (utf8 ("Voz o melodía"), utf8 (c[chVoice] > 1.f ? "al frente" : "integrada en la mezcla"));
-        l.add ("Volumen", juce::String (traits.loudness, 1) + " LUFS");
-        return l;
+        const auto c = characterOf (traits, getGenres()[(size_t) advised.genre]);
+        return { { "Tempo", traits.bpm > 0.f ? "unos " + juce::String (juce::roundToInt (traits.bpm)) + " BPM" : juce::String ("sin pulso claro") },
+                 { utf8 ("Energía"), utf8 (traits.onsets >= 5.5f ? "movida" : traits.onsets <= 2.2f ? "tranquila" : "media") },
+                 { "Bajo", utf8 (c[chBass] > 1.f ? "destaca" : c[chBass] < -1.f ? "poco para el género" : "normal para el género") },
+                 { "Agudos", utf8 (c[chBright] > 1.f ? "muchos para el género" : c[chDull] > 1.f ? "pocos para el género" : "normales para el género") },
+                 { utf8 ("Voz o melodía"), utf8 (c[chVoice] > 1.f ? "al frente" : "integrada en la mezcla") },
+                 { "Volumen", juce::String (traits.loudness, 1) + " LUFS" },
+                 { "Entre partes", utf8 (traits.range > 9.f ? "cambia mucho" : traits.range > 4.f ? "cambia un poco" : "pareja") } };
     }
-    void advise()
+    void conclude() { finishWith (analyseSong (processor.listener().data(), processor.listener().heard())); }
+    void finishWith (const SongTraits& found)
     {
-        if (! done) return;
-        advices = adviseMaster (traits, genre.getSelectedId() - 2);
+        processor.listener().stop();
+        traits = found;
+        done = true;
+        advised = adviseMaster (traits, genre.getSelectedId() - 2);
         show();
     }
     void show()
     {
-        for (int i = 0; i < 3; ++i)
-        {
-            options[i].setVisible (done);
-            options[i].setButtonText ((i == 0 ? utf8 ("Recomendada: ") : juce::String()) + ReverbProcessor::genreName (advices[(size_t) i].genre, advices[(size_t) i].character));
-            options[i].setToggleState (i == 0, juce::dontSendNotification);
-        }
-        options[0].setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86));
-        again.setVisible (done);
+        use.setButtonText ("Usar este preset");
+        use.setVisible (done);
+        again.setVisible (done || wrong);
+        finish.setVisible (! done && ! wrong && reader == nullptr);
+        finish.setEnabled (lastHeard >= kEnough);
+        choose.setVisible (reader == nullptr);
         repaint();
     }
-    void apply (int i)
+    void apply()
     {
-        processor.applyGenre (advices[(size_t) i].genre, advices[(size_t) i].character, traits.loudness);
+        processor.applyGenre (advised.genre, advised.character, drivingLoudness (traits));
         dismiss();
         if (onApply) onApply();
     }
+    void chooseFile()
+    {
+        chooser = std::make_unique<juce::FileChooser> (utf8 ("Elige la canción"), juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3");
+        const juce::Component::SafePointer<SongPanel> safe (this);
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+            [safe] (const juce::FileChooser& c) { if (safe != nullptr && c.getResult().existsAsFile()) safe->readFile (c.getResult()); });
+    }
     ReverbProcessor& processor;
+    std::unique_ptr<SongFileReader> reader;
+    std::unique_ptr<juce::FileChooser> chooser;
     SongTraits traits;
-    std::array<Advice, 3> advices { Advice { 0, 0 }, Advice { 0, 0 }, Advice { 0, 0 } };
-    bool done = false;
+    Advice advised { 0, 0 };
+    int lastHeard = 0, stalled = 0;
+    bool done = false, wrong = false;
 };

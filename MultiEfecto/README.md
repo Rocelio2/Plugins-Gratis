@@ -34,7 +34,7 @@ Sampler, Afinador, Autotune, Pitch, Distorsión (11 modos, cinco de ellos pedale
 - La afinación funciona con una sola voz o instrumento a la vez, no con acordes.
 - **Seco y Efecto:** trece efectos tienen una perilla para el sonido original y otra para el procesado, y no se afectan entre sí.
 - **Masterización por género:** 18 géneros y, en cada uno, siete versiones: equilibrada, movida, tranquila, con muchos o pocos agudos, destaca el bajo o destaca la voz.
-- **Analizar canción:** escucha 16 segundos, mide tempo, golpes, graves, agudos, voz y volumen, y propone tres masterizaciones ajustadas a ese volumen. El género es una estimación y se puede elegir a mano.
+- **Analizar canción:** revisa la canción completa, por reproducción o desde un archivo de hasta 12 minutos. Mide tempo, golpes, graves, agudos, voz, volumen y cambios entre partes, y recomienda una masterización ajustada a ese volumen. El género es una estimación y se puede elegir a mano.
 - **Presets propios:** de un solo efecto, de toda la fila o del máster. Se guardan como archivos en `Documentos/Multi Efecto` y se pueden compartir.
 - **Presets:** además de los generales, hay 333 para efectos sueltos (los de EQ y Compresor, ordenados por uso: voces, batería, bajo...) y 71 para Máster (masterización, glue, mezcla por instrumento y mezcla general). Los de efectos y los de Máster no se tocan entre sí.
 - **EQ por equipo:** limpia, válvula pasiva, consola inglesa, americana y consola de mezcla. Cada una enseña solo los controles de su equipo y se mueve por sus mismas posiciones.
@@ -66,8 +66,8 @@ Para guardar tus presets:
 Para masterizar una canción:
 
 1. Pon el plugin al final de la pista máster y abre **Máster**.
-2. Pulsa **Analizar canción** y reproduce la parte más fuerte.
-3. Elige una de las tres propuestas. Si el género no acierta, cámbialo en la lista.
+2. Pulsa **Analizar canción** y reprodúcela completa, o pulsa **Elegir archivo** y abre la canción exportada sin masterizar.
+3. Al terminar te recomienda un preset: pulsa **Usar**. Si el género no acierta, cámbialo en la lista.
 
 Otros consejos:
 

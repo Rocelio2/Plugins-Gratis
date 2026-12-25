@@ -105,27 +105,18 @@ inline float genreDistance (const SongTraits& t, const Genre& g)
 }
 
 struct Advice { int genre, character; };
-// Tres opciones, la mejor primero. genre = -1: se estima
-inline std::array<Advice, 3> adviseMaster (const SongTraits& t, int genre)
+// La que mejor le va a la cancion completa. genre = -1: se estima
+inline Advice adviseMaster (const SongTraits& t, int genre)
 {
     const auto& all = getGenres();
-    int first = genre, second = genre;
     if (genre < 0)
     {
-        first = 0; second = 1;
-        std::vector<int> order;
-        for (int i = 0; i < (int) all.size(); ++i) order.push_back (i);
-        std::stable_sort (order.begin(), order.end(), [&] (int a, int b) { return genreDistance (t, all[(size_t) a]) < genreDistance (t, all[(size_t) b]); });
-        first = order[0]; second = order[1];
+        genre = 0;
+        for (int i = 1; i < (int) all.size(); ++i)
+            if (genreDistance (t, all[(size_t) i]) < genreDistance (t, all[(size_t) genre])) genre = i;
     }
-    const auto ranking = [&] (int g)
-    {
-        const auto c = characterOf (t, all[(size_t) g]);
-        std::array<int, kCharacters> r {};
-        for (int i = 0; i < kCharacters; ++i) r[(size_t) i] = i;
-        std::stable_sort (r.begin(), r.end(), [&] (int a, int b) { return c[(size_t) a] > c[(size_t) b]; });
-        return r;
-    };
-    const auto a = ranking (first), b = ranking (second);
-    return { Advice { first, a[0] }, Advice { first, a[1] }, genre < 0 ? Advice { second, b[0] } : Advice { first, a[2] } };
+    const auto c = characterOf (t, all[(size_t) genre]);
+    return { genre, (int) std::distance (c.begin(), std::max_element (c.begin(), c.end())) };
 }
+// Volumen con el que se ajusta el empuje. Si el coro sube mucho manda el coro, para no aplastarlo.
+inline float drivingLoudness (const SongTraits& t) { return std::max (t.loudness, t.loudest - 2.f); }

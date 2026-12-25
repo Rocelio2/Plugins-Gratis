@@ -731,6 +731,7 @@ public:
         presetButton.setButtonText (chosen.isNotEmpty() ? chosen : juce::String ("Elegir preset"));
         masterPresets.setButtonText (chosenMaster.isNotEmpty() ? chosenMaster : utf8 ("Presets de máster y mezcla"));
         song.refresh();
+        analyse.setButtonText (song.status());
         if (page == 2) master.refresh();
         repaint (kMeter);
     }

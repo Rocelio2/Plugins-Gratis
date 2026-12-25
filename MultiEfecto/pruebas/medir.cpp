@@ -107,17 +107,16 @@ static SongTraits hear (const Stereo& x, float fs)
 {
     SongListener ear; ear.prepare (fs); ear.start();
     for (int i = 0; i < (int) (0.7f * fs); ++i) ear.push (0.f, 0.f);
-    check (ear.progress() == 0.f, "el silencio del principio no cuenta");
+    check (ear.heard() == 0, "el silencio del principio no cuenta");
     for (size_t i = 0; i < x.l.size(); ++i) ear.push (x.l[i], x.r[i]);
-    check (ear.ready(), "16 segundos bastan");
-    return analyseSong (ear.data());
+    check (std::abs (ear.heard() - (int) (100.f * (float) x.l.size() / fs)) < 3, "escucha todo");
+    return analyseSong (ear.data(), ear.heard());
 }
 static void print (const char* name, const SongTraits& t, int genre = -1)
 {
     const auto a = adviseMaster (t, genre);
     std::printf ("CANCION %s: %.1f LUFS, %.0f bpm, %.1f golpes/s, graves %.1f, sub %.1f, agudos %.1f, voz %.1f, centro %.0f ->", name, t.loudness, t.bpm, t.onsets, t.low, t.sub, t.high, t.vocal, t.centred);
-    for (const auto& x : a) std::printf (" [%s, %s]", getGenres()[(size_t) x.genre].name, kCharacterInfo[x.character].name);
-    std::printf ("\n");
+    std::printf (" [%s, %s], cambios %.1f dB\n", getGenres()[(size_t) a.genre].name, kCharacterInfo[a.character].name, t.range);
 }
 static void songs()
 {
@@ -128,12 +127,18 @@ static void songs()
     const auto base = hear (play ({}, 17, FS), FS); print ("normal", base, house);
     check (std::abs (base.bpm - 124) < 2.5f, "tempo 124"); check (base.onsets > 3.2f && base.onsets < 5.2f, "golpes");
     for (float bpm : { 90.f, 105.f, 140.f }) { Song s; s.bpm = bpm; const auto t = hear (play (s, 17, 44100), 44100); print ("otro tempo", t); const float k = t.bpm / bpm; check (std::abs (k - 1) < 0.02f || std::abs (k - 2) < 0.04f || std::abs (k - 0.5f) < 0.01f, "seguir el tempo"); }
-    { Song s; s.hats = 4; const auto t = hear (play (s, 17, FS), FS); print ("muchos agudos", t, house); check (t.high > base.high + 7, "notar los agudos"); check (adviseMaster (t, house)[0].character == chBright, "recomendar suavizar agudos"); }
-    { Song s; s.hats = 0.1f; s.drums = 0.5f; const auto t = hear (play (s, 17, FS), FS); print ("pocos agudos", t, house); check (t.high < base.high - 3, "notar que faltan agudos"); check (adviseMaster (t, house)[0].character == chDull, "recomendar brillo"); }
-    { Song s; s.bass = 4; const auto t = hear (play (s, 17, FS), FS); print ("mucho bajo", t, house); check (t.low > base.low + 5, "notar el bajo"); check (adviseMaster (t, house)[0].character == chBass, "recomendar bajo"); }
-    { Song s; s.voice = 3; s.drums = 0.6f; const auto t = hear (play (s, 17, FS), FS); print ("voz al frente", t, house); check (t.vocal > base.vocal + 5, "notar la voz"); check (adviseMaster (t, house)[0].character == chVoice, "recomendar voz"); }
+    { Song s; s.hats = 4; const auto t = hear (play (s, 17, FS), FS); print ("muchos agudos", t, house); check (t.high > base.high + 7, "notar los agudos"); check (adviseMaster (t, house).character == chBright, "recomendar suavizar agudos"); }
+    { Song s; s.hats = 0.1f; s.drums = 0.5f; const auto t = hear (play (s, 17, FS), FS); print ("pocos agudos", t, house); check (t.high < base.high - 3, "notar que faltan agudos"); check (adviseMaster (t, house).character == chDull, "recomendar brillo"); }
+    { Song s; s.bass = 4; const auto t = hear (play (s, 17, FS), FS); print ("mucho bajo", t, house); check (t.low > base.low + 5, "notar el bajo"); check (adviseMaster (t, house).character == chBass, "recomendar bajo"); }
+    { Song s; s.voice = 3; s.drums = 0.6f; const auto t = hear (play (s, 17, FS), FS); print ("voz al frente", t, house); check (t.vocal > base.vocal + 5, "notar la voz"); check (adviseMaster (t, house).character == chVoice, "recomendar voz"); }
     { Song s; s.drums = 0; s.bass = 0.6f; const auto t = hear (play (s, 17, FS), FS); print ("sin golpes", t); check (t.onsets < 1 && t.bpm == 0, "sin golpes no inventa tempo");
       const auto c = characterOf (t, getGenres()[(size_t) ballad]); check (c[chCalm] > 1, "notar que es tranquila"); }
+
+    { // Una cancion con partes distintas: una estrofa floja y sin golpes, y un coro con todo
+      Song verse; verse.drums = 0; verse.gain = 0.08f; Song chorus; chorus.bass = 4; auto whole = play (verse, 40, 44100); const auto loud = play (chorus, 40, 44100);
+      whole.l.insert (whole.l.end(), loud.l.begin(), loud.l.end()); whole.r.insert (whole.r.end(), loud.r.begin(), loud.r.end());
+      const auto t0 = std::chrono::steady_clock::now(); const auto t = hear (whole, 44100); std::printf ("REVISAR 80 s de cancion tarda %.0f ms\n", 1000 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count());
+      print ("con estrofa y coro", t, house); check (t.range > 8, "notar los cambios"); check (std::abs (t.bpm - 124) < 2.5f, "tempo de la cancion completa"); check (adviseMaster (t, house).character == chBass, "pesa mas lo que suena fuerte"); check (drivingLoudness (t) > t.loudness, "el empuje respeta el coro"); }
 
     int n = 0;
     for (int g = 0; g < (int) getGenres().size(); ++g)

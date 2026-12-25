@@ -4,17 +4,18 @@
 #include <atomic>
 #include <vector>
 
-// Escucha 16 segundos en el hilo de audio: solo suma energias por banda. Sin pedir memoria y apagado no consume nada.
+// Escucha la cancion entera en el hilo de audio: solo suma energias por banda cada 10 ms.
+// La memoria (unos 2,5 MB) se pide desde la ventana la primera vez que se usa. Apagado no consume nada.
 class SongListener
 {
 public:
-    static constexpr int kBands = 6, kFrames = 1600; // un cuadro cada 10 ms
+    static constexpr int kBands = 6, kFrames = 72000; // hasta 12 minutos
     struct Frame { float band[kBands], loud, mid, side; };
-
-    SongListener() : frames ((size_t) kFrames) {}
 
     void prepare (float sampleRate)
     {
+        // Muchos programas preparan de nuevo al parar o arrancar: lo escuchado sigue valiendo
+        const bool changed = sampleRate != fs;
         fs = sampleRate;
         length = std::max (1, (int) (0.01f * fs));
         static constexpr float edges[] = { 60.f, 150.f, 500.f, 2000.f, 6000.f };
@@ -28,15 +29,16 @@ public:
         // Ponderacion K: aproxima como el oido percibe el volumen
         weightHead.shelf (1500.f, 4.f, 1.f, fs);
         weightLow.highPass (38.f, fs, 0.5f);
-        if (state.load() == 1) command = 1; // si cambia la frecuencia, empieza otra vez
+        if (changed && state.load() == 1) command = 1; // si cambia la frecuencia, empieza otra vez
     }
 
     // Desde la ventana
-    void start() { command = 1; }
+    void start() { if (frames.empty()) frames.resize ((size_t) kFrames); command = 1; }
     void stop() { command = 2; }
-    bool ready() const { return command.load() == 0 && state.load() == 2; }
-    float progress() const { return command.load() != 0 ? 0.f : (float) count.load() / (float) kFrames; }
-    const std::vector<Frame>& data() const { return frames; } // solo con ready()
+    bool active() const { return command.load() == 1 || (command.load() == 0 && state.load() == 1); }
+    // Cuadros ya escritos: no vuelven a cambiar hasta otro start(), asi que se pueden leer mientras sigue escuchando
+    int heard() const { return command.load() != 0 ? 0 : count.load (std::memory_order_acquire); }
+    const Frame* data() const { return frames.data(); }
 
     // Desde el audio
     void push (float l, float r)
@@ -88,12 +90,12 @@ private:
     std::atomic<int> command { 0 }, state { 0 }, count { 0 };
 };
 
-struct SongTraits { float loudness = -70, bpm = 0, onsets = 0, low = 0, sub = 0, high = 0, vocal = 0, centred = 0; bool mono = false; };
+struct SongTraits { float loudness = -70, bpm = 0, onsets = 0, low = 0, sub = 0, high = 0, vocal = 0, centred = 0, range = 0, loudest = -70; bool mono = false; };
 
-inline SongTraits analyseSong (const std::vector<SongListener::Frame>& f)
+inline SongTraits analyseSong (const SongListener::Frame* first, int n)
 {
     SongTraits t;
-    const int n = (int) f.size();
+    const std::vector<SongListener::Frame> f (first, first + n);
     const auto dB = [] (double x) { return (float) (10. * std::log10 (x + 1e-12)); };
     double sum[SongListener::kBands] {}, mid = 0, side = 0;
     for (const auto& x : f) { for (int b = 0; b < SongListener::kBands; ++b) sum[b] += x.band[b]; mid += x.mid; side += x.side; }
@@ -110,6 +112,13 @@ inline SongTraits analyseSong (const std::vector<SongListener::Frame>& f)
         t.loudness = -0.691f + dB (s / k);
         limit = std::max (1e-7, 0.1 * s / k);
     }
+    // Cuanto cambia de una parte a otra: trozos de 3 segundos, sin contar los casi callados
+    std::vector<float> parts;
+    for (int i = 0; i + 300 <= n; i += 100) { double s = 0; for (int j = 0; j < 300; ++j) s += f[(size_t) (i + j)].loud; if (const float x = -0.691f + dB (s / 300); x > t.loudness - 20.f) parts.push_back (x); }
+    std::sort (parts.begin(), parts.end());
+    t.loudest = parts.empty() ? t.loudness : parts[(size_t) (0.95f * (float) (parts.size() - 1))];
+    t.range = parts.empty() ? 0.f : t.loudest - parts[(size_t) (0.1f * (float) (parts.size() - 1))];
+
     const double body = sum[2] + sum[3];
     t.low = dB ((sum[0] + sum[1]) / (body + 1e-12));
     t.sub = dB (sum[0] / (sum[1] + 1e-12));
