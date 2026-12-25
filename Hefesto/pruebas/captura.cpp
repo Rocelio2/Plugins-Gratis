@@ -37,9 +37,9 @@ int main (int, char** argv)
       ver (rms (a, 0.15f, 0.25f) > rms (s, 0.15f, 0.25f) * 1.3f && rms (a, 0.6f, 0.8f) < rms (a, 0.15f, 0.25f) * 0.03f, "la reverb 80s llena y luego se corta"); }
     { // El secuenciador sigue a la cancion y cae en su sitio
       p.reset(); p.ponerKit (1); for (int s = 1; s < kPads; ++s) for (auto& x : p.pasos[0][(size_t) s]) x = 0; p.poner ("swing", 0);
-      Cabeza c; p.setPlayHead (&c); const auto b = correr (p, 2, {}, &c); juce::Array<int> golpes; int ultimo = -20000;
-      for (int i = 0; i < b.getNumSamples(); ++i) if (std::abs (b.getSample (0, i)) > 0.05f) { if (i - ultimo > 9000) golpes.add (i); ultimo = golpes.isEmpty() ? i : golpes.getLast(); }
-      bool bien = golpes.size() == 4; for (int i = 0; i < golpes.size(); ++i) bien = bien && std::abs (golpes[i] - i * 24000) < 200; ver (bien, "cuatro bombos a tiempo a 120 BPM");
+      Cabeza c; p.setPlayHead (&c); const auto b = correr (p, 2, {}, &c); p.setPlayHead (nullptr); p.poner ("modo", 1); p.reset(); const auto solo = correr (p, 0.5f, nota (36)); p.poner ("modo", 0); p.setPlayHead (&c);
+      // Cada golpe tiene que ser el bombo suelto, en su sitio y sin nada mas entre medias
+      bool bien = true; juce::String restos; for (int g = 0; g < 4; ++g) { double sb = 0, ss = 0, bb = 0; for (int i = 0; i < 23500; ++i) { const double x = solo.getSample (0, i), y = b.getSample (0, g * 24000 + i); sb += x * y; ss += x * x; bb += y * y; } const double resto = std::sqrt (juce::jmax (0.0, 1.0 - sb * sb / juce::jmax (1e-9, ss * bb))); restos << " " << juce::String (resto, 3); bien = bien && bb > 1 && resto < 0.3; } ver (bien, "cuatro bombos a tiempo a 120 BPM, diferencia:" + restos);
       p.poner ("modo", 1); p.reset(); c.ppq = 0; ver (rms (correr (p, 1, {}, &c), 0, 1) < 1e-4f, "con notas: callado sin nota"); c.ppq = 0; ver (rms (correr (p, 1, nota (60), &c), 0, 1) > 0.02f, "con notas: suena el patrón A");
       c.toca = false; p.poner ("modo", 0); p.reset(); ver (rms (correr (p, 1, {}, &c), 0, 1) < 1e-4f, "callado con la canción parada"); p.setPlayHead (nullptr); }
     { p.reset(); p.tocando = true; ver (rms (correr (p, 1), 0, 1) > 0.02f, "botón Tocar"); p.tocando = false; }
