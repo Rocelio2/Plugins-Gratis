@@ -11,7 +11,7 @@ inline void rotulo (juce::Graphics& g, const String& s, juce::Rectangle<int> r, 
 struct Boton : juce::TextButton { Boton (const String& t = {}, std::function<void()> f = {}) : TextButton (t) { onClick = std::move (f); setWantsKeyboardFocus (false); } };
 
 // Lo que esta elegido en pantalla
-struct Seleccion { PistaPtr pista; int clip = -1; std::function<void()> cambio, abrirNotas; std::function<void (UnidadPtr)> abrir; };
+struct Seleccion { PistaPtr pista; int clip = -1; std::function<void()> cambio, abrirNotas; std::function<void (PistaPtr)> exportar; std::function<void (UnidadPtr)> abrir; };
 
 class Cabecera : public juce::Component // Mandos de una pista, a la izquierda
 {
@@ -36,13 +36,13 @@ public:
     {
         juce::PopupMenu m; const auto i = std::find (e.c.pistas.begin(), e.c.pistas.end(), pista) - e.c.pistas.begin();
         m.addItem ("Cambiar nombre", [this] { renombrar(); }); m.addItem ("Subir", i > 0, false, [this, i] { e.cambiar ([&] { std::swap (e.c.pistas[(size_t) i], e.c.pistas[(size_t) i - 1]); }, false); }); m.addItem ("Bajar", i + 1 < (int) e.c.pistas.size(), false, [this, i] { e.cambiar ([&] { std::swap (e.c.pistas[(size_t) i], e.c.pistas[(size_t) i + 1]); }, false); });
-        m.addItem ("Exportar esta pista a WAV", [this] { e.exportar (Estudio::unaPista, pista); }); m.addSeparator(); m.addItem ("Borrar pista", [this] { auto p = pista; auto& s = sel; auto& x = e; x.cambiar ([&] { auto& v = x.c.pistas; v.erase (std::remove (v.begin(), v.end(), p), v.end()); }, false); if (s.pista == p) { s.pista = x.c.pistas.empty() ? nullptr : x.c.pistas[0]; s.clip = -1; } s.cambio(); });
+        m.addItem ("Exportar esta pista a WAV", [this] { sel.exportar (pista); }); m.addSeparator(); m.addItem ("Borrar pista", [this] { auto p = pista; auto& s = sel; auto& x = e; x.cambiar ([&] { auto& v = x.c.pistas; v.erase (std::remove (v.begin(), v.end(), p), v.end()); }, false); if (s.pista == p) { s.pista = x.c.pistas.empty() ? nullptr : x.c.pistas[0]; s.clip = -1; } s.cambio(); });
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (mas));
     }
     void renombrar()
     {
         auto* t = new juce::TextEditor(); editor.reset (t); addAndMakeVisible (t); t->setBounds (14, 5, 140, 20); t->setText (pista->nombre, false); t->selectAll(); t->grabKeyboardFocus();
-        auto listo = [this] { if (editor == nullptr) return; const auto n = editor->getText().trim(); if (n.isNotEmpty()) e.cambiar ([&] { pista->nombre = n; }, false); juce::MessageManager::callAsync ([s = SafePointer<Cabecera> (this)] { if (s != nullptr) s->editor.reset(); }); }; t->onReturnKey = listo; t->onFocusLost = listo;
+        SafePointer<Cabecera> yo (this); auto listo = [this, yo] { if (editor == nullptr) return; const auto n = editor->getText().trim(); if (n.isNotEmpty()) e.cambiar ([&] { pista->nombre = n; }, false); juce::MessageManager::callAsync ([yo] { if (yo != nullptr) yo->editor.reset(); }); }; t->onReturnKey = listo; t->onFocusLost = listo;
     }
     void mouseDown (const juce::MouseEvent&) override { sel.pista = pista; sel.clip = pista->clips.empty() ? -1 : 0; sel.cambio(); }
     void mouseDoubleClick (const juce::MouseEvent& m) override { if (m.y < 28) renombrar(); }

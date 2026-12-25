@@ -24,7 +24,7 @@ jobs:
           $log = cmake --build build --config Release --parallel --target Prueba
           $code = $LASTEXITCODE
           $log
-          if ($code -ne 0) { $log | Select-String 'error' | Select-Object -Unique -First 9 | ForEach-Object { Write-Output "::error::$_" } }
+          if ($code -ne 0) { $e = $log | Select-String 'error' | ForEach-Object { ($_ -replace '^.*\\', '') -replace ' \[.*$', '' } | Select-Object -Unique -First 60; Write-Output "::error::$($e -join '%0A')" }
           exit $code
       # Las pruebas usan los plugins publicados de verdad
       - name: Bajar los plugins
@@ -66,7 +66,7 @@ jobs:
           $log = cmake --build build --config Release --parallel
           $code = $LASTEXITCODE
           $log
-          if ($code -ne 0) { $log | Select-String 'error' | Select-Object -Unique -First 9 | ForEach-Object { Write-Output "::error::$_" } }
+          if ($code -ne 0) { $e = $log | Select-String 'error' | ForEach-Object { ($_ -replace '^.*\\', '') -replace ' \[.*$', '' } | Select-Object -Unique -First 60; Write-Output "::error::$($e -join '%0A')" }
           exit $code
       - name: Guardar el plugin
         uses: actions/upload-artifact@v4
