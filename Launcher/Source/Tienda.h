@@ -14,6 +14,7 @@ public:
     enum Estado { sinInstalar, alDia, hayNueva };
     Estado estado (const Producto& p) const
     {
+        if (p.propio) return alDia;
         const auto i = instalador::mirar (e.cargador.carpeta, p); if (i.version.isEmpty()) return sinInstalar;
         return i.nombreViejo || (p.version.isNotEmpty() && comparar (p.version, i.version) > 0) ? hayNueva : alDia;
     }
@@ -52,6 +53,7 @@ public:
     }
     void quitar (const Producto& p, void* ventana)
     {
+        if (p.propio) { mensaje = propios::archivo (p.id).moveToTrash() ? p.nombre + tx (" está en la papelera.") : tx ("Está en uso. Quítalo de la canción y vuelve a intentarlo."); return; }
         if (isThreadRunning()) return; const auto programa = ayudante(); if (! programa.existsAsFile()) { mensaje = tx ("Falta el instalador de Olimpo. Vuelve a descargar Olimpo."); return; }
         trabajando = true; mensaje = tx ("Acepta el permiso de Windows para borrarlo."); const String orden = "--quitar \"" + p.nombre + "\" \"" + (p.antes.isEmpty() ? String ("-") : p.antes) + "\" " + p.codigo;
         trabajo = [this, orden, programa, ventana, nombre = p.nombre] { const int r = conPermiso (programa.getFullPathName().toWideCharPointer(), orden.toWideCharPointer(), ventana, cancelar); fin ([this, r, nombre] { mensaje = r == 0 ? nombre + " borrado." : instalador::explicar (r); }); }; startThread();
@@ -59,7 +61,7 @@ public:
     // Si faltaba un plugin en la cancion y ahora esta, vuelve con su sonido
     void revivir()
     {
-        auto falta = [this] (UnidadPtr& u) { const auto* p = e.catalogo.buscar (u->tipo); return u->falta() && p != nullptr && e.cargador.disponible (*p); };
+        auto falta = [this] (UnidadPtr& u) { const auto p = e.producto (u->tipo); return u->falta() && p.id.isNotEmpty() && e.cargador.disponible (p); };
         std::vector<std::pair<UnidadPtr*, UnidadPtr>> v; auto ver = [&] (std::vector<UnidadPtr>& l) { for (auto& u : l) if (falta (u)) v.push_back ({ &u, e.despertar (*u) }); };
         for (auto& p : e.c.pistas) if (p->congelada == nullptr) { ver (p->instrumentos); ver (p->efectos); } ver (e.c.master);
         if (! v.empty()) e.cambiar ([&] { for (auto& x : v) *x.first = x.second; }, false);

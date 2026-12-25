@@ -1,5 +1,8 @@
 #pragma once
+#include "Midi.h"
 #include "Motor.h"
+#include "Sonidos.h"
+#include "Teoria.h"
 
 namespace olimpo
 {
@@ -12,6 +15,10 @@ public:
     void run() override { trabajo (*this); }
 };
 
+// Lo que solo tiene el programa de escritorio
+struct Sistema { std::function<void()> ajustes; std::function<double()> latenciaSalida; };
+inline Sistema sistema;
+
 struct Exportado { juce::File archivo; String nombre; };
 
 class Estudio : public juce::AudioProcessor, private juce::AsyncUpdater
@@ -19,9 +26,10 @@ class Estudio : public juce::AudioProcessor, private juce::AsyncUpdater
 public:
     Estudio() : AudioProcessor (BusesProperties().withOutput ("Salida", juce::AudioChannelSet::stereo(), true))
     {
-        catalogo = Catalogo::leer (archivoCatalogo().loadFileAsString()); motor.preparar (48000, 512); motor.publicar (c);
+        catalogo = Catalogo::leer (archivoCatalogo().loadFileAsString()); motor.preparar (48000, 512); motor.publicar (c); leerGrabar();
+        if (propios::raiz() != juce::File()) { carpeta = std::make_unique<Carpeta>(); carpeta->empezar (propios::raiz(), archivoCatalogo().getSiblingFile ("propios.xml")); }
     }
-    ~Estudio() override { cancelPendingUpdate(); render.stopThread (20000); *vivo = false; }
+    ~Estudio() override { cancelPendingUpdate(); motor.mic.cerrar(); motor.tomando = false; motor.ponerEscritor (nullptr); escritor.reset(); render.stopThread (20000); *vivo = false; }
 
     static juce::File archivoCatalogo() { return juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("Olimpo").getChildFile ("catalogo.json"); }
     bool esPrograma() const { return wrapperType == wrapperType_Standalone; }
@@ -53,11 +61,19 @@ public:
         cambiar ([&] { for (auto& p : c.pistas) if (p->congelada == nullptr) for (auto& x : f) if (x.first == p->id) p->clips = x.second; }, false);
     }
 
+    // La lista de siempre y, en el escritorio, lo que hay en la carpeta del usuario
+    std::vector<Producto> todos (bool conMalos = false) const { auto v = catalogo.plugins; if (carpeta != nullptr) for (auto& p : carpeta->lista) if (conMalos || ! p.malo) v.push_back (p); return v; }
+    Producto producto (const String& id) const
+    {
+        for (auto& p : todos (true)) if (p.id == id) return p;
+        Producto p; if (const auto f = propios::archivo (id); f.exists()) { p.id = id; p.nombre = f.getFileNameWithoutExtension(); p.propio = true; p.color = 0xff5a63a8; } return p; // aun no se ha leido la carpeta
+    }
+
     UnidadPtr nuevaUnidad (const String& tipo, const juce::MemoryBlock& estado = {})
     {
-        const auto* prod = catalogo.buscar (tipo);
-        if (prod == nullptr) { auto u = std::make_shared<Unidad>(); u->tipo = tipo; u->nombre = tipo; u->estado = estado; return u; }
-        String error; auto u = cargador.crear (*prod, motor.frecuencia(), motor.tamano(), error); if (error.isNotEmpty()) aviso = error;
+        const auto prod = producto (tipo);
+        if (prod.id.isEmpty()) { auto u = std::make_shared<Unidad>(); u->tipo = tipo; u->nombre = tipo; u->estado = estado; return u; }
+        String error; auto u = cargador.crear (prod, motor.frecuencia(), motor.tamano(), error); if (error.isNotEmpty()) aviso = error;
         if (u->falta()) { u->estado = estado; return u; }
         if (estado.getSize() > 0) u->p->setStateInformation (estado.getData(), (int) estado.getSize());
         motor.prepararUnidad (*u); return u;
@@ -70,7 +86,7 @@ public:
         if (! p->audio)
         {
             auto u = nuevaUnidad (tipo); if (u->falta()) return nullptr;
-            p->nombre = u->nombre; if (const auto* prod = catalogo.buscar (tipo)) p->color = juce::Colour (prod->color);
+            p->nombre = u->nombre; if (const auto prod = producto (tipo); prod.id.isNotEmpty() && ! prod.propio) p->color = juce::Colour (prod.color);
             if (auto* h = dynamic_cast<hefesto::Procesador*> (u->p.get()))
             {
                 h->poner ("modo", 1); if (c.pistas.empty()) ponerTempo (h->gen (hefesto::gTempo));
@@ -102,6 +118,65 @@ public:
         cambiar ([&] { const double r = t / c.tempo; c.tempo = t; for (auto& p : c.pistas) for (auto& k : p->clips) if (k.audio != nullptr) k.largo *= r; }, false); // los samples duran lo mismo en segundos
         for (auto& p : frias) descongelar (p); if (! frias.empty()) aviso = tx ("Al cambiar el tempo se descongelaron las pistas congeladas.");
     }
+
+    //==== Grabar
+    String microfono; int ajuste = 0; bool conCuenta = true, midiAlGrabar = false; // ajuste: milisegundos que se adelanta cada toma
+    static juce::File archivoGrabar() { return archivoCatalogo().getSiblingFile ("grabar.txt"); }
+    void leerGrabar() { const auto l = juce::StringArray::fromLines (archivoGrabar().loadFileAsString()); if (l.size() < 5) { motor.metronomo = true; return; } microfono = l[0]; ajuste = juce::jlimit (-300, 300, l[1].getIntValue()); motor.metronomo = l[2] == "1"; motor.escuchar = l[3] == "1"; conCuenta = l[4] == "1"; }
+    void guardarGrabar() const { archivoGrabar().getParentDirectory().createDirectory(); archivoGrabar().replaceWithText (microfono + "\n" + String (ajuste) + "\n" + (motor.metronomo ? "1" : "0") + "\n" + (motor.escuchar ? "1" : "0") + "\n" + (conCuenta ? "1" : "0") + "\n"); }
+
+    // Se deja sonar la cancion un compas antes para entrar a tiempo
+    void arrancar() { const bool daw = motor.sigueDaw; const double d = juce::jmax (0.0, motor.posicion.load()); motor.grabaDesde = daw ? Motor::kNada : d; if (! daw) { motor.saltar = conCuenta ? d - 4 : d; motor.tocando = true; } }
+    void grabarMidi() { arrancar(); motor.grabando = true; }
+    bool grabarMicro (PistaPtr p, bool mono, String& error)
+    {
+        if (ocupado || escritor != nullptr || p == nullptr || p->congelada != nullptr) return false;
+        if (! micSimulado) { error = motor.mic.abrir (microfono, motor.frecuencia()); if (error.isNotEmpty()) return false; }
+        const auto dir = carpetaOlimpo().getChildFile ("Grabaciones"); dir.createDirectory(); toma = dir.getChildFile (juce::File::createLegalFileName (p->nombre + " " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S")) + ".wav").getNonexistentSibling();
+        auto o = std::make_unique<juce::FileOutputStream> (toma); if (! o->openedOk()) { error = tx ("No se pudo crear el archivo de la grabación."); return false; }
+        std::unique_ptr<juce::AudioFormatWriter> w (juce::WavAudioFormat().createWriterFor (o.get(), motor.frecuencia(), 2, 24, {}, 0)); if (w == nullptr) { error = tx ("No se pudo crear el archivo de la grabación."); return false; } o.release();
+        if (! disco.isThreadRunning()) disco.startThread(); escritor = std::make_unique<juce::AudioFormatWriter::ThreadedWriter> (w.release(), disco, 1 << 17); tomaPista = p; tomaMono = mono;
+        motor.tomaInicio = Motor::kNada; motor.tomadas = 0; motor.cortada = false; motor.micPista = p.get(); motor.ponerEscritor (escritor.get()); arrancar(); motor.tomando = true; return true;
+    }
+    bool grabandoMicro() const { return escritor != nullptr; }
+    void vigilarToma() { if (escritor == nullptr) { esperaToma = 0; return; } const bool suena = motor.tocando || motor.sigueDaw; if (motor.cortada || (! suena && ++esperaToma > 3)) terminarToma(); else if (suena) esperaToma = 0; }
+    void terminarToma()
+    {
+        if (escritor == nullptr) return; motor.tomando = false; motor.ponerEscritor (nullptr); escritor.reset(); motor.tocando = false; motor.micPista = nullptr; if (! micSimulado) motor.mic.cerrar(); auto p = tomaPista; tomaPista = nullptr;
+        const double retraso = juce::jlimit (0.0, 1.5, motor.tomaRetraso.load() + (sistema.latenciaSalida ? sistema.latenciaSalida() : 2.0 * motor.tamano() / motor.frecuencia()) + motor.latencia() / motor.frecuencia() + ajuste / 1000.0);
+        auto a = motor.tomadas > 0 ? leerAudio (toma) : nullptr; if (a == nullptr || a->segundos() < retraso + 0.1) { toma.deleteFile(); aviso = tx ("La grabación fue demasiado corta y no se guardó."); return; }
+        const int n = a->datos.getNumSamples(); const float i = a->datos.getMagnitude (0, 0, n), d = a->datos.getMagnitude (1, 0, n);
+        // Una interfaz con el micro en una sola entrada grabaria solo por un lado: se lleva al centro
+        if (juce::jmin (i, d) < 0.01f * juce::jmax (i, d)) a->datos.copyFrom (i > d ? 1 : 0, 0, a->datos, i > d ? 0 : 1, 0, n); else if (tomaMono) { a->datos.applyGain (1, 0, n, 0.5f); a->datos.addFrom (1, 0, a->datos, 0, 0, n, 0.5f); a->datos.copyFrom (0, 0, a->datos, 1, 0, n); }
+        escribirWav (toma, a->datos, a->sr, 24); a->dibujar(); Clip k; k.inicio = juce::jmax (0.0, motor.tomaInicio.load()); k.audio = a; k.nombre = "Toma " + String (++numeroToma); k.salto = retraso; k.largo = (a->segundos() - retraso) * c.tempo / 60.0;
+        cambiar ([&] { p->clips.push_back (k); }); motor.posicion = k.inicio;
+        aviso = juce::jmax (i, d) < 0.002f ? tx ("No llegó sonido. Revisa el micrófono elegido y el permiso de micrófono en la configuración de privacidad de Windows.") : juce::jmax (i, d) > 0.999f ? tx ("Toma guardada, pero entró demasiado fuerte y se saturó. Baja la entrada y repítela.") : tx ("Toma guardada. Pulsa Tocar para escucharla.");
+    }
+    // Pone la cadena del genero en la pista. tono: -1 no se sabe, 0 a 11 mayores, 12 a 23 menores
+    bool ponerSonido (PistaPtr p, int f, int g, bool mujer, int tono)
+    {
+        if (p == nullptr || congelada (p) || f <= fGeneral || g < 0) return false; UnidadPtr u; for (auto& x : p->efectos) if (x->tipo == "polytheist" && ! x->falta()) { u = x; break; }
+        const bool nueva = u == nullptr; if (nueva) u = nuevaUnidad ("polytheist"); if (u->falta()) return false; const auto r = receta (f, g, mujer);
+        if (! polytheist::poner (*u->p, r.activos.c_str(), r.orden.c_str(), r.valores.c_str(), tx (fuente (f).nombre) + " " + tx (genero (g)), tono < 0 ? 0 : tono % 12, tono < 0 ? 0 : tono < 12 ? 1 : 2)) return false;
+        cambiar ([&] { if (nueva) p->efectos.insert (p->efectos.begin(), u); p->fuente = f; p->genero = g; p->mujer = mujer; }, false); return true;
+    }
+    int tonoCancion() const // -1 si no se ha elegido, para que el afinador no corrija a notas que no son
+    {
+        if (c.raiz == 0 && c.escala == 0) return -1; const auto& e = escala (c.escala).pasos; for (int k : { 0, 3, 5, 7, 10, 2, 8, 9, 1, 4, 6, 11 }) { bool cabe = true; for (int n : e) { const int q = (n - k + 12) % 12; cabe = cabe && (q == 0 || q == 2 || q == 4 || q == 5 || q == 7 || q == 9 || q == 11); } if (cabe) return k == 3 ? 12 + c.raiz : (c.raiz + k) % 12; } return -1;
+    }
+
+    //==== Archivos MIDI
+    bool ponerMidi (const juce::File& f, const String& instrumento, double beat)
+    {
+        double t = 0; const auto partes = leerMidi (f, t); if (partes.empty()) { aviso = tx ("Ese archivo MIDI no tiene notas."); return false; } const bool vacia = c.final_() <= 0; bool algo = false;
+        for (auto& x : partes)
+        {
+            auto p = nuevaPista (x.bateria ? String ("hefesto") : instrumento); if (p == nullptr) continue; double fin = 1; Clip k; k.inicio = beat; k.nombre = x.nombre; k.notas = x.notas; for (auto& n : k.notas) { if (x.bateria) n.tono = golpeHefesto (n.tono); fin = juce::jmax (fin, n.inicio + n.largo); }
+            k.largo = std::ceil (fin / 4 - 1e-6) * 4; cambiar ([&] { p->clips.clear(); p->clips.push_back (k); p->nombre = x.nombre; }, false); algo = true;
+        }
+        if (algo && vacia && t >= 40 && t <= 240) ponerTempo (t); if (algo) aviso = f.getFileName() + tx (" abierto en ") + String (partes.size()) + (partes.size() == 1 ? " pista." : " pistas."); return algo;
+    }
+    bool exportarMidi (const juce::File& f, PistaPtr p) { if (! escribirMidi (f, c, p)) { aviso = tx ("No hay notas que guardar o no se pudo escribir ahí."); return false; } exportados = { { f, f.getFileName() } }; aviso = tx ("MIDI listo. Arrástralo a tu DAW o abre su carpeta."); ++revision; return true; }
 
     //==== Congelar: guarda el sonido de la pista y saca sus plugins de la memoria
     void congelar (PistaPtr p)
@@ -168,7 +243,7 @@ public:
             juce::MemoryBlock m; if (u.p != nullptr) u.p->getStateInformation (m); else m = u.estado; pon (t, "estado", m); return t; };
         for (auto& p : c.pistas)
         {
-            juce::ValueTree t ("Pista"); pon (t, "id", p->id.toString()); pon (t, "nombre", p->nombre); pon (t, "color", p->color.toString()); pon (t, "audio", p->audio); pon (t, "vol", p->mandos->vol.load()); pon (t, "pan", p->mandos->pan.load()); pon (t, "mudo", p->mandos->mudo.load()); pon (t, "solo", p->mandos->solo.load());
+            juce::ValueTree t ("Pista"); pon (t, "id", p->id.toString()); pon (t, "nombre", p->nombre); pon (t, "color", p->color.toString()); pon (t, "audio", p->audio); pon (t, "vol", p->mandos->vol.load()); pon (t, "pan", p->mandos->pan.load()); pon (t, "mudo", p->mandos->mudo.load()); pon (t, "solo", p->mandos->solo.load()); pon (t, "fuente", p->fuente); pon (t, "genero", p->genero); pon (t, "mujer", p->mujer);
             if (p->congelada != nullptr) pon (t, "congelada", p->congelada->archivo.getFullPathName());
             for (auto& u : p->instrumentos) t.appendChild (unidad ("Instrumento", *u), nullptr); for (auto& u : p->efectos) t.appendChild (unidad ("Efecto", *u), nullptr);
             for (auto& k : p->clips)
@@ -182,7 +257,7 @@ public:
     }
     bool ponerArbol (const juce::ValueTree& v)
     {
-        if (! v.hasType ("Olimpo") || ocupado) return false;
+        if (! v.hasType ("Olimpo") || ocupado) return false; terminarToma();
         Cancion n; n.tempo = juce::jlimit (40.0, 240.0, (double) v.getProperty ("tempo", 120.0)); n.raiz = juce::jlimit (0, 11, (int) v["raiz"]); n.escala = juce::jmax (0, (int) v["escala"]); n.bucle = v["bucle"]; n.bucleDesde = juce::jmax (0.0, (double) v["desde"]); n.bucleHasta = juce::jmax (n.bucleDesde + 0.25, (double) v.getProperty ("hasta", 16.0));
         StringArrayUnico perdidos;
         auto unidad = [&] (const juce::ValueTree& t, bool dormir)
@@ -196,7 +271,7 @@ public:
             if (t.hasType ("Master")) { n.master.push_back (unidad (t, false)); continue; }
             if (! t.hasType ("Pista")) continue;
             auto p = std::make_shared<Pista>(); p->id = juce::Uuid (t["id"].toString()); p->nombre = t["nombre"].toString(); p->color = juce::Colour::fromString (t["color"].toString()); p->audio = t["audio"];
-            p->mandos->vol = (float) t["vol"]; p->mandos->pan = juce::jlimit (-1.f, 1.f, (float) t["pan"]); p->mandos->mudo = (bool) t["mudo"]; p->mandos->solo = (bool) t["solo"];
+            p->mandos->vol = (float) t["vol"]; p->mandos->pan = juce::jlimit (-1.f, 1.f, (float) t["pan"]); p->mandos->mudo = (bool) t["mudo"]; p->mandos->solo = (bool) t["solo"]; p->fuente = juce::jlimit (-1, (int) kFuentes - 1, (int) t.getProperty ("fuente", -1)); p->genero = juce::jlimit (-1, kGeneros - 1, (int) t.getProperty ("genero", -1)); p->mujer = (bool) t["mujer"];
             if (const auto f = t["congelada"].toString(); juce::File::isAbsolutePath (f)) p->congelada = leerAudio (juce::File (f));
             for (const auto& q : t)
             {
@@ -240,7 +315,7 @@ public:
         int s = 0; const juce::ScopedLock l (datos); cadaUnidad ([&] (Unidad& u) { if (u.p != nullptr) s = s * 31 + u.p->getLatencySamples(); }); if (s != latencias) { latencias = s; if (! ocupado) { motor.publicar (c); ajustarLatencia(); } }
     }
 
-    Cancion c; Motor motor; Cargador cargador; Catalogo catalogo; Render render; String aviso, nombre, tarea; std::vector<Exportado> exportados; int revision = 0, cambioCancion = 0;
+    Cancion c; Motor motor; Cargador cargador; Catalogo catalogo; Render render; String aviso, nombre, tarea; std::vector<Exportado> exportados; int revision = 0, cambioCancion = 0; std::unique_ptr<Carpeta> carpeta; bool micSimulado = false; // las pruebas no tienen microfono
 
 private:
     using StringArrayUnico = juce::StringArray; using Foto = std::vector<std::pair<juce::Uuid, std::vector<Clip>>>;
@@ -253,13 +328,13 @@ private:
     }
     void empezar (const String& que, std::function<void (Render&)> f, std::function<void()> fin)
     {
-        if (ocupado) return; ocupado = true; tarea = que; motor.tocando = false; motor.grabando = false; motor.esperarQuieto(); cadaUnidad ([this] (Unidad& u) { motor.prepararUnidad (u, true); }); render.avance = 0;
+        if (ocupado) return; terminarToma(); ocupado = true; tarea = que; motor.tocando = false; motor.grabando = false; motor.esperarQuieto(); cadaUnidad ([this] (Unidad& u) { motor.prepararUnidad (u, true); }); render.avance = 0;
         render.trabajo = [this, f, fin, v = vivo] (Render& r) { f (r); juce::MessageManager::callAsync ([this, fin, v]
         {
             if (! *v) return; render.stopThread (5000); cadaUnidad ([this] (Unidad& u) { motor.prepararUnidad (u); }); motor.publicar (c); motor.pausa = false; ocupado = false; tarea = {}; fin(); ++revision;
         }); };
         render.startThread();
     }
-    juce::CriticalSection datos, esperaLock; juce::MemoryBlock enEspera; std::vector<Foto> atras, adelante; bool preparado = false, ocupado = false; int latencias = 0; std::shared_ptr<bool> vivo = std::make_shared<bool> (true);
+    juce::CriticalSection datos, esperaLock; juce::MemoryBlock enEspera; std::vector<Foto> atras, adelante; bool preparado = false, ocupado = false; int latencias = 0, esperaToma = 0, numeroToma = 0; bool tomaMono = true; juce::File toma; PistaPtr tomaPista; juce::TimeSliceThread disco { "Olimpo grabar" }; std::unique_ptr<juce::AudioFormatWriter::ThreadedWriter> escritor; std::shared_ptr<bool> vivo = std::make_shared<bool> (true);
 };
 }

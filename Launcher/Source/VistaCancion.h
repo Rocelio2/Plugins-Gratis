@@ -11,7 +11,7 @@ inline void rotulo (juce::Graphics& g, const String& s, juce::Rectangle<int> r, 
 struct Boton : juce::TextButton { Boton (const String& t = {}, std::function<void()> f = {}) : TextButton (t) { onClick = std::move (f); setWantsKeyboardFocus (false); } };
 
 // Lo que esta elegido en pantalla
-struct Seleccion { PistaPtr pista; int clip = -1; std::function<void()> cambio, abrirNotas; std::function<void (PistaPtr)> exportar; std::function<void (UnidadPtr)> abrir; };
+struct Seleccion { PistaPtr pista; int clip = -1; std::function<void()> cambio, abrirNotas; std::function<void (PistaPtr)> exportar, grabar; // grabar: con una pista, cambia su sonido std::function<void (UnidadPtr)> abrir; };
 
 class Cabecera : public juce::Component // Mandos de una pista, a la izquierda
 {
@@ -36,7 +36,7 @@ public:
     {
         juce::PopupMenu m; const auto i = std::find (e.c.pistas.begin(), e.c.pistas.end(), pista) - e.c.pistas.begin();
         m.addItem ("Cambiar nombre", [this] { renombrar(); }); m.addItem ("Subir", i > 0, false, [this, i] { e.cambiar ([&] { std::swap (e.c.pistas[(size_t) i], e.c.pistas[(size_t) i - 1]); }, false); }); m.addItem ("Bajar", i + 1 < (int) e.c.pistas.size(), false, [this, i] { e.cambiar ([&] { std::swap (e.c.pistas[(size_t) i], e.c.pistas[(size_t) i + 1]); }, false); });
-        m.addItem ("Exportar esta pista a WAV", [this] { sel.exportar (pista); }); m.addSeparator(); m.addItem ("Borrar pista", [this] { auto p = pista; auto& s = sel; auto& x = e; x.cambiar ([&] { auto& v = x.c.pistas; v.erase (std::remove (v.begin(), v.end(), p), v.end()); }, false); if (s.pista == p) { s.pista = x.c.pistas.empty() ? nullptr : x.c.pistas[0]; s.clip = -1; } s.cambio(); });
+        m.addItem ("Exportar esta pista a WAV", [this] { sel.exportar (pista); }); m.addItem (tx ("Sonido por género"), pista->congelada == nullptr, false, [this] { sel.grabar (pista); }); m.addSeparator(); m.addItem ("Borrar pista", [this] { auto p = pista; auto& s = sel; auto& x = e; x.cambiar ([&] { auto& v = x.c.pistas; v.erase (std::remove (v.begin(), v.end(), p), v.end()); }, false); if (s.pista == p) { s.pista = x.c.pistas.empty() ? nullptr : x.c.pistas[0]; s.clip = -1; } s.cambio(); });
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (mas));
     }
     void renombrar()
@@ -143,9 +143,10 @@ public:
         if (m.mods.isCommandDown()) { const double b = beat (m.position.x); zoom = juce::jlimit (2.5, 80.0, zoom * (1 + w.deltaY)); desde = juce::jmax (0.0, b - m.position.x / zoom); }
         else if (m.mods.isShiftDown() || std::abs (w.deltaX) > std::abs (w.deltaY)) desde = juce::jmax (0.0, desde - (w.deltaX + w.deltaY) * 220 / zoom); else { arriba = juce::jlimit (0, juce::jmax (0, (int) e.c.pistas.size() * kAlto + kRegla - getHeight()), arriba - (int) (w.deltaY * 160)); if (alMover) alMover(); } repaint();
     }
-    bool isInterestedInFileDrag (const juce::StringArray& f) override { for (auto& s : f) if (s.endsWithIgnoreCase (".wav") || s.endsWithIgnoreCase (".mp3") || s.endsWithIgnoreCase (".flac") || s.endsWithIgnoreCase (".ogg") || s.endsWithIgnoreCase (".aif") || s.endsWithIgnoreCase (".aiff")) return true; return false; }
-    void filesDropped (const juce::StringArray& f, int px, int y) override { const int t = (y - kRegla + arriba) / kAlto; PistaPtr p = t >= 0 && t < (int) e.c.pistas.size() ? e.c.pistas[(size_t) t] : nullptr; for (auto& s : f) e.ponerSample (juce::File (s), p, redondear (beat ((float) px), 1)); sel.cambio(); }
-    std::function<void()> alMover;
+    bool isInterestedInFileDrag (const juce::StringArray& f) override { for (auto& s : f) if (s.endsWithIgnoreCase (".wav") || s.endsWithIgnoreCase (".mp3") || s.endsWithIgnoreCase (".flac") || s.endsWithIgnoreCase (".ogg") || s.endsWithIgnoreCase (".aif") || s.endsWithIgnoreCase (".aiff") || esMidi (s)) return true; return false; }
+    void filesDropped (const juce::StringArray& f, int px, int y) override { const int t = (y - kRegla + arriba) / kAlto; PistaPtr p = t >= 0 && t < (int) e.c.pistas.size() ? e.c.pistas[(size_t) t] : nullptr; for (auto& s : f) if (esMidi (s)) alMidi (juce::File (s), std::floor (beat ((float) px) / 4) * 4); else e.ponerSample (juce::File (s), p, redondear (beat ((float) px), 1)); sel.cambio(); }
+    static bool esMidi (const String& s) { return s.endsWithIgnoreCase (".mid") || s.endsWithIgnoreCase (".midi"); }
+    std::function<void()> alMover; std::function<void (juce::File, double)> alMidi;
 private:
     enum Modo { nada, mover, estirar, regla }; Estudio& e; Seleccion& sel; Modo modo = nada; Clip original; double ancla = 0; bool primera = true, arrastroRegla = false;
 };
@@ -153,15 +154,27 @@ private:
 class VistaCancion : public juce::Component // Cabeceras + lineas
 {
 public:
-    VistaCancion (Estudio& x, Seleccion& s) : lineas (x, s), e (x), sel (s) { addAndMakeVisible (lineas); addAndMakeVisible (marco); lineas.alMover = [this] { colocar(); }; pista.setTooltip (tx ("Añade un instrumento, un ritmo o un sample")); pista.onClick = [this] { menu(); }; addAndMakeVisible (pista); }
+    VistaCancion (Estudio& x, Seleccion& s) : lineas (x, s), e (x), sel (s) { addAndMakeVisible (lineas); addAndMakeVisible (marco); lineas.alMover = [this] { colocar(); }; lineas.alMidi = [this] (juce::File f, double b) { abrirMidi (f, b); }; pista.setTooltip (tx ("Añade un instrumento, un ritmo o un sample")); pista.onClick = [this] { menu(); }; addAndMakeVisible (pista); }
     void reconstruir() { bool igual = cabeceras.size() == (int) e.c.pistas.size(); for (int i = 0; igual && i < cabeceras.size(); ++i) igual = cabeceras[i]->pista == e.c.pistas[(size_t) i]; if (! igual) { cabeceras.clear(); for (auto& p : e.c.pistas) marco.addAndMakeVisible (cabeceras.add (new Cabecera (e, sel, p))); } colocar(); }
     void latir() { for (auto* c : cabeceras) c->refrescar(); if (e.motor.tocando || e.motor.sigueDaw) { const float x = lineas.x (e.motor.posicion.load()); if (x > (float) lineas.getWidth() - 20 || x < 0) lineas.desde = juce::jmax (0.0, e.motor.posicion.load() - 2); } lineas.repaint(); }
     void colocar() { for (int i = 0; i < cabeceras.size(); ++i) cabeceras[i]->setBounds (0, i * Lineas::kAlto - lineas.arriba, Lineas::kIzq, Lineas::kAlto); }
     void menu()
     {
-        juce::PopupMenu m; m.addSectionHeader ("Instrumentos"); for (auto& p : e.catalogo.plugins) if (! p.efecto) { const bool hay = e.cargador.disponible (p); m.addItem (hay ? p.nombre : p.nombre + "  (descargar)", [this, id = p.id, hay] { if (! hay) { if (irAPlugins) irAPlugins(); return; } if (auto t = e.nuevaPista (id)) { sel.pista = t; sel.clip = t->clips.empty() ? -1 : 0; } sel.cambio(); }); }
+        juce::PopupMenu m; m.addSectionHeader ("Instrumentos"); bool propia = false; for (auto& p : e.todos()) if (! p.efecto) { if (p.propio && ! propia) { propia = true; m.addSectionHeader ("De tu carpeta"); } const bool hay = e.cargador.disponible (p); m.addItem (hay ? p.nombre : p.nombre + "  (descargar)", [this, id = p.id, hay] { if (! hay) { if (irAPlugins) irAPlugins(); return; } if (auto t = e.nuevaPista (id)) { sel.pista = t; sel.clip = t->clips.empty() ? -1 : 0; } sel.cambio(); }); }
         m.addSectionHeader ("Audio"); m.addItem ("Cargar un sample", [this] { selector = std::make_unique<juce::FileChooser> ("Elige un sample", juce::File(), "*.wav;*.mp3;*.flac;*.aif;*.aiff;*.ogg"); selector->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) { e.ponerSample (c.getResult(), sel.pista, std::floor (e.motor.posicion.load())); sel.cambio(); } }); });
+        if (e.carpeta != nullptr) // cada subcarpeta de Audios, en su propio menu
+        {
+            juce::PopupMenu todo; const auto base = propios::raiz().getChildFile ("Audios"); std::map<String, juce::PopupMenu> sub; auto pon = [this] (juce::PopupMenu& x, const juce::File& f) { x.addItem (f.getFileName(), [this, f] { e.ponerSample (f, sel.pista, std::floor (juce::jmax (0.0, e.motor.posicion.load()))); sel.cambio(); }); };
+            for (auto& f : e.carpeta->audios) { const auto d = f.getParentDirectory(); if (d == base) pon (todo, f); else pon (sub[d.getRelativePathFrom (base)], f); } for (auto& x : sub) todo.addSubMenu (x.first, x.second); if (e.carpeta->audios.isEmpty()) todo.addItem (tx ("Está vacía. Pon ahí tus audios"), false, false, [] {}); todo.addSeparator(); todo.addItem ("Abrir la carpeta Audios", [base] { base.startAsProcess(); }); m.addSubMenu ("De tu carpeta Audios", todo);
+        }
+        m.addItem (tx ("Grabar voz o un instrumento"), [this] { sel.grabar (nullptr); }); m.addItem ("Abrir un archivo MIDI", [this] { selector = std::make_unique<juce::FileChooser> ("Elige un archivo MIDI", juce::File(), "*.mid;*.midi"); selector->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) abrirMidi (c.getResult(), 0); }); });
         m.addItem (tx ("Pista de audio vacía"), [this] { sel.pista = e.nuevaPista ({}); sel.clip = -1; sel.cambio(); }); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (pista));
+    }
+    // Las notas de un MIDI no traen sonido: se pregunta con que instrumento suenan
+    void abrirMidi (const juce::File& f, double beat)
+    {
+        juce::PopupMenu m; m.addSectionHeader (tx ("¿Con qué instrumento suena?")); int n = 0; for (auto& p : e.todos()) if (! p.efecto && p.id != "hefesto" && e.cargador.disponible (p)) { ++n; m.addItem (p.nombre, [this, f, beat, id = p.id] { if (e.ponerMidi (f, id, beat)) { sel.pista = e.c.pistas.back(); sel.clip = 0; } sel.cambio(); }); }
+        if (n == 0) { e.aviso = tx ("Descarga primero un instrumento en la pestaña Plugins para que suenen las notas."); if (irAPlugins) irAPlugins(); return; } m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (pista));
     }
     void paint (juce::Graphics& g) override { g.fillAll (col::fondo); }
     void resized() override { pista.setBounds (4, 1, Lineas::kIzq - 8, Lineas::kRegla - 3); marco.setBounds (0, Lineas::kRegla, Lineas::kIzq, getHeight() - Lineas::kRegla); lineas.setBounds (Lineas::kIzq, 0, getWidth() - Lineas::kIzq, getHeight()); colocar(); }

@@ -46,7 +46,8 @@ add_custom_command(TARGET Olimpo_VST3 POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:Ayudante>" "$<TARGET_PROPERTY:Olimpo_VST3,JUCE_PLUGIN_ARTEFACT_FILE>/Contents/Resources/Instalador de Olimpo.exe"
     VERBATIM)
 
-target_sources(Olimpo PRIVATE Source/Plugin.cpp Source/Permiso.cpp)
+set(PARTES Source/Permiso.cpp Source/Polytheist.cpp Source/SoundFont.cpp)
+target_sources(Olimpo PRIVATE Source/Plugin.cpp ${PARTES})
 target_compile_definitions(Olimpo PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_PLUGINHOST_VST3=1 JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1)
 target_link_libraries(Olimpo
     PRIVATE Imagenes juce::juce_audio_utils juce::juce_cryptography
@@ -55,7 +56,7 @@ target_link_libraries(Olimpo
 option(PRUEBAS "Compilar las pruebas" OFF)
 if(PRUEBAS)
     juce_add_console_app(Prueba PRODUCT_NAME "Prueba")
-    target_sources(Prueba PRIVATE pruebas/prueba.cpp Source/Permiso.cpp)
+    target_sources(Prueba PRIVATE pruebas/prueba.cpp ${PARTES})
     target_compile_definitions(Prueba PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=1)
     target_link_libraries(Prueba PRIVATE Imagenes juce::juce_audio_utils juce::juce_cryptography juce::juce_recommended_config_flags)
 endif()

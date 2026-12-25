@@ -1,5 +1,6 @@
 #pragma once
 #include "Modelo.h"
+#include "Captura.h"
 
 namespace olimpo
 {
@@ -49,14 +50,18 @@ struct Previa
 class Motor : private juce::AudioPlayHead
 {
 public:
-    std::atomic<bool> tocando { false }, grabando { false }, sigueDaw { false }; std::atomic<double> posicion { 0 }, saltar { -1 };
+    static constexpr double kNada = -1.0e9;
+    // Grabar con microfono: se escribe tal como entra, sin efectos. micPista: la pista que lo lleva
+    Captura mic; std::atomic<Pista*> micPista { nullptr }; std::atomic<bool> escuchar { false }, metronomo { false }, tomando { false }, cortada { false }; std::atomic<double> grabaDesde { kNada }, tomaInicio { kNada }, tomaRetraso { 0 }; std::atomic<juce::int64> tomadas { 0 };
+    void ponerEscritor (juce::AudioFormatWriter::ThreadedWriter* w) { const juce::SpinLock::ScopedLockType l (cerrojoToma); escritor = w; }
+    std::atomic<bool> tocando { false }, grabando { false }, sigueDaw { false }; std::atomic<double> posicion { 0 }, saltar { kNada };
     std::atomic<int> armada { -1 }; std::atomic<float> volumen { 0.f }, picoI { 0 }, picoD { 0 }; std::atomic<bool> pausa { false };
     juce::MidiMessageCollector teclado; Previa previa; std::atomic<double> bpmDaw { 0 };
     struct Grabada { int tono; float vel; double beat; bool on; };
 
     void preparar (double s, int n)
     {
-        sr = s; bloque = juce::jmax (16, n); teclado.reset (s); suma.setSize (2, bloque); via.setSize (2, bloque); capa.setSize (2, bloque); eventos.ensureSize (8192); parte.ensureSize (8192); vivo.ensureSize (8192);
+        sr = s; bloque = juce::jmax (16, n); teclado.reset (s); suma.setSize (2, bloque); via.setSize (2, bloque); capa.setSize (2, bloque); entrada.setSize (2, bloque); if (tomando.load()) cortada = true; eventos.ensureSize (8192); parte.ensureSize (8192); vivo.ensureSize (8192);
     }
     double frecuencia() const { return sr; } int tamano() const { return bloque; }
 
@@ -112,7 +117,7 @@ public:
             const int n = juce::jmin (bloque, total - desde); vivo.clear();
             for (const auto m : midi) if (m.samplePosition >= desde && m.samplePosition < desde + n) vivo.addEvent (m.getMessage(), m.samplePosition - desde);
             { tecladoTemp.clear(); teclado.removeNextBlockOfMessages (tecladoTemp, n); vivo.addEvents (tecladoTemp, 0, n, 0); }
-            trozo (*x->plan, x->memorias, salida, desde, n, daw, true); desde += n;
+            mic.leer (entrada, n, sr); enEntrada = desde; trozo (*x->plan, x->memorias, salida, desde, n, daw, true); desde += n;
         }
         previa.render (salida, sr); ocupado = false;
     }
@@ -166,11 +171,11 @@ private:
             if (const auto t = pos->getBpm(); t && *t > 10) bpm = *t;
             if (pos->getIsPlaying() && pos->getPpqPosition()) { toca = deDaw = true; beat = *pos->getPpqPosition() + en * bpm / 60.0 / sr; }
         }
-        if (directo) { sigueDaw = deDaw; if (daw != nullptr) bpmDaw = bpm; if (const double s = saltar.exchange (-1.0); s >= 0 && ! deDaw) beat = s; }
+        if (directo) { sigueDaw = deDaw; if (daw != nullptr) bpmDaw = bpm; if (const double s = saltar.exchange (kNada); s > kNada * 0.5 && ! deDaw) beat = s; }
         const double paso = bpm / 60.0 / sr;
-        if (! deDaw && toca && p.bucle && ! rendir && beat >= p.hasta - 1e-9) beat = p.desde + std::fmod (beat - p.desde, p.hasta - p.desde);
+        const bool vueltas = p.bucle && ! tomando.load(); if (! deDaw && toca && vueltas && ! rendir && beat >= p.hasta - 1e-9) beat = p.desde + std::fmod (beat - p.desde, p.hasta - p.desde);
         // Si el bucle termina a mitad del bloque, el bloque se parte ahi
-        if (! deDaw && toca && p.bucle && ! rendir && beat < p.hasta && beat + n * paso > p.hasta + 1e-9)
+        if (! deDaw && toca && vueltas && ! rendir && beat < p.hasta && beat + n * paso > p.hasta + 1e-9)
             if (const int corte = (int) std::ceil ((p.hasta - beat) / paso - 1e-6); corte > 0 && corte < n)
             {
                 juce::MidiBuffer a, b; for (const auto m : vivo) (m.samplePosition < corte ? a : b).addEvent (m.getMessage(), m.samplePosition < corte ? m.samplePosition : m.samplePosition - corte);
@@ -184,7 +189,16 @@ private:
         const double paso = bpm / 60.0 / sr, fin = beat + n * paso; const bool salto = toca != tocaba || (toca && std::abs (beat - espera) > 0.002); tocaba = toca; espera = fin;
         rBpm = bpm; rBeat = beat; rToca = toca; suma.clear (0, n);
         bool haySolo = false; for (auto& v : p.vias) haySolo = haySolo || v.mandos->solo.load();
-        const int arm = armada.load();
+        const int arm = armada.load(); auto* conMic = directo ? micPista.load() : nullptr;
+        if (directo && tomando.load() && ! cortada.load())
+        {
+            const bool ya = tomaInicio.load() > kNada * 0.5; if (ya && (salto || ! toca)) cortada = true;
+            else if (toca)
+            {
+                const int a = ya ? 0 : juce::jlimit (0, n, (int) std::ceil ((grabaDesde.load() - beat) / paso - 1e-6));
+                if (a < n) { const juce::SpinLock::ScopedTryLockType l (cerrojoToma); if (l.isLocked() && escritor != nullptr) { if (! ya) { tomaRetraso = mic.latencia(); tomaInicio = beat + a * paso; } const float* q[2] { entrada.getReadPointer (0, en - enEntrada + a), entrada.getReadPointer (1, en - enEntrada + a) }; if (! escritor->write (q, n - a)) cortada = true; else tomadas += n - a; } }
+            }
+        }
         if (directo && toca && grabando.load()) for (const auto m : vivo) { const auto e = m.getMessage(); if (e.isNoteOnOrOff()) { int a, na, b, nb; cola.prepareToWrite (1, a, na, b, nb); if (na > 0) { grabadas[(size_t) a] = { e.getNoteNumber(), e.getFloatVelocity(), beat + m.samplePosition * paso, e.isNoteOn() }; cola.finishedWrite (1); } } }
 
         for (size_t t = 0; t < p.vias.size(); ++t)
@@ -223,6 +237,7 @@ private:
                     if (! c.u->activa.load()) { if (salto) c.u->p->reset(); continue; }
                     unidad (*c.u, capa, n, parte, true); const float g = juce::Decibels::decibelsToGain (c.u->vol.load(), -59.f); for (int k = 0; k < 2; ++k) via.addFrom (k, 0, capa, k, 0, n, g);
                 }
+                if (conMic != nullptr && conMic == v.pista.get() && escuchar.load()) for (int k = 0; k < 2; ++k) via.addFrom (k, 0, entrada, k, en - enEntrada, n);
                 for (auto& e : v.efectos) if (e->activa.load()) { parte.clear(); unidad (*e, via, n, parte, false); }
             }
             // Todas las pistas esperan a la que mas tarda, para que no se desfasen
@@ -243,9 +258,20 @@ private:
             suma.applyGain (0, n, juce::Decibels::decibelsToGain (volumen.load(), -59.f)); pico (picoI, suma.getMagnitude (0, 0, n)); pico (picoD, suma.getMagnitude (1, 0, n));
         }
         for (int k = 0; k < juce::jmin (2, salida.getNumChannels()); ++k) salida.copyFrom (k, en, suma, k, 0, n);
+        if (directo && ((toca && metronomo.load() && (grabando.load() || tomando.load())) || clic >= 0)) marcar (salida, en, n, beat - p.latencia * paso, paso, toca && metronomo.load() && (grabando.load() || tomando.load()));
         if (rendir) forzada = fin; else if (toca) posicion = fin; else posicion = beat;
     }
 
+    // El metronomo: va directo a la salida y nunca entra en lo que se exporta
+    void marcar (juce::AudioBuffer<float>& s, int en, int n, double beat, double paso, bool nuevos)
+    {
+        const double k = std::ceil (beat - 1e-6); const int cuando = nuevos ? (int) ((k - beat) / paso) : n;
+        for (int i = 0; i < n; ++i)
+        {
+            if (i == cuando) { clic = 0; fuerte = std::abs (std::remainder (k, 4.0)) < 0.01; } if (clic < 0) continue; const double t = clic / sr; if (t > 0.05) { clic = -1; continue; }
+            const float x = (float) (std::sin (juce::MathConstants<double>::twoPi * (fuerte ? 1760.0 : 1175.0) * t) * std::exp (-t * 90.0) * 0.32); for (int c = 0; c < juce::jmin (2, s.getNumChannels()); ++c) s.addSample (c, en + i, x); ++clic;
+        }
+    }
     void nueva (Memoria& m, const Plan::Ev& e, int cuando)
     {
         for (int i = 0; i < m.cuantas; ++i) if (m.notas[(size_t) i].tono == e.tono) { eventos.addEvent (juce::MidiMessage::noteOff (1, e.tono), cuando); m.notas[(size_t) i] = m.notas[(size_t) --m.cuantas]; break; }
@@ -272,7 +298,7 @@ private:
     }
     static void pico (std::atomic<float>& a, float v) { if (v > a.load()) a = v; }
 
-    double sr = 48000; int bloque = 512; juce::AudioBuffer<float> suma, via, capa, ancho; juce::MidiBuffer eventos, parte, vivo, tecladoTemp;
+    double sr = 48000; int bloque = 512; juce::AudioBuffer<float> suma, via, capa, ancho, entrada; int enEntrada = 0, clic = -1; bool fuerte = false; juce::SpinLock cerrojoToma; juce::AudioFormatWriter::ThreadedWriter* escritor = nullptr; juce::MidiBuffer eventos, parte, vivo, tecladoTemp;
     std::shared_ptr<Paquete> actual; mutable juce::SpinLock cerrojo; std::vector<std::shared_ptr<Paquete>> guardados; std::vector<std::shared_ptr<Memoria>> memorias;
     std::atomic<bool> ocupado { false }; bool tocaba = false, rendir = false, rendirToca = true, rToca = false; double espera = 0, forzada = 0, rBpm = 120, rBeat = 0; int soloVia = -1;
     juce::AbstractFifo cola { 2048 }; std::array<Grabada, 2048> grabadas {};

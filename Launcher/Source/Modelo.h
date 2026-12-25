@@ -1,6 +1,9 @@
 #pragma once
 #include "Instalador.h"
 #include "../../Hefesto/Source/Editor.h"
+#include "Carpeta.h"
+#include "Polytheist.h"
+#include "SoundFont.h"
 #include <atomic>
 #include <memory>
 
@@ -66,6 +69,7 @@ struct Pista
     juce::Uuid id; String nombre; juce::Colour color; bool audio = false;
     std::vector<UnidadPtr> instrumentos, efectos; std::vector<Clip> clips; std::shared_ptr<Mandos> mandos = std::make_shared<Mandos>();
     AudioPtr congelada; // si existe, suena esto en vez de los instrumentos y efectos
+    int fuente = -1, genero = -1; bool mujer = false; // lo que se eligio al grabar
     bool soloRitmo() const { return instrumentos.size() == 1 && instrumentos[0]->tipo == "hefesto"; }
 };
 using PistaPtr = std::shared_ptr<Pista>;
@@ -88,14 +92,25 @@ struct Cargador
     juce::AudioPluginFormatManager formatos; juce::File carpeta = instalador::carpetaVst3();
     Cargador() { formatos.addFormat (new juce::VST3PluginFormat()); }
 
-    static bool incluido (const String& tipo) { return tipo == "hefesto"; }
-    bool disponible (const Producto& p) const { return incluido (p.id) || instalador::mirar (carpeta, p).version.isNotEmpty(); }
+    static bool incluido (const String& tipo) { return tipo == "hefesto" || tipo == "polytheist"; }
+    bool disponible (const Producto& p) const { return p.propio ? ! p.malo : incluido (p.id) || instalador::mirar (carpeta, p).version.isNotEmpty(); }
 
     // Devuelve siempre una unidad; si no se pudo cargar queda vacia y "error" dice por que
     UnidadPtr crear (const Producto& prod, double sr, int bloque, String& error)
     {
         auto u = std::make_shared<Unidad>(); u->tipo = prod.id; u->nombre = prod.nombre;
-        if (incluido (prod.id)) u->p = std::make_unique<hefesto::Procesador>();
+        if (prod.id == "hefesto") u->p = std::make_unique<hefesto::Procesador>();
+        else if (prod.id == "polytheist") u->p = polytheist::crear();
+        else if (prod.propio)
+        {
+            const auto f = propios::archivo (prod.id); if (! f.exists()) { error = prod.nombre + tx (" ya no está en tu carpeta."); return u; }
+            if (prod.id.startsWith ("sf:")) { auto s = std::make_unique<SoundFont>(); if (! s->cargar (f, error)) return u; u->p = std::move (s); }
+            else
+            {
+                juce::OwnedArray<juce::PluginDescription> d; formatos.getFormat (0)->findAllTypesForFile (d, f.getFullPathName()); if (d.isEmpty()) { error = "No se pudo abrir " + prod.nombre + "."; return u; }
+                u->p = formatos.createPluginInstance (*d[0], sr, bloque, error); if (u->p == nullptr) return u;
+            }
+        }
         else
         {
             auto f = instalador::paquete (carpeta, prod.nombre);

@@ -12,6 +12,7 @@ struct Producto
     juce::String id, nombre, antes, codigo, descripcion;
     juce::uint32 color = 0xff80559b; bool efecto = false;
     juce::String version, zip, sha; juce::int64 bytes = 0; // lo publicado; vacio si no se ha podido mirar
+    bool propio = false, malo = false; // puesto por el usuario en la carpeta de Olimpo; malo: no se pudo abrir
 
     static bool nombreBueno (const juce::String& n)
     {

@@ -82,12 +82,13 @@ public:
     }
 
     // Cambia la fila de efectos; la pestaña Master se queda como esta
-    void applyPreset (int index)
+    void applyPreset (int index) { usePreset (getPresets()[(size_t) index], index, {}); }
+    bool usePreset (const Preset& preset, int index, const juce::String& name)
     {
         EffectChain::Values v;
         Order o {};
-        if (! readPreset (getPresets()[(size_t) index], v, o))
-            return;
+        if (! readPreset (preset, v, o))
+            return false;
         for (int p = 0; p < kNumParams; ++p)
             if (p != pOut && kParams[p].module != mSampler && p != pOnSampler && ! (kParams[p].module >= mMRes && kParams[p].module <= mMLim) && p < pOnMRes)
                 setParam (p, v[(size_t) p]);
@@ -95,9 +96,8 @@ public:
         std::stable_partition (o.begin(), o.end(), [] (int m) { return m == mSampler; });
         order = o;
         present = present.load() & (1u << mSampler);
-        state.state.setProperty ("preset", index, nullptr);
-        state.state.removeProperty ("presetName", nullptr);
-        updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+        nameIt (UserPresets::chain, index, name);
+        return true;
     }
     // Solo cambia un efecto. La nota y la escala de tu cancion se respetan.
     void applyModulePreset (int index)
