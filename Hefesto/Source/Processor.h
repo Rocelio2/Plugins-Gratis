@@ -226,10 +226,10 @@ private:
         if (auto* ph = getPlayHead()) if (const auto pos = ph->getPosition())
         {
             if (const auto t = pos->getBpm(); t && *t > 10) bpm = *t;
-            if (pos->getIsPlaying() && pos->getPpqPosition()) { corre = daw = true; ppq = *pos->getPpqPosition() + desde * bpm / 60.0 / getSampleRate(); }
+            if (pos->getIsPlaying() && pos->getPpqPosition()) { corre = daw = true; ppq = *pos->getPpqPosition() + desde * bpm / 60.0 / motor.sr; }
         }
         dawTocando = daw;
-        const double porMuestra = bpm / 60.0 / getSampleRate();
+        const double porMuestra = bpm / 60.0 / motor.sr;
         const bool conNotas = daw && gen (gModo) > 0.5f; const int q = conNotas ? notaPatron : patron.load();
         if (corre && q >= 0)
         {

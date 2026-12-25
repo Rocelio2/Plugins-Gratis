@@ -1,0 +1,109 @@
+name: Olimpo
+on:
+  push:
+    paths: ['Launcher/**', 'Hefesto/Source/**', '.github/workflows/olimpo.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prueba:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S Launcher -B build -A x64 -DPRUEBAS=ON
+      - name: Compilar
+        shell: pwsh
+        run: |
+          $log = cmake --build build --config Release --parallel --target Prueba
+          $code = $LASTEXITCODE
+          $log
+          if ($code -ne 0) { $log | Select-String 'error' | Select-Object -Unique -First 9 | ForEach-Object { Write-Output "::error::$_" } }
+          exit $code
+      # Las pruebas usan los plugins publicados de verdad
+      - name: Bajar los plugins
+        shell: bash
+        run: |
+          mkdir zips
+          node -e "for(const p of JSON.parse(require('fs').readFileSync('Olimpo/catalogo.json')).plugins)console.log(p.nombre.replace(/ /g,''),p.zip)" | while read n u; do curl -fsSL -o "zips/$n.zip" "$u"; done
+          ls -l zips
+      - name: Probar
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem build -Recurse -Filter Prueba.exe | Select-Object -First 1).FullName
+          $r = & $exe capturas zips
+          $code = $LASTEXITCODE
+          $r
+          Write-Output "::notice title=prueba::codigo $code%0A$($r -join '%0A')"
+          exit $code
+      - name: Publicar capturas
+        if: always()
+        shell: bash
+        run: |
+          cd capturas
+          git init -q -b vista-previa-olimpo
+          git config user.name "Olimpo"
+          git config user.email "noreply@users.noreply.github.com"
+          git add .
+          git commit -q -m "Capturas de la interfaz"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" vista-previa-olimpo
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S Launcher -B build -A x64
+      - name: Compilar
+        shell: pwsh
+        run: |
+          $log = cmake --build build --config Release --parallel
+          $code = $LASTEXITCODE
+          $log
+          if ($code -ne 0) { $log | Select-String 'error' | Select-Object -Unique -First 9 | ForEach-Object { Write-Output "::error::$_" } }
+          exit $code
+      - name: Guardar el plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: Olimpo-Windows
+          path: |
+            build/Olimpo_artefacts/Release/VST3
+            build/Olimpo_artefacts/Release/Standalone
+          if-no-files-found: error
+      # Instala y borra de verdad en la carpeta VST3 de esta maquina, con los dos programas que lo hacen
+      - name: Instalar y borrar plugins
+        shell: pwsh
+        run: |
+          $p = (Get-Content Olimpo/catalogo.json -Raw -Encoding utf8 | ConvertFrom-Json).plugins | Where-Object id -eq 'zeus'
+          Invoke-WebRequest $p.zip -OutFile zeus.zip
+          $zip = (Resolve-Path zeus.zip).Path
+          $vst = 'C:\Program Files\Common Files\VST3\Zeus.vst3\Contents\x86_64-win\Zeus.vst3'
+          $s = 'build/Olimpo_artefacts/Release'
+          foreach ($exe in "$s/Standalone/Olimpo.exe", "$s/VST3/Olimpo.vst3/Contents/Resources/Instalador de Olimpo.exe") {
+            $a = Start-Process $exe -ArgumentList "--instalar `"Zeus`" `"Zeus 8`" $($p.codigo) $($p.sha256) `"$zip`"" -Wait -PassThru
+            if ($a.ExitCode -ne 0 -or -not (Test-Path $vst)) { Write-Output "::error::no instala: $exe codigo $($a.ExitCode)"; exit 1 }
+            $b = Start-Process $exe -ArgumentList "--quitar `"Zeus`" `"Zeus 8`" $($p.codigo)" -Wait -PassThru
+            if ($b.ExitCode -ne 0 -or (Test-Path $vst)) { Write-Output "::error::no borra: $exe codigo $($b.ExitCode)"; exit 1 }
+          }
+          # El programa se abre y sigue abierto
+          $o = Start-Process "$s/Standalone/Olimpo.exe" -PassThru
+          Start-Sleep 12
+          if ($o.HasExited) { Write-Output "::error::Olimpo.exe se cerro solo, codigo $($o.ExitCode)"; exit 1 }
+          Stop-Process -Id $o.Id
+          Write-Output "::notice title=instalador::instala, borra y se abre bien"
+      - name: Probar el VST3 con pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $vst = (Resolve-Path "build/Olimpo_artefacts/Release/VST3/Olimpo.vst3").Path
+          $p = Start-Process ./pluginval/pluginval.exe -ArgumentList "--strictness-level 5 --validate `"$vst`"" -Wait -PassThru -NoNewWindow -RedirectStandardOutput pv.txt
+          Get-Content pv.txt
+          if ($p.ExitCode -ne 0) { Get-Content pv.txt | Select-String '!!!|FAILED|rror' | Select-Object -First 9 | ForEach-Object { Write-Output "::error::$_" } }
+          exit $p.ExitCode

@@ -108,7 +108,7 @@ public:
         boton (largo, "", [this] { auto& l = p.largos[(size_t) p.patron.load()]; l = l == 16 ? 32 : 16; });
         boton (vaciar, "Vaciar", [this] { for (auto& f : p.pasos[(size_t) p.patron.load()]) for (auto& s : f) s = 0; });
         boton (copiar, "Copiar al siguiente", [this] { const int q = p.patron, d = (q + 1) % kPatrones; for (int s = 0; s < kPads; ++s) for (int i = 0; i < kPasos; ++i) p.pasos[(size_t) d][(size_t) s][(size_t) i] = p.pasos[(size_t) q][(size_t) s][(size_t) i].load(); p.largos[(size_t) d] = p.largos[(size_t) q].load(); p.patron = d; });
-        for (int q = 0; q < kPatrones; ++q) boton (patrones[(size_t) q], juce::String::charToString ((juce::juce_wchar) ('A' + q)), [this, q] { p.patron = q; });
+        for (int q = 0; q < kPatrones; ++q) boton (patrones[(size_t) q], juce::String::charToString ((juce::juce_wchar) ('A' + q)), [this, q] { p.patron = q; }), patrones[(size_t) q].setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86));
         for (int s = 0; s < kPads; ++s) boton (pads[(size_t) s], "", [this, s] { p.probar (s); elegir (s); });
         boton (cargar, "Cargar sample", [this] { selector = std::make_unique<juce::FileChooser> ("Elige un sample", juce::File(), "*.wav;*.mp3;*.flac;*.aif;*.aiff;*.ogg"); selector->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) p.cargarSample (elegido, c.getResult()); }); });
         kit.setTextWhenNothingSelected ("Elegir kit y ritmo"); for (int i = 0; i < (int) kits().size(); ++i) kit.addItem (tx (kits()[(size_t) i].nombre), i + 1);
