@@ -1,0 +1,64 @@
+name: Hefesto
+on:
+  push:
+    paths: ['Hefesto/**', '.github/workflows/hefesto.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S Hefesto -B build -A x64 -DCAPTURAS=ON
+      - name: Compilar
+        shell: pwsh
+        run: |
+          $log = cmake --build build --config Release --parallel
+          $code = $LASTEXITCODE
+          $log
+          if ($code -ne 0) { $log | Select-String 'error' | Select-Object -Unique -First 9 | ForEach-Object { Write-Output "::error::$_" } }
+          exit $code
+      - name: Guardar el plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hefesto-Windows
+          path: |
+            build/Hefesto_artefacts/Release/VST3
+            build/Hefesto_artefacts/Release/Standalone
+          if-no-files-found: error
+      - name: Capturas y pruebas de la ventana
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem build -Recurse -Filter Captura.exe | Select-Object -First 1).FullName
+          $r = & $exe capturas
+          $code = $LASTEXITCODE
+          $r
+          Write-Output "::notice title=ventana::codigo $code%0A$($r -join '%0A')"
+          exit $code
+      # Deja las capturas de la ventana en la rama vista-previa-hefesto
+      - name: Publicar capturas
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd capturas
+          git init -q -b vista-previa-hefesto
+          git config user.name "Hefesto"
+          git config user.email "noreply@users.noreply.github.com"
+          git add .
+          git commit -q -m "Capturas de la interfaz"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" vista-previa-hefesto
+      - name: Probar el VST3 con pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $vst = (Resolve-Path "build/Hefesto_artefacts/Release/VST3/Hefesto.vst3").Path
+          $p = Start-Process ./pluginval/pluginval.exe -ArgumentList "--strictness-level 5 --validate `"$vst`"" -Wait -PassThru -NoNewWindow
+          exit $p.ExitCode
