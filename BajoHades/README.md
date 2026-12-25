@@ -36,8 +36,8 @@ Los nombres de los bajos describen su tipo. El plugin no tiene relación con nin
 
 ## Instalación
 
-1. Descarga [Bajo Hades 1.1.0](https://github.com/Rocelio2/Olimpo/releases/download/bajo-hades-v1.1.0/BajoHades-1.1.0-Windows.zip) y extrae el ZIP.
-2. Copia la carpeta `VST3/Bajo Hades.vst3` completa a `C:\Program Files\Common Files\VST3`.
+1. Descarga [Bajo Hades 1.1.0](../../../raw/main/Olimpo/BajoHades.zip).
+2. Descomprime el ZIP dentro de `C:\Program Files\Common Files\VST3`. Si Windows pide permiso, acéptalo.
 3. Vuelve a escanear los plugins en tu DAW.
 
 ## Cómo se usa
