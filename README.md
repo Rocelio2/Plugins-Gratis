@@ -2,6 +2,16 @@
 
 Plugins de audio gratuitos y de código abierto, en formato VST3 para Windows. Cada uno lleva el nombre de un dios y está en su propia carpeta.
 
+## [Olimpo, el estudio](Launcher)
+
+Haz canciones completas con los plugins de esta página: pistas, piano roll, ritmos, grabación de voz e instrumentos con sonidos por género, escalas y acordes explicados, y exportación a WAV y MIDI. Funciona como programa de Windows, sin instalar nada, y como plugin dentro de tu DAW.
+
+**[Descargar Olimpo para PC](../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-PC.zip)** · [Descargar el plugin](../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-VST3.zip) · [Cómo se usa](Launcher#cómo-se-usa)
+
+[![Olimpo](Launcher/captura.png)](Launcher)
+
+## Los plugins
+
 **[Descargar todos los plugins juntos](../../raw/main/Olimpo/Olimpo.zip)**: solo tienes que descomprimirlo en la carpeta VST3. Si prefieres uno en concreto, cada plugin tiene su descarga más abajo.
 
 ## [Polytheist](Polytheist)
@@ -11,6 +21,14 @@ Plugins de audio gratuitos y de código abierto, en formato VST3 para Windows. C
 **[Descargar Polytheist 3.0.0](../../releases/download/polytheist-v3.0.0/Polytheist-3.0.0-Windows.zip)** · [Cómo se usa](Polytheist#cómo-se-usa)
 
 [![Polytheist](Polytheist/captura.png)](Polytheist)
+
+## [Hefesto](Hefesto)
+
+Crea kicks, cajas, claps, hats y subidas, y móntalos en un secuenciador de pasos. 48 sonidos y 12 kits, de EDM a reguetón, sin grabaciones.
+
+**[Descargar Hefesto 1.0.0](../../releases/download/hefesto-v1.0.0/Hefesto-1.0.0-Windows.zip)** · [Cómo se usa](Hefesto#cómo-se-usa)
+
+[![Hefesto](Hefesto/captura.png)](Hefesto)
 
 ## [Synth Atenea](SynthAtenea)
 

@@ -1,0 +1,16 @@
+OLIMPO
+
+1. Abre Olimpo.exe. No se instala nada.
+2. Pon tus cosas en estas carpetas y aparecerán solas dentro de Olimpo:
+
+   VST3         tus plugins VST3 de 64 bits
+   SoundFonts   tus archivos .sf2
+   Audios       tus sonidos: WAV, MP3, FLAC, OGG o AIFF
+
+   Puedes ordenarlas con subcarpetas.
+
+Deja Olimpo.exe junto a esas tres carpetas. Puedes mover la carpeta entera adonde quieras.
+
+Algunos plugins de otras marcas necesitan su propio instalador para funcionar.
+
+Licencia GNU AGPLv3 (LICENSE.txt). Lee SoundFonts con TinySoundFont, de Bernhard Schelling (licencia MIT).

@@ -6,7 +6,7 @@ Un estudio para hacer canciones completas con los plugins de esta página. Funci
 
 ## Descarga
 
-- **Programa de escritorio:** descarga [Olimpo.exe](../../../releases/download/olimpo-v1.0.0/Olimpo.exe) y ábrelo. No se instala nada. No está firmado, así que Windows puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
+- **Programa de escritorio:** descarga [Olimpo 1.0.0 para PC](../../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. No está firmado, así que Windows puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
 - **Plugin para tu DAW:** descarga [Olimpo 1.0.0 VST3](../../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-VST3.zip), extráelo y copia la carpeta `VST3/Olimpo.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
 
 ## Cómo se usa
@@ -25,7 +25,35 @@ Dentro de un DAW, Olimpo sigue su tempo y su botón de reproducir.
 - Arrastra sobre los números de arriba para marcar un bucle.
 - La rueda mueve la vista. **Ctrl** + rueda acerca o aleja; **Mayús** + rueda va hacia los lados.
 - Suelta archivos de audio sobre la canción para usarlos como samples.
-- **Grabar** guarda lo que toques con un teclado MIDI en la pista elegida.
+
+### Grabar
+
+Pulsa **Grabar** y elige qué vas a grabar:
+
+- **General:** empieza a grabar al momento, sin efectos.
+- **Voz, guitarra, bajo, bajo synth, sintetizador, teclado o piano:** elige un género y Olimpo pone los efectos por ti. Hay 16 géneros, y en la voz eliges masculina o femenina.
+
+Graba con un micrófono, con un cable o con un teclado MIDI. El sonido se guarda limpio, así que puedes cambiar de género después: botón **...** de la pista → **Sonido por género**.
+
+- **Escucharme** te deja oírte con los efectos puestos. Usa audífonos para que no se acople.
+- En la voz, elige el tono de tu canción para que el afinador corrija mejor. Si no lo sabes, déjalo en **No lo sé**.
+- Si tus tomas suenan tarde o adelantadas, corrígelo con **Ajustar toma**.
+
+### Archivos MIDI
+
+Suelta un `.mid` sobre la canción y elige con qué instrumento suena. Para guardar tus notas, usa **Exportar → Notas en MIDI**.
+
+### Tu carpeta (solo en el programa de escritorio)
+
+Junto a `Olimpo.exe` hay tres carpetas. Lo que pongas en ellas aparece solo en Olimpo, sin reiniciarlo:
+
+| Carpeta | Para qué |
+| --- | --- |
+| `VST3` | Tus plugins VST3 de 64 bits |
+| `SoundFonts` | Tus archivos `.sf2` |
+| `Audios` | Tus sonidos: WAV, MP3, FLAC, OGG o AIFF |
+
+Olimpo prueba cada plugin aparte antes de usarlo, para que uno estropeado no lo cierre. Algunos plugins de otras marcas necesitan su propio instalador para funcionar.
 
 ### Las notas
 
@@ -37,7 +65,7 @@ Dentro de un DAW, Olimpo sigue su tempo y su botón de reproducir.
 ### Instrumentos y efectos
 
 - Una pista puede tener varios instrumentos, incluso repetidos. **Todos juntos** los combina; **Repartir teclado** da a cada uno su parte, y con la barra de cada uno decides qué notas toca.
-- [Polytheist](../Polytheist) se puede poner en una pista o en toda la canción.
+- [Polytheist](../Polytheist) ya viene dentro y se puede poner en una pista o en toda la canción.
 - **Congelar** guarda el sonido de la pista y saca sus plugins de la memoria. Pulsa otra vez para volver a editarla.
 
 ### Escalas y acordes
@@ -52,4 +80,4 @@ Las canciones y los samples se guardan en `Documentos\Olimpo`.
 
 ## Licencia
 
-[GNU AGPLv3](../LICENSE). Usa [JUCE](https://juce.com), que tiene su propia licencia.
+[GNU AGPLv3](../LICENSE). Usa [JUCE](https://juce.com), que tiene su propia licencia, y [TinySoundFont](https://github.com/schellingb/TinySoundFont) (MIT).

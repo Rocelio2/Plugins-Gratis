@@ -34,8 +34,12 @@ jobs:
           rm -f plugin/VST3/*.exp plugin/VST3/*.lib
           cp LICENSE plugin/LICENSE.txt
           archivos=("$zip")
-          # La version de escritorio de Olimpo es un solo .exe: va suelta, sin ZIP
-          if [ "$nombre" = Olimpo ]; then mv plugin/Standalone/Olimpo.exe Olimpo.exe; rm -r plugin/Standalone; archivos+=(Olimpo.exe); fi
+          # La version de escritorio de Olimpo es una carpeta: el programa y sitio para los plugins, SoundFonts y audios de cada uno
+          if [ "$nombre" = Olimpo ]; then
+            pc="Olimpo-$version-PC.zip"; mkdir -p pc/Olimpo/VST3 pc/Olimpo/SoundFonts pc/Olimpo/Audios
+            mv plugin/Standalone/Olimpo.exe pc/Olimpo/; rm -r plugin/Standalone; cp Launcher/escritorio/*.txt LICENSE pc/Olimpo/; mv pc/Olimpo/LICENSE pc/Olimpo/LICENSE.txt
+            (cd pc && zip -qr "../$pc" Olimpo); archivos+=("$pc")
+          fi
           (cd plugin && zip -qr "../$zip" .)
           cat > notas.md <<FIN
           **$nombre $version** para Windows de 64 bits, gratis y de código abierto.
@@ -53,7 +57,7 @@ jobs:
           if [ "$nombre" = Olimpo ]; then cat > notas.md <<FIN
           **Olimpo $version** para Windows de 64 bits, gratis y de código abierto.
 
-          **Programa de escritorio:** descarga \`Olimpo.exe\` (abajo, en *Assets*) y ábrelo. No se instala nada. No está firmado, así que Windows puede mostrar un aviso la primera vez.
+          **Programa de escritorio:** descarga \`$pc\` (abajo, en *Assets*), extrae la carpeta y abre \`Olimpo.exe\`. No se instala nada. Dentro hay sitio para tus VST3, SoundFonts y audios. No está firmado, así que Windows puede mostrar un aviso la primera vez.
 
           **Plugin para tu DAW:** descarga \`$zip\`, extráelo y copia la carpeta \`VST3/Olimpo.vst3\` completa a \`C:\\Program Files\\Common Files\\VST3\`. Después vuelve a escanear los plugins.
 
