@@ -40,6 +40,22 @@ Los nombres de los bajos describen su tipo. El plugin no tiene relación con nin
 2. Copia la carpeta `VST3/Super Bajo.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
+## Cómo se usa
+
+1. Ponlo como instrumento en una pista MIDI. La nota más grave de un bajo de cuatro cuerdas es E1 (nota MIDI 28).
+2. Pulsa el nombre del sonido para elegir un preset, o escoge un bajo y una forma de tocar: **Dedos**, **Mute** o **Slap**.
+3. Arrastra la mano sobre las cuerdas del dibujo: cerca del puente suena más nasal; cerca del mástil, más redondo.
+4. Ajusta *Viejas / nuevas* para el brillo, *Trasteo* para el roce con los trastes y *Compresor* para emparejar el volumen.
+5. Guarda el tuyo en **Mis sonidos**.
+
+Para que suene a funk:
+
+- Pon notas muy suaves entre las fuertes: salen como notas fantasma.
+- En **Slap**, usa las cuerdas graves para el pulgar y la octava de arriba para el tirón.
+- Haz notas cortas. Si encimas dos notas cercanas, sale un ligado.
+- Con *Uau*, cuanto más fuerte tocas, más se abre.
+- Gira una perilla arrastrando arriba o abajo. Con doble clic vuelve a su valor inicial.
+
 ## Compilar
 
 Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.

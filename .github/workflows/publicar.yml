@@ -41,6 +41,8 @@ jobs:
 
           La carpeta \`Standalone\` trae el mismo plugin como programa suelto. No está firmado, así que Windows puede mostrar un aviso al abrirlo.
 
+          Guía de uso: https://github.com/${{ github.repository }}/tree/main/${artefacto%-Windows}#cómo-se-usa
+
           Licencia GNU AGPLv3. El código de esta versión está en la etiqueta \`$TAG\`.
           FIN
           gh release create "$TAG" "$zip" --verify-tag --title "$nombre $version" --notes-file notas.md --latest=$ultima

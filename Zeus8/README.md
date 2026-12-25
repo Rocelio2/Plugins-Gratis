@@ -16,6 +16,19 @@ Sintetizador en formato VST3 para Windows, inspirado en los polifónicos analóg
 2. Copia la carpeta `VST3/Zeus 8.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
+## Cómo se usa
+
+1. Ponlo como instrumento en una pista MIDI y toca con tu teclado o con el de la ventana.
+2. Pulsa el nombre del sonido, arriba, para elegir un preset. Las flechas **<** y **>** pasan al anterior y al siguiente.
+3. Para cambiarlo, empieza por el **VCF**: *Corte* lo abre o lo oscurece y *Resonancia* lo afila.
+4. En **ENV-2** decides el volumen: *Ataque* para que entre despacio y *Soltar* para que tarde en apagarse.
+5. En **Capas**, *Dual* suena con dos sonidos a la vez y *Split* reparte el teclado. **Superior** e **Inferior** eligen cuál editas.
+6. Guarda el tuyo en **Mis sonidos**.
+
+- **Arpegiador:** enciéndelo y mantén un acorde. *Al tempo* lo ajusta a la canción y *Hold* lo deja sonando.
+- **Solo o Unison** van bien para bajos y melodías; **Poly**, para acordes.
+- Gira una perilla arrastrando arriba o abajo. Con doble clic vuelve a su valor inicial.
+
 ## Compilar
 
 Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.

@@ -33,6 +33,22 @@ Eso cubre al plugin. Si con él tocas la melodía de un juego y la publicas, esa
 2. Copia la carpeta `VST3/Super Retro.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
+## Cómo se usa
+
+1. Ponlo como instrumento en una pista MIDI.
+2. Elige una **época** arriba. Se carga su primer sonido.
+3. Pulsa el nombre del sonido para ver los demás, ordenados por época. La pantalla te dice a qué recuerda cada uno.
+4. Cambia la **Fuente** si quieres otro tipo de sonido: pulso, onda, ruido, FM, muestra o batería.
+5. Ajusta la **Rejilla**: en cero queda limpio y al subirla suena más a consola.
+6. Guarda el tuyo en **Mis sonidos**.
+
+Para que una canción suene a consola de 8 bits:
+
+- Usa pocas pistas: dos melodías con *Pulso*, un bajo con *Onda* y una batería.
+- En cada pista toca una sola nota a la vez y pon *Arpegio* en Mayor o Menor en lugar de acordes.
+- Pon *Volumen* en 16 pasos y *Segundo canal* en Eco.
+- Gira una perilla arrastrando arriba o abajo. Con doble clic vuelve a su valor inicial.
+
 ## Compilar
 
 Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.

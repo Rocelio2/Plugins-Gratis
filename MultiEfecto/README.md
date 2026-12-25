@@ -42,6 +42,19 @@ Sampler, Afinador, Autotune, Pitch, Distorsión (11 modos, cinco de ellos pedale
 - Reverb y Delay tienen su propia EQ y su propio compresor. Los de la fila afectan a todo el sonido.
 - El supresor de resonancias añade unos 43 ms de retraso a 48 kHz, que el DAW compensa. Conviene apagarlo al grabar.
 
+## Cómo se usa
+
+1. Ponlo como efecto en la pista que quieras cambiar: voz, batería, guitarra o un sinte.
+2. En **Principal**, escribe en *Buscar efecto* o recorre la lista, y arrastra un efecto hasta una casilla.
+3. Añade más efectos. El sonido pasa por ellos de izquierda a derecha; arrastra las tiras para cambiar el orden.
+4. Haz doble clic en una tira para ver todos sus controles en **Editar**. El botón redondo la apaga y la **X** la quita.
+5. ¿Prefieres empezar con algo hecho? Pulsa **Elegir preset** arriba, o **Presets** en cada efecto.
+6. Usa **Máster** al final, para el acabado de toda la canción o de un grupo de pistas.
+
+- **Sampler:** en ese caso el plugin necesita recibir notas MIDI, o puedes tocar su teclado en pantalla.
+- **Sidechain con otra pista:** elige esa pista en la entrada *Sidechain* que te ofrece tu DAW.
+- **Autotune y Afinador:** úsalos con una sola voz o instrumento, no con acordes.
+
 ## Compilar
 
 Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.

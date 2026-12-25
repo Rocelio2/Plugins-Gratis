@@ -24,6 +24,20 @@ El motor es propio, hecho a partir de información pública. No contiene muestra
 2. Copia la carpeta `VST3/Super Synth.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
+## Cómo se usa
+
+1. Ponlo como instrumento en una pista MIDI.
+2. Elige un sintetizador arriba: **Mini 70**, **JU-60**, **Pro-5** o **FM-7**.
+3. Pulsa el nombre del sonido para ver sus presets, o usa las flechas **<** y **>**.
+4. Toca y mueve los controles. En los tres primeros, el *corte* del filtro es lo que más cambia el sonido.
+5. Guarda el tuyo en **Mis sonidos**.
+
+- **Mini 70:** toca una nota a la vez. Ideal para bajos y solos.
+- **JU-60:** para acordes y ambientes. Prueba los chorus I y II.
+- **Pro-5:** para metales, cuerdas y sonidos con *poly-mod*.
+- **FM-7:** haz clic en un operador del dibujo para editarlo. Los de abajo se oyen; los de encima cambian su brillo.
+- Gira una perilla arrastrando arriba o abajo. Con doble clic vuelve a su valor inicial.
+
 ## Compilar
 
 Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.
