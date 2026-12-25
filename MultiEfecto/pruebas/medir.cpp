@@ -138,7 +138,7 @@ static void songs()
       Song verse; verse.drums = 0; verse.gain = 0.08f; Song chorus; chorus.bass = 4; auto whole = play (verse, 40, 44100); const auto loud = play (chorus, 40, 44100);
       whole.l.insert (whole.l.end(), loud.l.begin(), loud.l.end()); whole.r.insert (whole.r.end(), loud.r.begin(), loud.r.end());
       const auto t0 = std::chrono::steady_clock::now(); const auto t = hear (whole, 44100); std::printf ("REVISAR 80 s de cancion tarda %.0f ms\n", 1000 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count());
-      print ("con estrofa y coro", t, house); check (t.range > 8, "notar los cambios"); check (std::abs (t.bpm - 124) < 2.5f, "tempo de la cancion completa"); check (adviseMaster (t, house).character == chBass, "pesa mas lo que suena fuerte"); check (drivingLoudness (t) > t.loudness, "el empuje respeta el coro"); }
+      print ("con estrofa y coro", t, house); check (t.range > 8, "notar los cambios"); check (std::abs (t.bpm - 124) < 2.5f, "tempo de la cancion completa"); check (adviseMaster (t, house).character == chBass, "pesa mas lo que suena fuerte"); check (t.onsets > 2.7f, "la intro floja no la vuelve tranquila"); check (drivingLoudness (t) >= t.loudness && t.loudest - drivingLoudness (t) < 2.01f, "el empuje respeta el coro"); }
 
     int n = 0;
     for (int g = 0; g < (int) getGenres().size(); ++g)

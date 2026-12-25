@@ -141,14 +141,26 @@ inline SongTraits analyseSong (const SongListener::Frame* first, int n)
             last[i & 1] = hold;
         }
     }
+    // Solo cuentan las partes con cuerpo: una intro floja no convierte en tranquila una cancion movida
+    std::vector<char> strong ((size_t) n, 1);
+    int counted = 0;
+    for (int a = 0; a < n; a += 100)
+    {
+        const int end = std::min (n, a + 100);
+        double s = 0;
+        for (int i = a; i < end; ++i) s += f[(size_t) i].loud;
+        const bool on = -0.691f + dB (s / (end - a)) > t.loudness - 9.f;
+        for (int i = a; i < end; ++i) strong[(size_t) i] = on ? 1 : 0;
+        if (on) counted += end - a;
+    }
     int hits = 0;
     for (int i = 4, last = -100; i + 4 < n; ++i)
     {
         bool top = rise[(size_t) i] > 2.2f && i - last >= 8;
         for (int j = -4; top && j <= 4; ++j) top = rise[(size_t) i] >= rise[(size_t) (i + j)];
-        if (top) { ++hits; last = i; }
+        if (top) { hits += strong[(size_t) i]; last = i; }
     }
-    t.onsets = 100.f * (float) hits / (float) std::max (1, n);
+    t.onsets = 100.f * (float) hits / (float) std::max (1, counted);
 
     // Tempo: cada cuanto se repite el patron de golpes
     float mean = 0.f;
