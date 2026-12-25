@@ -22,7 +22,8 @@ endforeach()
 juce_add_binary_data(Imagenes SOURCES ${IMAGENES})
 
 juce_add_plugin(Olimpo
-    COMPANY_NAME "Olimpo"
+    COMPANY_NAME "SGOP"
+    COMPANY_COPYRIGHT "SGOP. GNU AGPLv3"
     # Estos codigos identifican al plugin en los proyectos guardados: no cambiarlos
     PLUGIN_MANUFACTURER_CODE Rvsv
     PLUGIN_CODE Oli9
@@ -36,7 +37,7 @@ juce_add_plugin(Olimpo
     PRODUCT_NAME "Olimpo")
 
 # Copia y borra plugins con permiso de Windows. Va dentro de la carpeta del VST3
-juce_add_gui_app(Ayudante PRODUCT_NAME "Instalador de Olimpo" COMPANY_NAME "Olimpo" ICON_BIG icono.png)
+juce_add_gui_app(Ayudante PRODUCT_NAME "Instalador de Olimpo" COMPANY_NAME "SGOP" COMPANY_COPYRIGHT "SGOP. GNU AGPLv3" ICON_BIG icono.png)
 target_sources(Ayudante PRIVATE Source/Ayudante.cpp)
 target_link_libraries(Ayudante PRIVATE juce::juce_cryptography juce::juce_recommended_config_flags)
 target_compile_definitions(Ayudante PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)

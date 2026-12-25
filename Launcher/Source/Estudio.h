@@ -80,6 +80,28 @@ public:
     }
     static juce::Colour colorDe (int i) { return hefesto::colorPad (i * 3 + 4); }
 
+    //==== En el escritorio cada cancion tiene su carpeta en Exportaciones, con todo lo suyo dentro
+    static bool deEscritorio() { return propios::raiz() != juce::File(); }
+    static juce::File exportaciones() { return propios::raiz().getChildFile ("Exportaciones"); }
+    juce::File carpetaCancion()
+    {
+        if (! deEscritorio()) return carpetaOlimpo();
+        if (proyecto == juce::File()) proyecto = exportaciones().getChildFile (juce::File::createLegalFileName (nombre.isEmpty() ? tx ("Canción ") + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") : nombre)).getNonexistentSibling();
+        proyecto.createDirectory(); return proyecto;
+    }
+    void soltarCarpeta() { if (deEscritorio() && proyecto.isDirectory() && proyecto.getNumberOfChildFiles (juce::File::findFilesAndDirectories) == 0) { proyecto.deleteFile(); proyecto = juce::File(); } } // si al final no se uso
+    // La cancion se guarda junto a lo exportado. La version anterior no se pierde
+    void guardarProyecto()
+    {
+        if (! deEscritorio()) return; const auto d = carpetaCancion(), f = d.getChildFile (juce::File::createLegalFileName (nombre.isEmpty() ? d.getFileName() : nombre) + ".olimpo");
+        if (f.existsAsFile()) { const auto v = d.getChildFile ("Versiones anteriores"); v.createDirectory(); f.copyFileTo (v.getChildFile (f.getFileNameWithoutExtension() + " " + f.getLastModificationTime().formatted ("%Y-%m-%d %H-%M-%S") + ".olimpo")); } guardar (f);
+    }
+    // Si la carpeta de la cancion se movio, sus archivos se buscan dentro de ella
+    juce::File hallar (const String& ruta) const
+    {
+        if (! juce::File::isAbsolutePath (ruta)) return {}; const juce::File f (ruta); if (f.existsAsFile() || proyecto == juce::File()) return f; for (auto* s : { "Grabaciones", "Samples", "Congeladas" }) if (const auto g = proyecto.getChildFile (s).getChildFile (f.getFileName()); g.existsAsFile()) return g; return f;
+    }
+
     PistaPtr nuevaPista (const String& tipo) // vacio: pista de audio
     {
         auto p = std::make_shared<Pista>(); p->color = juce::Colour (colorDe ((int) c.pistas.size())); p->audio = tipo.isEmpty(); p->nombre = p->audio ? String ("Audio") : String();
@@ -102,9 +124,9 @@ public:
     bool ponerSample (const juce::File& f, PistaPtr p, double beat)
     {
         auto a = leerAudio (f); if (a == nullptr) { aviso = "No se pudo leer " + f.getFileName(); return false; }
-        if (! f.isAChildOf (carpetaOlimpo())) // copia propia, para que la cancion no se quede sin el si se mueve el original
+        if (! f.isAChildOf (carpetaCancion())) // copia propia, para que la cancion no se quede sin el si se mueve el original
         {
-            const auto dir = carpetaOlimpo().getChildFile ("Samples"); dir.createDirectory(); auto d = dir.getChildFile (f.getFileName());
+            const auto dir = carpetaCancion().getChildFile ("Samples"); dir.createDirectory(); auto d = dir.getChildFile (f.getFileName());
             if (! (d.existsAsFile() && d.hasIdenticalContentTo (f))) { d = d.getNonexistentSibling(); if (! f.copyFileTo (d)) d = f; }
             a->archivo = d;
         }
@@ -132,7 +154,7 @@ public:
     {
         if (ocupado || escritor != nullptr || p == nullptr || p->congelada != nullptr) return false;
         if (! micSimulado) { error = motor.mic.abrir (microfono, motor.frecuencia()); if (error.isNotEmpty()) return false; }
-        const auto dir = carpetaOlimpo().getChildFile ("Grabaciones"); dir.createDirectory(); toma = dir.getChildFile (juce::File::createLegalFileName (p->nombre + " " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S")) + ".wav").getNonexistentSibling();
+        const auto dir = carpetaCancion().getChildFile ("Grabaciones"); dir.createDirectory(); toma = dir.getChildFile (juce::File::createLegalFileName (p->nombre + " " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S")) + ".wav").getNonexistentSibling();
         auto o = std::make_unique<juce::FileOutputStream> (toma); if (! o->openedOk()) { error = tx ("No se pudo crear el archivo de la grabación."); return false; }
         std::unique_ptr<juce::AudioFormatWriter> w (juce::WavAudioFormat().createWriterFor (o.get(), motor.frecuencia(), 2, 24, {}, 0)); if (w == nullptr) { error = tx ("No se pudo crear el archivo de la grabación."); return false; } o.release();
         if (! disco.isThreadRunning()) disco.startThread(); escritor = std::make_unique<juce::AudioFormatWriter::ThreadedWriter> (w.release(), disco, 1 << 17); tomaPista = p; tomaMono = mono;
@@ -176,7 +198,7 @@ public:
         }
         if (algo && vacia && t >= 40 && t <= 240) ponerTempo (t); if (algo) aviso = f.getFileName() + tx (" abierto en ") + String (partes.size()) + (partes.size() == 1 ? " pista." : " pistas."); return algo;
     }
-    bool exportarMidi (const juce::File& f, PistaPtr p) { if (! escribirMidi (f, c, p)) { aviso = tx ("No hay notas que guardar o no se pudo escribir ahí."); return false; } exportados = { { f, f.getFileName() } }; aviso = tx ("MIDI listo. Arrástralo a tu DAW o abre su carpeta."); ++revision; return true; }
+    bool exportarMidi (const juce::File& f, PistaPtr p) { if (! escribirMidi (f, c, p)) { aviso = tx ("No hay notas que guardar o no se pudo escribir ahí."); return false; } exportados = { { f, f.getFileName() } }; guardarProyecto(); aviso = tx ("MIDI listo. Arrástralo a tu DAW o abre su carpeta."); ++revision; return true; }
 
     //==== Congelar: guarda el sonido de la pista y saca sus plugins de la memoria
     void congelar (PistaPtr p)
@@ -184,7 +206,7 @@ public:
         double fin = 0; for (auto& k : p->clips) fin = juce::jmax (fin, k.inicio + k.largo);
         if (fin <= 0 || p->congelada != nullptr) { aviso = tx ("La pista está vacía: no hay nada que congelar."); return; }
         int i = 0; while (c.pistas[(size_t) i] != p) ++i;
-        auto b = std::make_shared<juce::AudioBuffer<float>>(); auto ok = std::make_shared<bool> (false); const auto f = carpetaOlimpo().getChildFile ("Congeladas").getChildFile (p->id.toString() + "-" + String::toHexString (juce::Random::getSystemRandom().nextInt()) + ".wav");
+        auto b = std::make_shared<juce::AudioBuffer<float>>(); auto ok = std::make_shared<bool> (false); const auto f = carpetaCancion().getChildFile ("Congeladas").getChildFile (p->id.toString() + "-" + String::toHexString (juce::Random::getSystemRandom().nextInt()) + ".wav");
         empezar (tx ("Congelando ") + p->nombre, [this, b, ok, i, fin, f] (Render& r) { *ok = motor.renderizar (c, i, 0, fin, 8, *b, [&r] (float v) { r.avance = v; return ! r.threadShouldExit(); }) && escribirWav (f, *b, motor.frecuencia(), 32); },
             [this, b, ok, p, f]
             {
@@ -210,7 +232,7 @@ public:
     enum Que { todaLaCancion, soloBucle, unaPista, cadaPista };
     // La ultima carpeta elegida se recuerda para la proxima vez
     static juce::File archivoDestino() { return archivoCatalogo().getSiblingFile ("exportar.txt"); }
-    static juce::File carpetaExportar() { const auto s = archivoDestino().loadFileAsString().trim(); if (juce::File::isAbsolutePath (s) && juce::File (s).isDirectory()) return juce::File (s); return carpetaOlimpo().getChildFile ("Exportados"); }
+    juce::File carpetaExportar() { if (deEscritorio()) return carpetaCancion(); const auto s = archivoDestino().loadFileAsString().trim(); if (juce::File::isAbsolutePath (s) && juce::File (s).isDirectory()) return juce::File (s); return carpetaOlimpo().getChildFile ("Exportados"); }
     static void recordarCarpeta (const juce::File& d) { archivoDestino().getParentDirectory().createDirectory(); archivoDestino().replaceWithText (d.getFullPathName()); }
     String nombreExportar (Que que, PistaPtr p) const { const auto b = nombre.isEmpty() ? tx ("Canción") : nombre; return juce::File::createLegalFileName (que == unaPista && p != nullptr ? b + " - " + p->nombre : que == soloBucle ? b + " (bucle)" : b); }
 
@@ -230,7 +252,7 @@ public:
                 if (const float pico = b.getMagnitude (0, b.getNumSamples()); pico > 0.999f) b.applyGain (0.999f / pico); // nunca se satura el archivo
                 const auto f = que == cadaPista ? destino.getChildFile (juce::File::createLegalFileName (u.nombre) + ".wav").getNonexistentSibling() : destino; if (escribirWav (f, b, motor.frecuencia(), 24)) hechos->push_back ({ f, u.nombre });
             }
-        }, [this, hechos, alTerminar, cuantos = lista.size()] { exportados = *hechos; aviso = hechos->size() == cuantos ? tx ("WAV listo. Arrástralo a tu pista o abre su carpeta.") : tx ("No se pudo exportar. Prueba con otra carpeta."); ++revision; if (alTerminar) alTerminar(); });
+        }, [this, hechos, alTerminar, cuantos = lista.size()] { exportados = *hechos; if (! hechos->empty()) guardarProyecto(); aviso = hechos->size() == cuantos ? tx ("WAV listo. Arrástralo a tu pista o abre su carpeta.") : tx ("No se pudo exportar. Prueba con otra carpeta."); ++revision; if (alTerminar) alTerminar(); });
     }
     bool trabajando() const { return ocupado; }
 
@@ -238,7 +260,7 @@ public:
     juce::ValueTree arbol()
     {
         const juce::ScopedLock l (datos); juce::ValueTree v ("Olimpo"); auto pon = [] (juce::ValueTree& t, const char* k, const juce::var& x) { t.setProperty (k, x, nullptr); };
-        pon (v, "formato", 1); pon (v, "nombre", nombre); pon (v, "tempo", c.tempo); pon (v, "raiz", c.raiz); pon (v, "escala", c.escala); pon (v, "bucle", c.bucle); pon (v, "desde", c.bucleDesde); pon (v, "hasta", c.bucleHasta); pon (v, "vol", motor.volumen.load());
+        pon (v, "formato", 1); if (proyecto != juce::File()) pon (v, "proyecto", proyecto.getFileName()); pon (v, "nombre", nombre); pon (v, "tempo", c.tempo); pon (v, "raiz", c.raiz); pon (v, "escala", c.escala); pon (v, "bucle", c.bucle); pon (v, "desde", c.bucleDesde); pon (v, "hasta", c.bucleHasta); pon (v, "vol", motor.volumen.load());
         auto unidad = [&] (const char* clase, Unidad& u) { juce::ValueTree t (clase); pon (t, "tipo", u.tipo); pon (t, "nombre", u.nombre); pon (t, "activa", u.activa.load()); pon (t, "bajo", u.bajo); pon (t, "alto", u.alto); pon (t, "sube", u.sube); pon (t, "vol", u.vol.load());
             juce::MemoryBlock m; if (u.p != nullptr) u.p->getStateInformation (m); else m = u.estado; pon (t, "estado", m); return t; };
         for (auto& p : c.pistas)
@@ -259,7 +281,7 @@ public:
     {
         if (! v.hasType ("Olimpo") || ocupado) return false; terminarToma();
         Cancion n; n.tempo = juce::jlimit (40.0, 240.0, (double) v.getProperty ("tempo", 120.0)); n.raiz = juce::jlimit (0, 11, (int) v["raiz"]); n.escala = juce::jmax (0, (int) v["escala"]); n.bucle = v["bucle"]; n.bucleDesde = juce::jmax (0.0, (double) v["desde"]); n.bucleHasta = juce::jmax (n.bucleDesde + 0.25, (double) v.getProperty ("hasta", 16.0));
-        StringArrayUnico perdidos;
+        StringArrayUnico perdidos; proyecto = juce::File(); if (deEscritorio()) { if (abriendo.isDirectory()) proyecto = abriendo; else if (const auto s = v["proyecto"].toString(); s.isNotEmpty() && ! s.containsAnyOf ("\\/:")) if (const auto d = exportaciones().getChildFile (s); d.isDirectory() && d.isAChildOf (exportaciones())) proyecto = d; }
         auto unidad = [&] (const juce::ValueTree& t, bool dormir)
         {
             juce::MemoryBlock m; if (auto* b = t["estado"].getBinaryData()) m = *b; UnidadPtr u;
@@ -272,14 +294,14 @@ public:
             if (! t.hasType ("Pista")) continue;
             auto p = std::make_shared<Pista>(); p->id = juce::Uuid (t["id"].toString()); p->nombre = t["nombre"].toString(); p->color = juce::Colour::fromString (t["color"].toString()); p->audio = t["audio"];
             p->mandos->vol = (float) t["vol"]; p->mandos->pan = juce::jlimit (-1.f, 1.f, (float) t["pan"]); p->mandos->mudo = (bool) t["mudo"]; p->mandos->solo = (bool) t["solo"]; p->fuente = juce::jlimit (-1, (int) kFuentes - 1, (int) t.getProperty ("fuente", -1)); p->genero = juce::jlimit (-1, kGeneros - 1, (int) t.getProperty ("genero", -1)); p->mujer = (bool) t["mujer"];
-            if (const auto f = t["congelada"].toString(); juce::File::isAbsolutePath (f)) p->congelada = leerAudio (juce::File (f));
+            if (const auto f = t["congelada"].toString(); juce::File::isAbsolutePath (f)) p->congelada = leerAudio (hallar (f));
             for (const auto& q : t)
             {
                 if (q.hasType ("Instrumento")) p->instrumentos.push_back (unidad (q, p->congelada != nullptr)); else if (q.hasType ("Efecto")) p->efectos.push_back (unidad (q, p->congelada != nullptr));
                 else if (q.hasType ("Clip"))
                 {
                     Clip k; k.inicio = juce::jmax (0.0, (double) q["inicio"]); k.largo = juce::jmax (0.05, (double) q["largo"]); k.nombre = q["nombre"].toString(); k.ganancia = (float) q.getProperty ("ganancia", 1.f); k.salto = juce::jmax (0.0, (double) q["salto"]);
-                    if (const auto f = q["sample"].toString(); f.isNotEmpty()) { if (juce::File::isAbsolutePath (f)) k.audio = leerAudio (juce::File (f)); if (k.audio == nullptr) { perdidos.addIfNotAlreadyThere ("sample " + k.nombre); k.audio = std::make_shared<Audio>(); k.audio->datos.setSize (2, 2); k.audio->datos.clear(); k.audio->archivo = juce::File::isAbsolutePath (f) ? juce::File (f) : juce::File(); k.audio->nombre = k.nombre; } }
+                    if (const auto f = q["sample"].toString(); f.isNotEmpty()) { if (juce::File::isAbsolutePath (f)) k.audio = leerAudio (hallar (f)); if (k.audio == nullptr) { perdidos.addIfNotAlreadyThere ("sample " + k.nombre); k.audio = std::make_shared<Audio>(); k.audio->datos.setSize (2, 2); k.audio->datos.clear(); k.audio->archivo = juce::File::isAbsolutePath (f) ? juce::File (f) : juce::File(); k.audio->nombre = k.nombre; } }
                     juce::StringArray notas; notas.addTokens (q["notas"].toString(), ";", ""); for (auto& s : notas) { const auto x = juce::StringArray::fromTokens (s, " ", ""); if (x.size() == 4) k.notas.push_back ({ x[0].getDoubleValue(), juce::jmax (0.01, x[1].getDoubleValue()), juce::jlimit (0, 127, x[2].getIntValue()), juce::jlimit (0.01f, 1.f, x[3].getFloatValue()) }); }
                     p->clips.push_back (std::move (k));
                 }
@@ -291,7 +313,7 @@ public:
     }
     void vaciar() { juce::ValueTree v ("Olimpo"); ponerArbol (v); }
     bool guardar (const juce::File& f) { juce::MemoryBlock m; { juce::MemoryOutputStream o (m, false); juce::GZIPCompressorOutputStream z (o); arbol().writeToStream (z); } return f.replaceWithData (m.getData(), m.getSize()); }
-    bool abrir (const juce::File& f) { juce::MemoryBlock m; if (! f.loadFileAsData (m)) return false; return ponerArbol (juce::ValueTree::readFromGZIPData (m.getData(), m.getSize())); }
+    bool abrir (const juce::File& f) { juce::MemoryBlock m; if (! f.loadFileAsData (m)) return false; const auto d = f.getParentDirectory(); abriendo = deEscritorio() && d.isAChildOf (exportaciones()) ? d : juce::File(); const bool ok = ponerArbol (juce::ValueTree::readFromGZIPData (m.getData(), m.getSize())); abriendo = juce::File(); return ok; }
 
     void getStateInformation (juce::MemoryBlock& d) override
     {
@@ -315,7 +337,7 @@ public:
         int s = 0; const juce::ScopedLock l (datos); cadaUnidad ([&] (Unidad& u) { if (u.p != nullptr) s = s * 31 + u.p->getLatencySamples(); }); if (s != latencias) { latencias = s; if (! ocupado) { motor.publicar (c); ajustarLatencia(); } }
     }
 
-    Cancion c; Motor motor; Cargador cargador; Catalogo catalogo; Render render; String aviso, nombre, tarea; std::vector<Exportado> exportados; int revision = 0, cambioCancion = 0; std::unique_ptr<Carpeta> carpeta; bool micSimulado = false; // las pruebas no tienen microfono
+    Cancion c; Motor motor; Cargador cargador; Catalogo catalogo; Render render; String aviso, nombre, tarea; std::vector<Exportado> exportados; int revision = 0, cambioCancion = 0; std::unique_ptr<Carpeta> carpeta; juce::File proyecto, abriendo; bool micSimulado = false; // las pruebas no tienen microfono
 
 private:
     using StringArrayUnico = juce::StringArray; using Foto = std::vector<std::pair<juce::Uuid, std::vector<Clip>>>;

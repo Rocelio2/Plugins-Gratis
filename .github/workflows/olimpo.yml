@@ -68,6 +68,20 @@ jobs:
           $log
           if ($code -ne 0) { $e = $log | Select-String 'error' | ForEach-Object { ($_ -replace ' \[[A-Z]:.*$', '') -replace '^[A-Z]:\S*\\', '' } | Select-Object -Unique -First 60; Write-Output "::error::$($e -join '%0A')" }
           exit $code
+      # Firma propia: identifica al autor y deja ver si alguien cambio el archivo. La clave solo existe durante esta compilacion.
+      # Windows no la reconoce como la de una entidad certificadora, asi que puede seguir avisando
+      - name: Firmar
+        shell: pwsh
+        run: |
+          $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=SGOP' -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(5) -HashAlgorithm SHA256
+          $s = 'build/Olimpo_artefacts/Release'
+          foreach ($f in "$s/Standalone/Olimpo.exe", "$s/VST3/Olimpo.vst3/Contents/x86_64-win/Olimpo.vst3", "$s/VST3/Olimpo.vst3/Contents/Resources/Instalador de Olimpo.exe") {
+            Set-AuthenticodeSignature -FilePath $f -Certificate $c -HashAlgorithm SHA256 -TimestampServer http://timestamp.digicert.com | Out-Null
+            $r = Get-AuthenticodeSignature $f
+            if ($r.SignerCertificate.Subject -ne 'CN=SGOP' -or $r.Status -in 'NotSigned', 'HashMismatch') { Write-Output "::error::sin firmar: $f $($r.Status)"; exit 1 }
+          }
+          Write-Output "::notice title=firma::SGOP, estado $($r.Status), $($r.StatusMessage)"
+          Remove-Item "Cert:\CurrentUser\My\$($c.Thumbprint)" -DeleteKey
       - name: Guardar el plugin
         uses: actions/upload-artifact@v4
         with:

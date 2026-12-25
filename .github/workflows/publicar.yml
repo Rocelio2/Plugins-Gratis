@@ -36,7 +36,7 @@ jobs:
           archivos=("$zip")
           # La version de escritorio de Olimpo es una carpeta: el programa y sitio para los plugins, SoundFonts y audios de cada uno
           if [ "$nombre" = Olimpo ]; then
-            pc="Olimpo-$version-PC.zip"; mkdir -p pc/Olimpo/VST3 pc/Olimpo/SoundFonts pc/Olimpo/Audios
+            pc="Olimpo-$version-PC.zip"; mkdir -p pc/Olimpo/Plugins pc/Olimpo/SoundFonts pc/Olimpo/Audios pc/Olimpo/Exportaciones
             mv plugin/Standalone/Olimpo.exe pc/Olimpo/; rm -r plugin/Standalone; cp Launcher/escritorio/*.txt LICENSE pc/Olimpo/; mv pc/Olimpo/LICENSE pc/Olimpo/LICENSE.txt
             (cd pc && zip -qr "../$pc" Olimpo); archivos+=("$pc")
           fi

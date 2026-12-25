@@ -45,13 +45,14 @@ Suelta un `.mid` sobre la canción y elige con qué instrumento suena. Para guar
 
 ### Tu carpeta (solo en el programa de escritorio)
 
-Junto a `Olimpo.exe` hay tres carpetas. Lo que pongas en ellas aparece solo en Olimpo, sin reiniciarlo:
+Junto a `Olimpo.exe` hay cuatro carpetas. Lo que pongas en las tres primeras aparece solo en Olimpo, sin reiniciarlo:
 
 | Carpeta | Para qué |
 | --- | --- |
-| `VST3` | Tus plugins VST3 de 64 bits |
+| `Plugins` | Tus plugins VST3 de 64 bits |
 | `SoundFonts` | Tus archivos `.sf2` |
 | `Audios` | Tus sonidos: WAV, MP3, FLAC, OGG o AIFF |
+| `Exportaciones` | Una carpeta por canción, con el WAV, el proyecto, tus grabaciones y los sonidos que usa |
 
 Olimpo prueba cada plugin aparte antes de usarlo, para que uno estropeado no lo cierre. Algunos plugins de otras marcas necesitan su propio instalador para funcionar.
 
@@ -76,7 +77,7 @@ Olimpo prueba cada plugin aparte antes de usarlo, para que uno estropeado no lo 
 
 Puedes exportar toda la canción, el bucle, una pista o cada pista por separado, en WAV de 24 bits. El archivo aparece debajo de la canción: arrástralo desde ahí a una pista de tu DAW.
 
-Las canciones y los samples se guardan en `Documentos\Olimpo`.
+En el programa de escritorio todo se guarda en la carpeta `Exportaciones`. En el plugin, los samples y las grabaciones van a `Documentos\Olimpo`.
 
 ## Licencia
 

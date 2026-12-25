@@ -11,7 +11,7 @@ inline void rotulo (juce::Graphics& g, const String& s, juce::Rectangle<int> r, 
 struct Boton : juce::TextButton { Boton (const String& t = {}, std::function<void()> f = {}) : TextButton (t) { onClick = std::move (f); setWantsKeyboardFocus (false); } };
 
 // Lo que esta elegido en pantalla
-struct Seleccion { PistaPtr pista; int clip = -1; std::function<void()> cambio, abrirNotas; std::function<void (PistaPtr)> exportar, grabar; // grabar: con una pista, cambia su sonido std::function<void (UnidadPtr)> abrir; };
+struct Seleccion { PistaPtr pista; int clip = -1; std::function<void()> cambio, abrirNotas; std::function<void (PistaPtr)> exportar, grabar; std::function<void (UnidadPtr)> abrir; };
 
 class Cabecera : public juce::Component // Mandos de una pista, a la izquierda
 {

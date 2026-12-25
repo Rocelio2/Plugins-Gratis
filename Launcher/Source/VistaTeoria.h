@@ -1,5 +1,6 @@
 #pragma once
 #include "VistaNotas.h"
+#include <BinaryData.h>
 
 namespace olimpo
 {

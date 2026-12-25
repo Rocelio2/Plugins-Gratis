@@ -63,17 +63,17 @@ public:
     // Pregunta donde guardar el WAV, empezando por la ultima carpeta usada
     void elegirDestino (Estudio::Que que, PistaPtr p)
     {
-        const auto dir = Estudio::carpetaExportar(); dir.createDirectory(); const bool varios = que == Estudio::cadaPista;
+        const auto dir = e.carpetaExportar(); dir.createDirectory(); const bool varios = que == Estudio::cadaPista;
         selector = std::make_unique<juce::FileChooser> (varios ? tx ("Elige la carpeta para las pistas") : tx ("Exportar a WAV"), varios ? dir : dir.getChildFile (e.nombreExportar (que, p) + ".wav").getNonexistentSibling(), varios ? String() : String ("*.wav"));
         selector->launchAsync (varios ? juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories : juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, que, p, varios] (const juce::FileChooser& c)
         {
-            auto f = c.getResult(); if (f == juce::File()) return; if (! varios) f = f.withFileExtension ("wav"); Estudio::recordarCarpeta (varios ? f : f.getParentDirectory()); e.exportar (que, p, f);
+            auto f = c.getResult(); if (f == juce::File()) { e.soltarCarpeta(); return; } if (! varios) f = f.withFileExtension ("wav"); Estudio::recordarCarpeta (varios ? f : f.getParentDirectory()); e.exportar (que, p, f);
         });
     }
     void destinoMidi (PistaPtr p)
     {
-        const auto dir = Estudio::carpetaExportar(); dir.createDirectory(); selector = std::make_unique<juce::FileChooser> ("Guardar las notas en MIDI", dir.getChildFile (e.nombreExportar (p != nullptr ? Estudio::unaPista : Estudio::todaLaCancion, p) + ".mid").getNonexistentSibling(), "*.mid");
-        selector->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, p] (const juce::FileChooser& c) { auto f = c.getResult(); if (f == juce::File()) return; f = f.withFileExtension ("mid"); Estudio::recordarCarpeta (f.getParentDirectory()); e.exportarMidi (f, p); });
+        const auto dir = e.carpetaExportar(); dir.createDirectory(); selector = std::make_unique<juce::FileChooser> ("Guardar las notas en MIDI", dir.getChildFile (e.nombreExportar (p != nullptr ? Estudio::unaPista : Estudio::todaLaCancion, p) + ".mid").getNonexistentSibling(), "*.mid");
+        selector->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, p] (const juce::FileChooser& c) { auto f = c.getResult(); if (f == juce::File()) { e.soltarCarpeta(); return; } f = f.withFileExtension ("mid"); Estudio::recordarCarpeta (f.getParentDirectory()); e.exportarMidi (f, p); });
     }
     void menuProyecto()
     {
@@ -82,8 +82,9 @@ public:
     }
     void elegir (bool guardar)
     {
-        const auto dir = carpetaOlimpo().getChildFile ("Canciones"); dir.createDirectory(); selector = std::make_unique<juce::FileChooser> (guardar ? tx ("Guardar canción") : tx ("Abrir canción"), dir.getChildFile (e.nombre.isEmpty() ? tx ("Mi canción") : e.nombre).withFileExtension (guardar ? "olimpo" : ""), "*.olimpo");
-        selector->launchAsync (guardar ? juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting : juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this, guardar] (const juce::FileChooser& c) { auto f = c.getResult(); if (f == juce::File()) return; if (guardar) { f = f.withFileExtension ("olimpo"); e.nombre = f.getFileNameWithoutExtension(); e.aviso = e.guardar (f) ? tx ("Canción guardada.") : tx ("No se pudo guardar ahí."); } else { cerrarVentanas(); if (e.abrir (f)) e.nombre = f.getFileNameWithoutExtension(); else e.aviso = tx ("Ese archivo no es una canción de Olimpo."); } });
+        const auto dir = ! Estudio::deEscritorio() ? carpetaOlimpo().getChildFile ("Canciones") : guardar && e.proyecto != juce::File() ? e.proyecto : Estudio::exportaciones(); dir.createDirectory(); selector = std::make_unique<juce::FileChooser> (guardar ? tx ("Guardar canción") : tx ("Abrir canción"), dir.getChildFile (e.nombre.isEmpty() ? tx ("Mi canción") : e.nombre).withFileExtension (guardar ? "olimpo" : ""), "*.olimpo");
+        selector->launchAsync (guardar ? juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting : juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this, guardar] (const juce::FileChooser& c) { auto f = c.getResult(); if (f == juce::File()) return; if (guardar) { f = f.withFileExtension ("olimpo"); e.nombre = f.getFileNameWithoutExtension(); if (Estudio::deEscritorio() && f.getParentDirectory() == Estudio::exportaciones()) f = e.carpetaCancion().getChildFile (f.getFileName()); // cada cancion en su carpeta
+             e.aviso = e.guardar (f) ? tx ("Canción guardada.") : tx ("No se pudo guardar ahí."); } else { cerrarVentanas(); if (e.abrir (f)) e.nombre = f.getFileNameWithoutExtension(); else e.aviso = tx ("Ese archivo no es una canción de Olimpo."); } });
     }
     bool keyPressed (const juce::KeyPress& k) override
     {

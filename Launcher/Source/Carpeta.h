@@ -12,7 +12,7 @@ inline juce::File carpeta() // junto a Olimpo.exe; si Windows no deja escribir a
 {
     static const juce::File f = []
     {
-        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory(); auto hacer = [] (const juce::File& b) { bool ok = true; for (auto* n : { "VST3", "SoundFonts", "Audios" }) ok = b.getChildFile (n).createDirectory().wasOk() && ok; return ok; }; if (hacer (exe)) return exe;
+        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory(); auto hacer = [] (const juce::File& b) { bool ok = true; for (auto* n : { "Plugins", "SoundFonts", "Audios", "Exportaciones" }) ok = b.getChildFile (n).createDirectory().wasOk() && ok; return ok; }; if (hacer (exe)) return exe;
         const auto d = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Olimpo"); hacer (d); return d;
     }();
     return f;
@@ -21,7 +21,7 @@ inline juce::File& raiz() { static juce::File f; return f; } // vacia mientras n
 inline bool es (const juce::String& id) { return id.startsWith ("vst:") || id.startsWith ("sf:"); }
 inline juce::File archivo (const juce::String& id)
 {
-    if (raiz() == juce::File() || ! es (id)) return {}; const auto base = raiz().getChildFile (id.startsWith ("sf:") ? "SoundFonts" : "VST3"), f = base.getChildFile (id.fromFirstOccurrenceOf (":", false, false)); return f.isAChildOf (base) ? f : juce::File();
+    if (raiz() == juce::File() || ! es (id)) return {}; const auto base = raiz().getChildFile (id.startsWith ("sf:") ? "SoundFonts" : "Plugins"), f = base.getChildFile (id.fromFirstOccurrenceOf (":", false, false)); return f.isAChildOf (base) ? f : juce::File();
 }
 // Un .vst3 puede ser un archivo o una carpeta: no se mira dentro de las que ya son un plugin
 inline void buscar (const juce::File& d, const juce::String& ext, juce::Array<juce::File>& v, int hondo = 0)
@@ -52,7 +52,7 @@ private:
         if (saber == nullptr) saber = std::make_unique<juce::XmlElement> ("Propios");
         while (! threadShouldExit())
         {
-            juce::Array<juce::File> v, s, a; const auto base = propios::raiz(); propios::buscar (base.getChildFile ("VST3"), "vst3", v); propios::buscar (base.getChildFile ("SoundFonts"), "sf2", s); propios::buscar (base.getChildFile ("Audios"), "wav;mp3;flac;ogg;aif;aiff", a);
+            juce::Array<juce::File> v, s, a; const auto base = propios::raiz(); propios::buscar (base.getChildFile ("Plugins"), "vst3", v); propios::buscar (base.getChildFile ("SoundFonts"), "sf2", s); propios::buscar (base.getChildFile ("Audios"), "wav;mp3;flac;ogg;aif;aiff", a);
             juce::String deAudio; for (auto& f : a) deAudio << f.getFullPathName() << "|"; if (deAudio != antesAudio) { antesAudio = deAudio; a.sort(); juce::MessageManager::callAsync ([this, a, q = vivo] { if (*q) audios = a; }); }
             juce::String firma; for (auto* l : { &v, &s }) for (auto& f : *l) firma << f.getFullPathName() << cuando (f) << "|";
             // Dos vistazos iguales seguidos: asi no se lee un archivo a medio copiar
@@ -60,7 +60,7 @@ private:
         }
     }
     static juce::String cuando (const juce::File& f) { return juce::String (f.getLastModificationTime().toMilliseconds()) + "-" + juce::String (f.isDirectory() ? 0 : f.getSize()); }
-    juce::String id (const juce::File& f, bool sf) const { return (sf ? "sf:" : "vst:") + f.getRelativePathFrom (propios::raiz().getChildFile (sf ? "SoundFonts" : "VST3")).replaceCharacter ('\\', '/'); }
+    juce::String id (const juce::File& f, bool sf) const { return (sf ? "sf:" : "vst:") + f.getRelativePathFrom (propios::raiz().getChildFile (sf ? "SoundFonts" : "Plugins")).replaceCharacter ('\\', '/'); }
     void leer (const juce::Array<juce::File>& v, const juce::Array<juce::File>& s)
     {
         std::vector<Producto> l; auto base = [&] (const juce::File& f, bool sf) { Producto p; p.propio = true; p.id = id (f, sf); p.nombre = f.getFileNameWithoutExtension(); p.color = sf ? 0xff4f7f5a : 0xff5a63a8; return p; };
