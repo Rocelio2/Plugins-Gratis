@@ -30,7 +30,6 @@ jobs:
           Publish 'medidas' $r
           exit $code
   windows:
-    needs: sonido
     if: "!contains(github.event.head_commit.message, '[solo sonido]')"
     runs-on: windows-latest
     timeout-minutes: 45

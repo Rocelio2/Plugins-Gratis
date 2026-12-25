@@ -6,7 +6,7 @@ Plugins de audio gratuitos y de código abierto, en formato VST3 para Windows. C
 
 29 efectos en uno, que ordenas como quieras: reverb, delay, EQ, compresores, autotune, distorsión, lo-fi y más. Incluye una sección de máster y cientos de presets. El Chorus trae los modos I y II de los 80.
 
-**[Descargar Multi Efecto 2.9.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/multi-efecto-v2.9.0/MultiEfecto-2.9.0-Windows.zip)** · [Cómo se usa](MultiEfecto#cómo-se-usa)
+**[Descargar Multi Efecto 2.10.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/multi-efecto-v2.10.0/MultiEfecto-2.10.0-Windows.zip)** · [Cómo se usa](MultiEfecto#cómo-se-usa)
 
 [![Multi Efecto](MultiEfecto/captura.png)](MultiEfecto)
 

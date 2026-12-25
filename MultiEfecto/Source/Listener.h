@@ -113,7 +113,7 @@ inline SongTraits analyseSong (const std::vector<SongListener::Frame>& f)
     const double body = sum[2] + sum[3];
     t.low = dB ((sum[0] + sum[1]) / (body + 1e-12));
     t.sub = dB (sum[0] / (sum[1] + 1e-12));
-    t.high = dB (sum[5] / (body + 1e-12));
+    t.high = dB (sum[5] / (sum[3] + 1e-12));
     t.vocal = dB ((sum[3] + 0.5 * sum[4]) / (sum[0] + sum[1] + sum[2] + 1e-12));
     t.mono = side < 1e-4 * mid;
     t.centred = dB (mid / (side + 1e-12));

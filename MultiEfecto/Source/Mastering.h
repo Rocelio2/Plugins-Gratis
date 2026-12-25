@@ -2,30 +2,32 @@
 // Masterizacion por genero y caracter, y cual recomendar segun el analisis de la cancion. C++17 puro, sin JUCE.
 #include "MorePresets.h"
 
-// Lo que se espera de cada genero. Son referencias aproximadas, no mediciones de canciones concretas.
-// low: graves frente a medios. sub: menos de 60 Hz frente a 60-150. high: mas de 6 kHz frente a medios. (dB)
+// Lo que se espera de cada genero. El centro sale de la caida media medida en discos comerciales (unos 5 dB por octava
+// de 100 Hz a 4 kHz; Pestana y otros, AES 135, 2013), que tambien da los generos mas brillantes y los mas oscuros.
+// Las diferencias finas entre generos son aproximadas.
+// low: graves frente a medios. sub: menos de 60 Hz frente a 60-150. high: mas de 6 kHz frente a 500-2000 Hz. (dB)
 struct Genre { const char* name; const char* values; float loudness, low, sub, high, onsets, bpmFrom, bpmTo; };
 inline const std::vector<Genre>& getGenres()
 {
     static const std::vector<Genre> genres {
-        { "Pop",                    "qcut=28 qm1f=300 qm1=-1 qm2f=3000 qm2=0.5 qhighf=12000 qhigh=1.5 kthr=-16 kratio=1.8 katk=25 krel=140 kmake=1 lgain=4.5", -9.5f, 3, -4, -13, 4.5f, 95, 130 },
-        { "Rock",                   "qcut=32 qlowf=90 qlow=0.5 qm1f=400 qm1=-1 qm2f=2500 qm2=0.5 qhigh=0.5 qana=30 kthr=-17 kratio=2 katk=25 krel=140 kmake=1 kana=35 lgain=4", -9.5f, 1.5f, -8, -12, 5.5f, 105, 150 },
-        { "Metal",                  "qcut=38 qlowf=80 qlow=0.5 qm1f=350 qm1=-1.5 qm2f=3500 qm2=-0.5 qdyn2=60 qhigh=0.5 kthr=-15 kratio=2 katk=20 krel=90 kmake=1 lgain=5 lstyle=1", -8, 1, -8, -10, 8, 110, 190 },
-        { "Hip hop y rap",          "qcut=25 qlowf=65 qlow=1 qm1f=300 qm1=-1.5 qm2f=3000 qm2=0.5 qhighf=11000 qhigh=1 kthr=-16 kratio=2 katk=35 krel=120 kside=90 kmake=1 lgain=5", -9, 5, -2, -14, 4, 80, 100 },
-        { "Trap",                   "qcut=22 qlowf=50 qlow=1.5 qm1f=280 qm1=-2 qhighf=12000 qhigh=1 kthr=-14 kratio=2 katk=35 krel=100 kside=120 kmake=0.5 lgain=6 lstyle=1", -8, 7, 1, -13, 5, 130, 160 },
-        { "Reguetón y urbano",      "qcut=28 qlowf=80 qlow=1 qm1f=350 qm1=-1.5 qm2f=3500 qm2=0.5 qhigh=1 kthr=-16 kratio=2 katk=30 krel=100 kside=90 kmake=1 lgain=5", -8.5f, 5, -2, -13, 5, 85, 102 },
-        { "House y techno",         "qcut=28 qlowf=60 qlow=1 qm1f=250 qm1=-1.5 qhigh=1 kthr=-16 kratio=2 katk=30 krel=90 kside=80 kmake=1 lgain=5.5 lstyle=1", -8, 5, -2, -12, 6, 118, 135 },
-        { "Dubstep y drum and bass","qcut=25 qlowf=55 qlow=1 qm1f=260 qm1=-1.5 qm2f=3500 qm2=-0.5 qdyn2=50 qhigh=0.5 kthr=-14 kratio=2 katk=25 krel=80 kside=120 kmake=1 lgain=6 lstyle=1", -7.5f, 5, 0, -10, 7, 140, 176 },
-        { "R&B y soul",             "qcut=25 qlowf=70 qlow=1 qm1f=320 qm1=-1 qhighf=12000 qhigh=1 qana=20 kthr=-17 kratio=1.7 katk=30 krel=200 kmake=1 kana=30 lgain=3.5", -10.5f, 4, -1, -15, 3.5f, 65, 100 },
-        { "Funk y disco",           "qcut=30 qlowf=90 qlow=0.5 qm1f=300 qm1=-1 qm2f=2500 qm2=0.5 qhigh=1 qana=25 kthr=-17 kratio=2 katk=35 krel=110 kmake=1 kana=35 lgain=3.5", -10.5f, 3, -6, -12, 6.5f, 100, 125 },
-        { "Jazz",                   "qcut=28 qm1f=300 qm1=-0.5 qhighf=12000 qhigh=0.5 qana=15 kthr=-14 kratio=1.4 katk=40 krel=300 kmake=0.5 kana=20 lgain=1.5", -15, -1, -7, -17, 3.5f, 90, 180 },
-        { "Acústica y folk",        "qcut=32 qm1f=250 qm1=-1 qhighf=12000 qhigh=1 kthr=-15 kratio=1.5 katk=35 krel=250 kmake=0.5 lgain=2", -13, -2, -9, -16, 3, 75, 125 },
-        { "Salsa y cumbia",         "qcut=32 qlowf=95 qlow=0.5 qm1f=350 qm1=-1 qm2f=3000 qm2=0.5 qhigh=0.5 kthr=-16 kratio=1.8 katk=25 krel=120 kmake=1 lgain=4", -10, 1, -7, -12, 7, 88, 112 },
-        { "Regional y corridos",    "qcut=35 qlowf=100 qlow=0.5 qm1f=350 qm1=-1 qm2f=3000 qm2=0.5 qhigh=1 kthr=-17 kratio=1.8 katk=25 krel=150 kmake=1 lgain=4", -10, 0, -8, -14, 5, 90, 140 },
-        { "Baladas",                "qcut=28 qm1f=300 qm1=-1 qm2f=2800 qm2=0.5 qhighf=12000 qhigh=1 kthr=-17 kratio=1.6 katk=35 krel=250 kmake=1 kana=20 lgain=2.5", -12, 0, -7, -16, 2, 58, 85 },
-        { "Lo-fi",                  "qcut=40 qlowf=100 qlow=1 qhighf=8000 qhigh=-2.5 qana=55 kthr=-19 kratio=2.5 katk=20 krel=250 kmake=1.5 kana=50 lgain=2", -13, 4, -4, -22, 3, 68, 92 },
-        { "Clásica y orquestal",    "qcut=22 qm1f=300 qm1=-0.5 qhighf=12000 qhigh=0.5 kthr=-10 kratio=1.2 katk=50 krel=500 lgain=0.5 lstyle=3", -18, -5, -9, -24, 1.5f, 50, 130 },
-        { "Ambiental y cine",       "qcut=22 qhighf=13000 qhigh=1 qana=15 kthr=-14 kratio=1.3 katk=50 krel=500 kmake=0.5 lgain=1.5 lstyle=3", -16, -1, -4, -20, 0.7f, 50, 130 },
+        { "Pop",                    "qcut=28 qm1f=300 qm1=-1 qm2f=3000 qm2=0.5 qhighf=12000 qhigh=1.5 kthr=-16 kratio=1.8 katk=25 krel=140 kmake=1 lgain=4.5", -9.5f, 1, -6, -12.5f, 4.5f, 95, 130 },
+        { "Rock",                   "qcut=32 qlowf=90 qlow=0.5 qm1f=400 qm1=-1 qm2f=2500 qm2=0.5 qhigh=0.5 qana=30 kthr=-17 kratio=2 katk=25 krel=140 kmake=1 kana=35 lgain=4", -9.5f, -0.5f, -9, -12.5f, 5.5f, 105, 150 },
+        { "Metal",                  "qcut=38 qlowf=80 qlow=0.5 qm1f=350 qm1=-1.5 qm2f=3500 qm2=-0.5 qdyn2=60 qhigh=0.5 kthr=-15 kratio=2 katk=20 krel=90 kmake=1 lgain=5 lstyle=1", -8, 0, -9, -11.5f, 8, 110, 190 },
+        { "Hip hop y rap",          "qcut=25 qlowf=65 qlow=1 qm1f=300 qm1=-1.5 qm2f=3000 qm2=0.5 qhighf=11000 qhigh=1 kthr=-16 kratio=2 katk=35 krel=120 kside=90 kmake=1 lgain=5", -9, 4, -4, -11, 4, 80, 100 },
+        { "Trap",                   "qcut=22 qlowf=50 qlow=1.5 qm1f=280 qm1=-2 qhighf=12000 qhigh=1 kthr=-14 kratio=2 katk=35 krel=100 kside=120 kmake=0.5 lgain=6 lstyle=1", -8, 5.5f, -1, -11, 5, 130, 160 },
+        { "Reguetón y urbano",      "qcut=28 qlowf=80 qlow=1 qm1f=350 qm1=-1.5 qm2f=3500 qm2=0.5 qhigh=1 kthr=-16 kratio=2 katk=30 krel=100 kside=90 kmake=1 lgain=5", -8.5f, 3.5f, -4, -11.5f, 5, 85, 102 },
+        { "House y techno",         "qcut=28 qlowf=60 qlow=1 qm1f=250 qm1=-1.5 qhigh=1 kthr=-16 kratio=2 katk=30 krel=90 kside=80 kmake=1 lgain=5.5 lstyle=1", -8, 3, -4, -11, 6, 118, 135 },
+        { "Dubstep y drum and bass","qcut=25 qlowf=55 qlow=1 qm1f=260 qm1=-1.5 qm2f=3500 qm2=-0.5 qdyn2=50 qhigh=0.5 kthr=-14 kratio=2 katk=25 krel=80 kside=120 kmake=1 lgain=6 lstyle=1", -7.5f, 3, -2, -10.5f, 7, 140, 176 },
+        { "R&B y soul",             "qcut=25 qlowf=70 qlow=1 qm1f=320 qm1=-1 qhighf=12000 qhigh=1 qana=20 kthr=-17 kratio=1.7 katk=30 krel=200 kmake=1 kana=30 lgain=3.5", -10.5f, 1.5f, -4.5f, -14, 3.5f, 65, 100 },
+        { "Funk y disco",           "qcut=30 qlowf=90 qlow=0.5 qm1f=300 qm1=-1 qm2f=2500 qm2=0.5 qhigh=1 qana=25 kthr=-17 kratio=2 katk=35 krel=110 kmake=1 kana=35 lgain=3.5", -10.5f, 0.5f, -8, -11.5f, 6.5f, 100, 125 },
+        { "Jazz",                   "qcut=28 qm1f=300 qm1=-0.5 qhighf=12000 qhigh=0.5 qana=15 kthr=-14 kratio=1.4 katk=40 krel=300 kmake=0.5 kana=20 lgain=1.5", -15, -2, -8, -16.5f, 3.5f, 90, 180 },
+        { "Acústica y folk",        "qcut=32 qm1f=250 qm1=-1 qhighf=12000 qhigh=1 kthr=-15 kratio=1.5 katk=35 krel=250 kmake=0.5 lgain=2", -13, -3, -10, -17, 3, 75, 125 },
+        { "Salsa y cumbia",         "qcut=32 qlowf=95 qlow=0.5 qm1f=350 qm1=-1 qm2f=3000 qm2=0.5 qhigh=0.5 kthr=-16 kratio=1.8 katk=25 krel=120 kmake=1 lgain=4", -10, -0.5f, -8, -12.5f, 7, 88, 112 },
+        { "Regional y corridos",    "qcut=35 qlowf=100 qlow=0.5 qm1f=350 qm1=-1 qm2f=3000 qm2=0.5 qhigh=1 kthr=-17 kratio=1.8 katk=25 krel=150 kmake=1 lgain=4", -10, -1.5f, -9, -14, 5, 90, 140 },
+        { "Baladas",                "qcut=28 qm1f=300 qm1=-1 qm2f=2800 qm2=0.5 qhighf=12000 qhigh=1 kthr=-17 kratio=1.6 katk=35 krel=250 kmake=1 kana=20 lgain=2.5", -12, -1, -8, -15, 2, 58, 85 },
+        { "Lo-fi",                  "qcut=40 qlowf=100 qlow=1 qhighf=8000 qhigh=-2.5 qana=55 kthr=-19 kratio=2.5 katk=20 krel=250 kmake=1.5 kana=50 lgain=2", -13, 2, -6, -21, 3, 68, 92 },
+        { "Clásica y orquestal",    "qcut=22 qm1f=300 qm1=-0.5 qhighf=12000 qhigh=0.5 kthr=-10 kratio=1.2 katk=50 krel=500 lgain=0.5 lstyle=3", -18, -6, -9, -24, 1.5f, 50, 130 },
+        { "Ambiental y cine",       "qcut=22 qhighf=13000 qhigh=1 qana=15 kthr=-14 kratio=1.3 katk=50 krel=500 kmake=0.5 lgain=1.5 lstyle=3", -16, -1, -6, -19, 0.7f, 50, 130 },
     };
     return genres;
 }
@@ -77,7 +79,7 @@ inline std::array<float, kCharacters> characterOf (const SongTraits& t, const Ge
 {
     std::array<float, kCharacters> c {};
     c[chBalanced] = 1.f;
-    const float usual = 0.5f * (g.onsets + 4.f), vocal = 10.f * std::log10 (1.125f / (2.f * std::pow (10.f, 0.1f * g.low) + 1.f));
+    const float usual = 0.5f * (g.onsets + 4.f), vocal = 10.f * std::log10 (1.15f / (3.f * std::pow (10.f, 0.1f * g.low) + 2.f));
     c[chEnergetic] = (t.onsets - usual) / 1.8f;
     c[chCalm] = (usual - t.onsets) / 1.8f;
     c[chBright] = (t.high - g.high) / 4.f;

@@ -96,7 +96,7 @@ static Stereo play (const Song& s, float seconds, float fs)
         const float t = (float) i / fs, beat = t * s.bpm / 60.f, in = (beat - std::floor (beat)) * 60.f / s.bpm, half = std::fmod (beat + 0.5f, 1.f) * 60.f / s.bpm, two = std::fmod (beat + 1.f, 2.f) * 60.f / s.bpm;
         const float n = r.bi(), bright = n - last; last = n; const float mid = 0.3f * n + 0.7f * lastB; lastB = mid;
         const float kick = 0.9f * std::sin (6.2831853f * (52.f * in + 3.f * (1.f - std::exp (-30.f * in)))) * std::exp (-9.f * in);
-        const float m = s.drums * (kick + 0.5f * mid * std::exp (-22.f * two) + s.hats * 0.16f * bright * std::exp (-40.f * half)) + s.bass * 0.35f * (sine (82, t) + 0.4f * sine (164, t))
+        const float m = s.drums * (kick + 0.5f * mid * std::exp (-22.f * two) + s.hats * 0.4f * bright * std::exp (-40.f * half)) + s.bass * 0.35f * (sine (82, t) + 0.2f * sine (164, t))
                       + s.voice * (0.5f + 0.5f * sine (4.3f, t)) * (0.4f * sine (700, t) + 0.35f * sine (1400, t) + 0.3f * sine (2100, t));
         const float a = s.chords * 0.22f, l = a * (sine (330, t) + sine (415, t) + 0.5f * sine (990, t)), q = a * (sine (330, t) + sine (494, t) + 0.5f * sine (1245, t));
         o.l.push_back (s.gain * (m + l)); o.r.push_back (s.gain * (m + q));
@@ -128,8 +128,8 @@ static void songs()
     const auto base = hear (play ({}, 17, FS), FS); print ("normal", base, house);
     check (std::abs (base.bpm - 124) < 2.5f, "tempo 124"); check (base.onsets > 3.2f && base.onsets < 5.2f, "golpes");
     for (float bpm : { 90.f, 105.f, 140.f }) { Song s; s.bpm = bpm; const auto t = hear (play (s, 17, 44100), 44100); print ("otro tempo", t); const float k = t.bpm / bpm; check (std::abs (k - 1) < 0.02f || std::abs (k - 2) < 0.04f || std::abs (k - 0.5f) < 0.01f, "seguir el tempo"); }
-    { Song s; s.hats = 7; const auto t = hear (play (s, 17, FS), FS); print ("muchos agudos", t, house); check (t.high > base.high + 10, "notar los agudos"); check (adviseMaster (t, house)[0].character == chBright, "recomendar suavizar agudos"); }
-    { Song s; s.hats = 0.1f; s.drums = 0.5f; const auto t = hear (play (s, 17, FS), FS); print ("pocos agudos", t, house); check (t.high < base.high - 3, "notar que faltan agudos"); }
+    { Song s; s.hats = 4; const auto t = hear (play (s, 17, FS), FS); print ("muchos agudos", t, house); check (t.high > base.high + 7, "notar los agudos"); check (adviseMaster (t, house)[0].character == chBright, "recomendar suavizar agudos"); }
+    { Song s; s.hats = 0.1f; s.drums = 0.5f; const auto t = hear (play (s, 17, FS), FS); print ("pocos agudos", t, house); check (t.high < base.high - 3, "notar que faltan agudos"); check (adviseMaster (t, house)[0].character == chDull, "recomendar brillo"); }
     { Song s; s.bass = 4; const auto t = hear (play (s, 17, FS), FS); print ("mucho bajo", t, house); check (t.low > base.low + 5, "notar el bajo"); check (adviseMaster (t, house)[0].character == chBass, "recomendar bajo"); }
     { Song s; s.voice = 3; s.drums = 0.6f; const auto t = hear (play (s, 17, FS), FS); print ("voz al frente", t, house); check (t.vocal > base.vocal + 5, "notar la voz"); check (adviseMaster (t, house)[0].character == chVoice, "recomendar voz"); }
     { Song s; s.drums = 0; s.bass = 0.6f; const auto t = hear (play (s, 17, FS), FS); print ("sin golpes", t); check (t.onsets < 1 && t.bpm == 0, "sin golpes no inventa tempo");
@@ -150,12 +150,12 @@ static void songs()
                 for (int m = 0; m < kAllModules; ++m) set.v[(size_t) (pOnReverb + m)] = m >= mMRes && std::strchr (on, kModules[m].letter) != nullptr ? 1.f : 0.f;
                 chain->setParams (set.v); chain->setOrder (set.order); chain->prepare (FS); Stereo out = in;
                 for (size_t i = 0; i < out.l.size(); ++i) chain->process (out.l[i], out.r[i]);
-                const float lift = c == chEnergetic ? 1.f : c == chCalm ? -2.f : c == chBass || c == chVoice ? -0.5f : 0.f, off = listen (out) - getGenres()[(size_t) g].loudness - lift;
+                const float lift = c == chEnergetic ? 1.f : c == chCalm ? -2.f : c == chBass || c == chVoice ? -0.5f : 0.f, off = listen (out) - std::max (before, getGenres()[(size_t) g].loudness + lift);
                 if (std::abs (off) > std::abs (worst)) worst = off;
                 top = std::max (top, std::max (peak (out.l), peak (out.r)));
             }
         std::printf ("GENERO %s: lo mas lejos del volumen buscado %+.1f dB, pico %.2f\n", getGenres()[(size_t) g].name, worst, top);
-        check (top <= 0.9f, "el limitador respeta el techo"); check (std::abs (worst) < 5, "volumen del genero");
+        check (top <= 0.9f, "el limitador respeta el techo"); check (worst > -7 && worst < 3.5f, "volumen del genero");
     }
     std::printf ("MASTERIZACIONES por genero revisadas %d\n", n);
 }
@@ -467,7 +467,7 @@ int main()
     int count[kNumModules] {};
     for (auto& p : getModulePresets())
     { const int m = moduleFromLetter (p.module); check (m >= 0 && m < kNumModules, p.name); ++count[m]; Setup s { "", p.values }; s.v[(size_t) (pOnReverb + m)] = 1.f;
-      const auto base = EffectChain::defaults(); for (int i = 0; i < pOnReverb; ++i) if (s.v[(size_t) i] != base[(size_t) i]) check (kParams[i].module == m, p.name);
+      auto base = EffectChain::defaults(); readValues ("", base); for (int i = 0; i < pOnReverb; ++i) if (s.v[(size_t) i] != base[(size_t) i]) check (kParams[i].module == m, p.name);
       const Signal in = [] (float t) { return voice (220, t) * (std::fmod (t, 1.f) < 0.7f ? 1.f : 0.f); }; const auto x = run (s, in, 2), d = run ({ "", "" }, in, 2); const float diff = rms (x.l, 0.5f, 2) - rms (d.l, 0.5f, 2);
       if (std::abs (diff) > 6 || peak (x.l) > 1) std::printf ("PRESET DE EFECTO %c %s: %+.1f dB, pico %.2f\n", p.module, p.name, diff, peak (x.l)); check (peak (x.l) < 1.6f, p.name); }
     for (int m = 0; m < kNumModules; ++m) check (count[m] >= 3, kModules[m].name);

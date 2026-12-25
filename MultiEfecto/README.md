@@ -6,7 +6,7 @@ Multiefectos en formato VST3 para Windows: 29 efectos que ordenas como quieras e
 
 ## Instalación
 
-1. Descarga [Multi Efecto 2.9.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/multi-efecto-v2.9.0/MultiEfecto-2.9.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Multi Efecto 2.10.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/multi-efecto-v2.10.0/MultiEfecto-2.10.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Multi Efecto.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
@@ -14,7 +14,7 @@ Multiefectos en formato VST3 para Windows: 29 efectos que ordenas como quieras e
 
 - **Principal:** busca un efecto, llévalo con el mouse y suéltalo en una casilla. Arrastra las tiras para cambiar el orden.
 - **Editar:** todos los parámetros del efecto elegido.
-- **Máster:** supresor de resonancias, ecualizador, compresor y limitador. El ecualizador y el compresor son limpios; la perilla **Analógico** les añade color.
+- **Máster:** supresor de resonancias, ecualizador, compresor y limitador, con masterización por género y un analizador que recomienda. El ecualizador y el compresor son limpios; la perilla **Analógico** les añade color.
 
 ## Efectos
 
@@ -32,6 +32,10 @@ Sampler, Afinador, Autotune, Pitch, Distorsión (11 modos, cinco de ellos pedale
 - **Ducking:** Reverb y Delay bajan solos mientras suena la voz o el instrumento, con medidor.
 - **Sidechain:** el efecto sigue el tempo con seis formas. El Compresor también puede dispararse con otra pista por la entrada *Sidechain* del plugin.
 - La afinación funciona con una sola voz o instrumento a la vez, no con acordes.
+- **Seco y Efecto:** trece efectos tienen una perilla para el sonido original y otra para el procesado, y no se afectan entre sí.
+- **Masterización por género:** 18 géneros y, en cada uno, siete versiones: equilibrada, movida, tranquila, con muchos o pocos agudos, destaca el bajo o destaca la voz.
+- **Analizar canción:** escucha 16 segundos, mide tempo, golpes, graves, agudos, voz y volumen, y propone tres masterizaciones ajustadas a ese volumen. El género es una estimación y se puede elegir a mano.
+- **Presets propios:** de un solo efecto, de toda la fila o del máster. Se guardan como archivos en `Documentos/Multi Efecto` y se pueden compartir.
 - **Presets:** además de los generales, hay 333 para efectos sueltos (los de EQ y Compresor, ordenados por uso: voces, batería, bajo...) y 71 para Máster (masterización, glue, mezcla por instrumento y mezcla general). Los de efectos y los de Máster no se tocan entre sí.
 - **EQ por equipo:** limpia, válvula pasiva, consola inglesa, americana y consola de mezcla. Cada una enseña solo los controles de su equipo y se mueve por sus mismas posiciones.
 - **Diez compresores:** limpio, FET, óptico, consola, válvulas, VCA de golpe, puente de diodos, óptico de válvulas, multicarácter y bus americano, cada uno con sus tiempos y relaciones.
@@ -49,7 +53,23 @@ Sampler, Afinador, Autotune, Pitch, Distorsión (11 modos, cinco de ellos pedale
 3. Añade más efectos. El sonido pasa por ellos de izquierda a derecha; arrastra las tiras para cambiar el orden.
 4. Haz doble clic en una tira para ver todos sus controles en **Editar**. El botón redondo la apaga y la **X** la quita.
 5. ¿Prefieres empezar con algo hecho? Pulsa **Elegir preset** arriba, o **Presets** en cada efecto.
-6. Usa **Máster** al final, para el acabado de toda la canción o de un grupo de pistas.
+6. En los efectos con **Seco** y **Efecto**, deja *Seco* arriba para no perder el instrumento y sube *Efecto* hasta donde te guste.
+7. Usa **Máster** al final, para el acabado de toda la canción o de un grupo de pistas.
+
+Para guardar tus presets:
+
+- **Toda la fila de efectos:** botón **Guardar** de arriba.
+- **Un solo efecto:** botón **Presets** de ese efecto, y *Guardar como preset*.
+- **El máster:** botón **Guardar** de abajo, en la página Máster.
+- Los encuentras en cada menú, dentro de *Mis presets*. El audio del Sampler no va en el preset.
+
+Para masterizar una canción:
+
+1. Pon el plugin al final de la pista máster y abre **Máster**.
+2. Pulsa **Analizar canción** y reproduce la parte más fuerte.
+3. Elige una de las tres propuestas. Si el género no acierta, cámbialo en la lista.
+
+Otros consejos:
 
 - **Sampler:** en ese caso el plugin necesita recibir notas MIDI, o puedes tocar su teclado en pantalla.
 - **Sidechain con otra pista:** elige esa pista en la entrada *Sidechain* que te ofrece tu DAW.
