@@ -10,7 +10,7 @@ int main (int, char** argv)
     juce::ScopedJuceInitialiser_GUI gui;
     const juce::File folder = juce::File::getCurrentWorkingDirectory().getChildFile (juce::String (argv[1]));
     folder.createDirectory();
-    ReverbProcessor p;
+    auto pHeap = std::make_unique<ReverbProcessor>(); auto& p = *pHeap;
     p.prepareToPlay (48000, 512);
     std::unique_ptr<juce::AudioProcessorEditor> base (p.createEditor());
     auto& content = dynamic_cast<ReverbEditor&> (*base).content;
@@ -69,7 +69,7 @@ int main (int, char** argv)
     p.removeFromChain (mReverb); shot ("9_editar_delay.png"); p.place (mReverb, 0); play();
     check (p.ducks[mReverb].load() > 3.f && p.ducks[mDelay].load() > 3.f, "medidores de ducking");
     { // Con la entrada de sidechain conectada: canales 3 y 4
-      ReverbProcessor q; auto layout = q.getBusesLayout(); check (layout.inputBuses.size() == 2 && layout.inputBuses[1].size() == 2, "entrada de sidechain");
+      auto qHeap = std::make_unique<ReverbProcessor>(); auto& q = *qHeap; auto layout = q.getBusesLayout(); check (layout.inputBuses.size() == 2 && layout.inputBuses[1].size() == 2, "entrada de sidechain");
       q.setParam (pOnReverb, 0.f); q.setParam (pOnComp, 1.f); q.setParam (pCompSrc, 1.f); q.prepareToPlay (48000, 512);
       juce::AudioBuffer<float> four (4, 512); float quiet = 0.f, loud = 0.f;
       for (int b = 0; b < 200; ++b) { for (int c = 0; c < 4; ++c) for (int i = 0; i < 512; ++i) four.setSample (c, i, c < 2 ? 0.2f : b < 100 ? 0.f : 0.8f); q.processBlock (four, midi); (b < 100 ? quiet : loud) = four.getSample (0, 511); }
@@ -109,8 +109,8 @@ int main (int, char** argv)
       { juce::WavAudioFormat wav; std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (new juce::FileOutputStream (file), 44100, 1, 16, {}, 0)); w->writeFromAudioSampleBuffer (tone, 0, 44100); }
       auto level = [&] (ReverbProcessor& q) { juce::AudioBuffer<float> quiet (2, 512); quiet.clear(); juce::MidiBuffer notes; notes.addEvent (juce::MidiMessage::noteOn (1, 60, 1.f), 100); q.processBlock (quiet, notes); const float before = quiet.getMagnitude (0, 0, 100); q.processBlock (quiet, midi); return before > 0.0001f ? -1.f : quiet.getMagnitude (0, 512); };
       check (p.acceptsMidi() && p.loadSample (file) && p.sample() != nullptr && p.sample()->size() == 44100, "cargar un audio en el Sampler");
-      ReverbProcessor a; a.setParam (pOnReverb, 0.f); a.setParam (pOnSampler, 1.f); a.loadSample (file); a.prepareToPlay (48000, 512); const float direct = level (a); file.deleteFile(); check (direct > 0.2f, "tocar el Sampler con MIDI");
-      juce::MemoryBlock project; a.getStateInformation (project); ReverbProcessor b; b.setStateInformation (project.getData(), (int) project.getSize()); b.prepareToPlay (48000, 512);
+      auto aHeap = std::make_unique<ReverbProcessor>(); auto& a = *aHeap; a.setParam (pOnReverb, 0.f); a.setParam (pOnSampler, 1.f); a.loadSample (file); a.prepareToPlay (48000, 512); const float direct = level (a); file.deleteFile(); check (direct > 0.2f, "tocar el Sampler con MIDI");
+      juce::MemoryBlock project; a.getStateInformation (project); auto bHeap = std::make_unique<ReverbProcessor>(); auto& b = *bHeap; b.setStateInformation (project.getData(), (int) project.getSize()); b.prepareToPlay (48000, 512);
       check (b.sampleName() == a.sampleName() && std::abs (level (b) - direct) < 0.001f, "el audio se guarda dentro del proyecto"); a.applyPreset (3); check (a.chain().front() == mSampler && a.sample() != nullptr, "un preset no quita el Sampler");
       juce::File broken = juce::File::createTempFile (".wav"); broken.replaceWithText ("no es audio"); check (! b.loadSample (broken) && b.sample() != nullptr, "un archivo malo no borra el audio"); broken.deleteFile();
       p.place (mSampler, 0); p.setParam (pYMode, 2.f); p.setParam (pYStart, 5.f); p.setParam (pYEnd, 90.f); p.setParam (pYLStart, 35.f); p.keyboard.noteOn (1, 60, 1.f); audio.clear(); p.processBlock (audio, midi); midi.clear(); p.processBlock (audio, midi);
@@ -154,12 +154,12 @@ int main (int, char** argv)
       check (! p.loadUserPreset (U::chain, -1, U::fileFor (U::master, -1, "Mi master")), "un preset de otra clase no entra");
       const auto bad = U::root().getChildFile ("malo.mepreset"); bad.replaceWithText ("<MultiEfectoPreset clase=\"master\"><valor id=\"lgain\" v=\"nan\"/><valor id=\"nada\" v=\"3\"/><valor id=\"kthr\" v=\"-900\"/></MultiEfectoPreset>");
       check (p.loadUserPreset (U::master, -1, bad) && std::isfinite (p.value (pLGain)) && p.value (pKThr) >= -48.f, "valores imposibles"); bad.replaceWithText ("hola"); check (! p.loadUserPreset (U::master, -1, bad), "archivo roto");
-      juce::MemoryBlock project; p.loadUserPreset (U::master, -1, U::fileFor (U::master, -1, "Mi master")); p.getStateInformation (project); ReverbProcessor q; q.setStateInformation (project.getData(), (int) project.getSize()); check (q.masterName() == "Mi master" && std::abs (q.value (pRDry) - p.value (pRDry)) < 0.1f, "el proyecto recuerda el nombre");
+      juce::MemoryBlock project; p.loadUserPreset (U::master, -1, U::fileFor (U::master, -1, "Mi master")); p.getStateInformation (project); auto qHeap = std::make_unique<ReverbProcessor>(); auto& q = *qHeap; q.setStateInformation (project.getData(), (int) project.getSize()); check (q.masterName() == "Mi master" && std::abs (q.value (pRDry) - p.value (pRDry)) < 0.1f, "el proyecto recuerda el nombre");
       content.showPage (2); content.askToSave (U::master, -1); content.prompt.name.setText ("Mi master", juce::sendNotificationSync); check (content.prompt.save.getButtonText() == "Reemplazar", "avisa si ya existe"); shot ("35_guardar_preset.png"); content.prompt.accept(); check (! content.prompt.isVisible(), "guardar cierra el cuadro"); }
     { // Un proyecto de antes de la perilla Seco suena igual
-      ReverbProcessor a; a.setParam (pRMix, 70.f); a.setParam (pXMix, 35.f); juce::MemoryBlock project; a.getStateInformation (project); auto xml = juce::AudioProcessor::getXmlFromBinary (project.getData(), (int) project.getSize());
+      auto aHeap = std::make_unique<ReverbProcessor>(); auto& a = *aHeap; a.setParam (pRMix, 70.f); a.setParam (pXMix, 35.f); juce::MemoryBlock project; a.getStateInformation (project); auto xml = juce::AudioProcessor::getXmlFromBinary (project.getData(), (int) project.getSize());
       for (const auto& pair : EffectChain::kMixPairs) if (auto* e = xml->getChildByAttribute ("id", kParams[pair.dry].id)) xml->removeChildElement (e, true);
-      juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary (*xml, old); ReverbProcessor b; b.setParam (pRDry, 3.f); b.setStateInformation (old.getData(), (int) old.getSize());
+      juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary (*xml, old); auto bHeap = std::make_unique<ReverbProcessor>(); auto& b = *bHeap; b.setParam (pRDry, 3.f); b.setStateInformation (old.getData(), (int) old.getSize());
       std::printf ("proyecto antiguo: seco de la reverb %.1f, de la distorsion %.1f\n", b.value (pRDry), b.value (pXDry)); check (std::abs (b.value (pRDry) - 45.4f) < 0.2f && std::abs (b.value (pXDry) - 65.f) < 0.2f, "los proyectos antiguos suenan igual"); }
     { // Analizar la cancion
       content.showPage (2); content.song.open(); audio.clear(); p.processBlock (audio, midi); shot ("36_analizar_esperando.png");
