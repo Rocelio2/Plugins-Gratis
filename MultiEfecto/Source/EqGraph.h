@@ -133,7 +133,7 @@ public:
             text = shownText (processor, k.freq, processor.value (k.freq));
             if (k.gain >= 0) text << "   " << shownText (processor, k.gain, processor.value (k.gain));
             if (k.type == 0 || k.type == 4)
-                text = utf8 (k.type == 0 ? "Paso alto   " : "Paso bajo   ") + text + "   " + (processor.value (k.q) < 0.5f ? utf8 ("pendiente normal") : processor.state.getParameter (kParams[k.q].id)->getCurrentValueAsText() + "/oct");
+                text = utf8 (k.type == 0 ? "Paso alto   " : "Paso bajo   ") + text + "   " + (processor.value (k.q) < 0.5f ? utf8 ("pendiente auto") : processor.state.getParameter (kParams[k.q].id)->getCurrentValueAsText() + "/oct");
             else if (k.q >= 0 && showsNow (processor, k.q)) text << "   " << valueText (k.q, processor.value (k.q));
         }
         else if (cursor >= 0.f) text = valueText (bands[0].freq, juce::jlimit (20.f, 20000.f, hzFor (cursor)));
