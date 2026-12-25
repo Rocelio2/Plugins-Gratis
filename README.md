@@ -1,46 +1,46 @@
-# Plugins Gratis
+# Olimpo
 
-Plugins de audio gratuitos y de código abierto, en formato VST3 para Windows. Cada uno está en su propia carpeta.
+Plugins de audio gratuitos y de código abierto, en formato VST3 para Windows. Cada uno lleva el nombre de un dios y está en su propia carpeta.
 
-## [Multi Efecto](MultiEfecto)
+## [Polytheist](Polytheist)
 
-29 efectos en uno, que ordenas como quieras: reverb, delay, EQ, compresores, autotune, distorsión, lo-fi y más. Incluye una sección de máster y cientos de presets. El Chorus trae los modos I y II de los 80.
+28 efectos en uno, que ordenas como quieras: reverb, delay, EQ, compresores, afinador de voz, distorsión, lo-fi y más. Incluye una sección de máster y cientos de presets. El Chorus trae los modos I y II de los 80.
 
-**[Descargar Multi Efecto 2.10.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/multi-efecto-v2.10.0/MultiEfecto-2.10.0-Windows.zip)** · [Cómo se usa](MultiEfecto#cómo-se-usa)
+**[Descargar Polytheist 3.0.0](https://github.com/Rocelio2/Olimpo/releases/download/polytheist-v2.10.0/Polytheist-3.0.0-Windows.zip)** · [Cómo se usa](Polytheist#cómo-se-usa)
 
-[![Multi Efecto](MultiEfecto/captura.png)](MultiEfecto)
+[![Polytheist](Polytheist/captura.png)](Polytheist)
 
-## [Super Synth](SuperSynth)
+## [Synth Atenea](SynthAtenea)
 
 Cuatro sintetizadores en uno, inspirados en los más recordados: un monofónico de los 70, un polifónico con chorus, uno de cinco voces y un FM de seis operadores. Cada uno con su ventana, sus perillas y sus sonidos.
 
-**[Descargar Super Synth 1.0.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/super-synth-v1.0.0/SuperSynth-1.0.0-Windows.zip)** · [Cómo se usa](SuperSynth#cómo-se-usa)
+**[Descargar Synth Atenea 1.1.0](https://github.com/Rocelio2/Olimpo/releases/download/synth-atenea-v1.0.0/SynthAtenea-1.1.0-Windows.zip)** · [Cómo se usa](SynthAtenea#cómo-se-usa)
 
-[![Super Synth](SuperSynth/captura.png)](SuperSynth)
+[![Synth Atenea](SynthAtenea/captura.png)](SynthAtenea)
 
-## [Super Bajo](SuperBajo)
+## [Bajo Hades](BajoHades)
 
 Bajo eléctrico y contrabajo sin grabaciones: simula las cuerdas, los trastes y las pastillas. Ocho bajos, tres formas de tocar (dedos, mute y slap) y sonidos pensados para funk.
 
-**[Descargar Super Bajo 1.0.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/super-bajo-v1.0.0/SuperBajo-1.0.0-Windows.zip)** · [Cómo se usa](SuperBajo#cómo-se-usa)
+**[Descargar Bajo Hades 1.1.0](https://github.com/Rocelio2/Olimpo/releases/download/bajo-hades-v1.0.0/BajoHades-1.1.0-Windows.zip)** · [Cómo se usa](BajoHades#cómo-se-usa)
 
-[![Super Bajo](SuperBajo/captura.png)](SuperBajo)
+[![Bajo Hades](BajoHades/captura.png)](BajoHades)
 
-## [Super Retro](SuperRetro)
+## [Retro Loki](RetroLoki)
 
 Instrumentos de videojuego por épocas, de los ordenadores y consolas de 8 bits a las portátiles de 2004. No incluye grabaciones ni melodías de ningún juego.
 
-**[Descargar Super Retro 1.0.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/super-retro-v1.0.0/SuperRetro-1.0.0-Windows.zip)** · [Cómo se usa](SuperRetro#cómo-se-usa)
+**[Descargar Retro Loki 1.1.0](https://github.com/Rocelio2/Olimpo/releases/download/retro-loki-v1.0.0/RetroLoki-1.1.0-Windows.zip)** · [Cómo se usa](RetroLoki#cómo-se-usa)
 
-[![Super Retro](SuperRetro/captura.png)](SuperRetro)
+[![Retro Loki](RetroLoki/captura.png)](RetroLoki)
 
-## [Zeus 8](Zeus8)
+## [Zeus](Zeus)
 
 Sintetizador inspirado en los polifónicos analógicos de principios de los 80.
 
-**[Descargar Zeus 8 1.0.0](https://github.com/Rocelio2/Plugins-Gratis/releases/download/zeus8-v1.0.0/Zeus8-1.0.0-Windows.zip)** · [Cómo se usa](Zeus8#cómo-se-usa)
+**[Descargar Zeus 1.1.0](https://github.com/Rocelio2/Olimpo/releases/download/zeus-v1.0.0/Zeus-1.1.0-Windows.zip)** · [Cómo se usa](Zeus#cómo-se-usa)
 
-[![Zeus 8](Zeus8/captura.png)](Zeus8)
+[![Zeus](Zeus/captura.png)](Zeus)
 
 ## Instalación
 
@@ -48,7 +48,7 @@ Sintetizador inspirado en los polifónicos analógicos de principios de los 80.
 2. Copia la carpeta `.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
-Todas las versiones están en [Releases](https://github.com/Rocelio2/Plugins-Gratis/releases).
+Todas las versiones están en [Releases](https://github.com/Rocelio2/Olimpo/releases).
 
 ## Licencia
 

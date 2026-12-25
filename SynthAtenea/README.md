@@ -1,0 +1,59 @@
+# Synth Atenea
+
+Cuatro sintetizadores en un solo plugin VST3 para Windows. Eliges uno arriba y cambian la ventana, las perillas y los sonidos.
+
+![Ventana de Synth Atenea](captura.png)
+
+| Pestaña | Inspirado en | Qué trae |
+|---|---|---|
+| **Mono 70** | Los monofónicos americanos de los 70 | Tres osciladores, filtro de escalera, dos contornos y glide |
+| **Poly 82** | Los polifónicos japoneses de 1982 a 1984 | Seis o doce voces, sub, PWM, modelos 1982 y 1984, y su chorus I, II e I + II |
+| **Cinco 78** | Los polifónicos americanos de 1978 | Cinco o diez voces, sync, poly-mod, unison y dos versiones del filtro |
+| **FM 83** | Los FM digitales de 1983 | Seis operadores, 32 algoritmos, envolventes de cuatro tramos y 16 voces |
+
+- 97 sonidos propios, pensados a partir de los usos más conocidos de cada sinte: bajos de funk, cuerdas ochenteras, metales, pianos eléctricos, campanas y solos.
+- Cada sinte conserva su sonido al cambiar de pestaña. En **Mis sonidos** guardas los tuyos.
+- **Variación** separa un poco las voces, como en los aparatos reales. En cero, todas suenan idénticas.
+- Sin ruido añadido: con todo suelto, la salida es silencio absoluto.
+
+El motor es propio, hecho a partir de información pública. No contiene muestras, bancos ni código de los fabricantes, y no tiene relación con ellos.
+
+## Instalación
+
+1. Descarga [Synth Atenea 1.1.0](https://github.com/Rocelio2/Olimpo/releases/download/synth-atenea-v1.0.0/SynthAtenea-1.1.0-Windows.zip) y extrae el ZIP.
+2. Copia la carpeta `VST3/Synth Atenea.vst3` completa a `C:\Program Files\Common Files\VST3`.
+3. Vuelve a escanear los plugins en tu DAW.
+
+## Cómo se usa
+
+1. Ponlo como instrumento en una pista MIDI.
+2. Elige un sintetizador arriba: **Mono 70**, **Poly 82**, **Cinco 78** o **FM 83**.
+3. Pulsa el nombre del sonido para ver sus presets, o usa las flechas **<** y **>**.
+4. Toca y mueve los controles. En los tres primeros, el *corte* del filtro es lo que más cambia el sonido.
+5. Guarda el tuyo en **Mis sonidos**.
+
+- **Mono 70:** toca una nota a la vez. Ideal para bajos y solos.
+- **Poly 82:** para acordes y ambientes. Prueba los chorus I y II.
+- **Cinco 78:** para metales, cuerdas y sonidos con *poly-mod*.
+- **FM 83:** haz clic en un operador del dibujo para editarlo. Los de abajo se oyen; los de encima cambian su brillo.
+- Gira una perilla arrastrando arriba o abajo. Con doble clic vuelve a su valor inicial.
+
+## Compilar
+
+Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.
+
+```
+cmake -S SynthAtenea -B build -A x64
+cmake --build build --config Release
+```
+
+Las mediciones de sonido (afinación, aliasing, filtros, envolventes, chorus y FM) están en `pruebas/medir.cpp`.
+
+## Fuentes
+
+- Los tiempos de las envolventes y del chorus del Poly 82 siguen las [mediciones de un polifónico de 1982 publicadas por pendragon-andyh](https://github.com/pendragon-andyh).
+- Los algoritmos y las curvas del FM 83 siguen la documentación de [music-synthesizer-for-android](https://github.com/google/music-synthesizer-for-android) (Google, licencia Apache 2.0).
+
+## Licencia
+
+[GNU AGPLv3](../LICENSE). Usa [JUCE](https://juce.com), que tiene su propia licencia.

@@ -1,8 +1,8 @@
-# Al subir una etiqueta (multi-efecto-v2.8.0, zeus8-v1.0.0) publica la ultima compilacion aprobada de main
+# Al subir una etiqueta (polytheist-v2.8.0, zeus-v1.0.0) publica la ultima compilacion aprobada de main
 name: Publicar
 on:
   push:
-    tags: ['multi-efecto-v*', 'zeus8-v*', 'super-synth-v*', 'super-bajo-v*', 'super-retro-v*']
+    tags: ['polytheist-v*', 'zeus-v*', 'synth-atenea-v*', 'bajo-hades-v*', 'retro-loki-v*']
 permissions:
   contents: write
   actions: read
@@ -19,11 +19,11 @@ jobs:
           set -euo pipefail
           version="${TAG##*-v}"
           case "$TAG" in
-            multi-efecto-v*) flujo=multi-efecto.yml; artefacto=MultiEfecto-Windows; nombre="Multi Efecto"; zip="MultiEfecto-$version-Windows.zip"; ultima=true ;;
-            zeus8-v*) flujo=zeus8.yml; artefacto=Zeus8-Windows; nombre="Zeus 8"; zip="Zeus8-$version-Windows.zip"; ultima=false ;;
-            super-synth-v*) flujo=super-synth.yml; artefacto=SuperSynth-Windows; nombre="Super Synth"; zip="SuperSynth-$version-Windows.zip"; ultima=false ;;
-            super-bajo-v*) flujo=super-bajo.yml; artefacto=SuperBajo-Windows; nombre="Super Bajo"; zip="SuperBajo-$version-Windows.zip"; ultima=false ;;
-            super-retro-v*) flujo=super-retro.yml; artefacto=SuperRetro-Windows; nombre="Super Retro"; zip="SuperRetro-$version-Windows.zip"; ultima=false ;;
+            polytheist-v*) flujo=polytheist.yml; artefacto=Polytheist-Windows; nombre="Polytheist"; zip="Polytheist-$version-Windows.zip"; ultima=true ;;
+            zeus-v*) flujo=zeus.yml; artefacto=Zeus-Windows; nombre="Zeus"; zip="Zeus-$version-Windows.zip"; ultima=false ;;
+            synth-atenea-v*) flujo=synth-atenea.yml; artefacto=SynthAtenea-Windows; nombre="Synth Atenea"; zip="SynthAtenea-$version-Windows.zip"; ultima=false ;;
+            bajo-hades-v*) flujo=bajo-hades.yml; artefacto=BajoHades-Windows; nombre="Bajo Hades"; zip="BajoHades-$version-Windows.zip"; ultima=false ;;
+            retro-loki-v*) flujo=retro-loki.yml; artefacto=RetroLoki-Windows; nombre="Retro Loki"; zip="RetroLoki-$version-Windows.zip"; ultima=false ;;
           esac
           run=$(gh run list -w "$flujo" -b main -s success -L 1 --json databaseId -q '.[0].databaseId')
           gh run download "$run" -n "$artefacto" -D plugin
