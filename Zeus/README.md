@@ -12,7 +12,7 @@ Sintetizador en formato VST3 para Windows, inspirado en los polifónicos analóg
 
 ## Instalación
 
-1. Descarga [Zeus 1.1.0](https://github.com/Rocelio2/Olimpo/releases/download/zeus-v1.0.0/Zeus-1.1.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Zeus 1.1.0](https://github.com/Rocelio2/Olimpo/releases/download/zeus-v1.1.0/Zeus-1.1.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Zeus.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
