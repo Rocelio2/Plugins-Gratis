@@ -4,7 +4,10 @@
 #include <functional>
 #include <vector>
 
+#ifndef OLIMPO_TX // tambien esta en Comun/Base.h; el instalador no necesita lo demas
+#define OLIMPO_TX
 inline juce::String tx (const char* s) { return juce::String::fromUTF8 (s); }
+#endif
 
 // Un plugin que Olimpo sabe instalar y usar. Los nuevos llegan por el catalogo de GitHub sin actualizar Olimpo
 struct Producto

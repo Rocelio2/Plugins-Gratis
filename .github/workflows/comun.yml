@@ -1,0 +1,37 @@
+name: Comun
+on:
+  push:
+    paths: ['Comun/**', '.github/workflows/comun.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prueba:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        shell: pwsh
+        run: |
+          cmake -S Comun/pruebas -B build -A x64
+          $log = cmake --build build --config Release --parallel
+          $code = $LASTEXITCODE
+          $log
+          if ($code -ne 0) { $log | Select-String ' error ' | ForEach-Object { ($_ -replace '^.*\\([A-Za-z]+\.(h|cpp)\()', '$1') -replace ' \[.*$', '' } | Select-Object -Unique -First 40 | ForEach-Object -Begin { $t = @() } -Process { $t += $_ } -End { Write-Output "::error::$($t -join '%0A')" } }
+          exit $code
+      - name: Probar los cinco a la vez
+        shell: pwsh
+        run: |
+          $j = Get-ChildItem build -Recurse -Filter 'Prueba*.exe' | ForEach-Object { $n = $_.BaseName; New-Item -ItemType Directory -Force "s/$n" | Out-Null; [pscustomobject]@{ n = $n; p = (Start-Process $_.FullName -ArgumentList 'capturas' -PassThru -NoNewWindow -RedirectStandardOutput "s/$n.txt" -RedirectStandardError "s/$n.err") } }
+          $malo = 0
+          foreach ($x in $j) { if (-not $x.p.WaitForExit(240000)) { $x.p.Kill() }; $r = Get-Content "s/$($x.n).txt" -Encoding utf8; $r; $fin = $r | Select-String 'TODO BIEN'; if (-not $fin) { $malo = 1 }; Write-Output "::notice title=$($x.n)::codigo $($x.p.ExitCode) $($x.n)%0A$($r -join '%0A')" }
+          exit $malo
+      - name: Publicar capturas
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p capturas && cd capturas && git init -q -b vista-previa-comun && git config user.name "Olimpo" && git config user.email "noreply@users.noreply.github.com" && git add . && git commit -q --allow-empty -m "Capturas"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" vista-previa-comun

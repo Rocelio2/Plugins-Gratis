@@ -3,7 +3,7 @@
 #include "Midi.h"
 #include "Motor.h"
 #include "Sonidos.h"
-#include "Teoria.h"
+#include "../../Comun/Teoria.h"
 
 namespace olimpo
 {

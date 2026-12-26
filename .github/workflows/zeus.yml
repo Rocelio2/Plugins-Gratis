@@ -1,7 +1,7 @@
 name: Zeus
 on:
   push:
-    paths: ['Zeus/**', '.github/workflows/zeus.yml']
+    paths: ['Comun/*.h', 'Zeus/**', '.github/workflows/zeus.yml']
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,25 +1,10 @@
 #pragma once
 #include "Tienda.h"
-#include "Teoria.h"
+#include "../../Comun/Teoria.h"
 
 namespace olimpo
 {
-namespace col = hefesto::col;
-inline void rotulo (juce::Graphics& g, const String& s, juce::Rectangle<int> r, float alto, juce::Colour c, bool negrita = false, juce::Justification j = juce::Justification::centredLeft)
-{ g.setColour (c); g.setFont (juce::FontOptions (alto, negrita ? juce::Font::bold : juce::Font::plain)); g.drawFittedText (s, r, j, 1, 0.75f); }
-
-struct Boton : juce::TextButton { Boton (const String& t = {}, std::function<void()> f = {}) : TextButton (t) { onClick = std::move (f); setWantsKeyboardFocus (false); } };
-
 // Lo que esta elegido en pantalla
-struct BarraPan : public juce::Slider // La raya va del centro hacia el lado al que suena
-{
-    void poner (double v, const char* ayuda)
-    {
-        setSliderStyle (juce::Slider::LinearBar); setRange (-1, 1, 0.01); textFromValueFunction = [] (double x) { const int n = juce::roundToInt (std::abs (x) * 100); return n == 0 ? String ("Centro") : (x < 0 ? "Izq " : "Der ") + String (n); };
-        setValue (v, juce::dontSendNotification); setDoubleClickReturnValue (true, 0); setColour (juce::Slider::trackColourId, juce::Colours::transparentBlack); setTooltip (tx (ayuda)); updateText();
-    }
-    void paintOverChildren (juce::Graphics& g) override { const float m = (float) getWidth() * 0.5f, x = m + (float) getValue() * (m - 2.f), y = (float) getHeight() - 4.f; g.setColour (col::tenue); g.fillRect (m - 0.5f, y - 1.f, 1.f, 4.f); g.setColour (col::luz); g.fillRect (juce::jmin (m, x), y, std::abs (x - m), 2.f); }
-};
 struct Seleccion { PistaPtr pista; int clip = -1; std::function<void()> cambio, abrirNotas; std::function<void (PistaPtr)> exportar, grabar; std::function<void (UnidadPtr)> abrir; };
 
 class Cabecera : public juce::Component // Mandos de una pista, a la izquierda

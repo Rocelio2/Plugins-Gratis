@@ -1,4 +1,5 @@
 #pragma once
+#include "../../Comun/Notas.h"
 #include "Instalador.h"
 #include "../../Hefesto/Source/Editor.h"
 #include "Carpeta.h"
@@ -10,10 +11,6 @@
 // La cancion: pistas, instrumentos, clips y notas. Lo edita solo la ventana; el sonido recibe copias (ver Motor.h)
 namespace olimpo
 {
-using juce::String;
-inline constexpr double kEterno = 1.0e9;
-
-struct Nota { double inicio = 0, largo = 1; int tono = 60; float vel = 0.8f; };
 
 struct Audio // Un sample o una pista congelada, ya en memoria
 {

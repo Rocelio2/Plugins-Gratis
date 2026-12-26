@@ -1,7 +1,7 @@
 name: Hermes
 on:
   push:
-    paths: ['Hermes/**', 'Hefesto/Source/**', 'Polytheist/Source/ReverbEngine.h', 'Launcher/Source/Captura.h', '.github/workflows/hermes.yml']
+    paths: ['Comun/*.h', 'Hermes/**', 'Hefesto/Source/**', 'Polytheist/Source/ReverbEngine.h', 'Launcher/Source/Captura.h', '.github/workflows/hermes.yml']
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,42 +1,10 @@
 #pragma once
 #include "Processor.h"
+#include "../../Comun/Aspecto.h"
+#include "../../Comun/Notas.h"
 
 namespace hefesto
 {
-namespace col { const juce::Colour crema (0xffe9dfc6), cremaOscura (0xffcfc3a5), tinta (0xff28231f), fondo (0xff1b1816), panel (0xff262220), tenue (0xff8d8371), luz (0xffffe08a); }
-inline juce::Colour colorPad (int p) { static const juce::uint32 c[] { 0xffb23a3a, 0xffc8622e, 0xffc9861c, 0xff6d9440, 0xff3f9c86, 0xff2f7f93, 0xff4a6cae, 0xff80559b }; return juce::Colour (c[p & 7]); }
-
-class Aspecto : public juce::LookAndFeel_V4
-{
-public:
-    Aspecto()
-    {
-        setColour (juce::ComboBox::backgroundColourId, col::cremaOscura); setColour (juce::ComboBox::textColourId, col::tinta);
-        setColour (juce::ComboBox::outlineColourId, juce::Colours::transparentBlack); setColour (juce::ComboBox::arrowColourId, col::tinta);
-        setColour (juce::PopupMenu::backgroundColourId, col::crema); setColour (juce::PopupMenu::textColourId, col::tinta); setColour (juce::PopupMenu::headerTextColourId, col::tinta);
-        setColour (juce::PopupMenu::highlightedBackgroundColourId, col::tinta); setColour (juce::PopupMenu::highlightedTextColourId, col::crema);
-        setColour (juce::TextButton::buttonColourId, col::cremaOscura); setColour (juce::TextButton::buttonOnColourId, col::tinta);
-        setColour (juce::TextButton::textColourOffId, col::tinta); setColour (juce::TextButton::textColourOnId, col::crema);
-        setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack); setColour (juce::Slider::textBoxTextColourId, col::crema);
-        setColour (juce::Label::textColourId, col::crema); setColour (juce::TooltipWindow::backgroundColourId, col::crema); setColour (juce::TooltipWindow::textColourId, col::tinta);
-        setColour (juce::TextEditor::backgroundColourId, col::crema); setColour (juce::TextEditor::textColourId, col::tinta); setColour (juce::TextEditor::highlightColourId, col::cremaOscura);
-        setColour (juce::TextEditor::highlightedTextColourId, col::tinta); setColour (juce::CaretComponent::caretColourId, col::tinta); setColour (juce::ScrollBar::thumbColourId, col::cremaOscura);
-        setColour (juce::AlertWindow::backgroundColourId, col::crema); setColour (juce::AlertWindow::textColourId, col::tinta);
-    }
-    void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float desde, float hasta, juce::Slider& s) override
-    {
-        const auto area = juce::Rectangle<int> (x, y, w, h).toFloat(); const auto c = area.getCentre();
-        const float r = juce::jmin (area.getWidth(), area.getHeight()) * 0.5f - 3.f, ang = desde + pos * (hasta - desde);
-        juce::Path fondo, arco; fondo.addCentredArc (c.x, c.y, r, r, 0, desde, hasta, true); arco.addCentredArc (c.x, c.y, r, r, 0, desde, ang, true);
-        g.setColour (col::tenue.withAlpha (0.4f)); g.strokePath (fondo, juce::PathStrokeType (3.f));
-        g.setColour (s.findColour (juce::Slider::rotarySliderFillColourId)); g.strokePath (arco, juce::PathStrokeType (3.f));
-        const float k = r - 5.f; g.setGradientFill ({ juce::Colour (0xff55504a), c.x, c.y - k, col::tinta, c.x, c.y + k, false }); g.fillEllipse (c.x - k, c.y - k, 2 * k, 2 * k);
-        g.setColour (col::crema); g.drawLine ({ c.getPointOnCircumference (k * 0.35f, ang), c.getPointOnCircumference (k * 0.85f, ang) }, 2.4f);
-    }
-    juce::Font getTextButtonFont (juce::TextButton&, int h) override { return juce::FontOptions (juce::jmin (13.f, (float) h * 0.6f)); }
-    juce::Font getComboBoxFont (juce::ComboBox&) override { return juce::FontOptions (13.f); }
-};
-
 class Rejilla : public juce::Component // Los pasos del patron elegido
 {
 public:
@@ -108,6 +76,7 @@ public:
         boton (largo, "", [this] { auto& l = p.largos[(size_t) p.patron.load()]; l = l == 16 ? 32 : 16; });
         boton (vaciar, "Vaciar", [this] { for (auto& f : p.pasos[(size_t) p.patron.load()]) for (auto& s : f) s = 0; });
         boton (copiar, "Copiar al siguiente", [this] { const int q = p.patron, d = (q + 1) % kPatrones; for (int s = 0; s < kPads; ++s) for (int i = 0; i < kPasos; ++i) p.pasos[(size_t) d][(size_t) s][(size_t) i] = p.pasos[(size_t) q][(size_t) s][(size_t) i].load(); p.largos[(size_t) d] = p.largos[(size_t) q].load(); p.patron = d; });
+        boton (ritmos, "Ritmos", [this] { menuRitmos(); }); ritmos.setTooltip (tx ("Ritmos típicos ya hechos. Los sonidos no cambian"));
         for (int q = 0; q < kPatrones; ++q) boton (patrones[(size_t) q], juce::String::charToString ((juce::juce_wchar) ('A' + q)), [this, q] { p.patron = q; }), patrones[(size_t) q].setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86));
         for (int s = 0; s < kPads; ++s) boton (pads[(size_t) s], "", [this, s] { p.probar (s); elegir (s); });
         boton (cargar, "Cargar sample", [this] { selector = std::make_unique<juce::FileChooser> ("Elige un sample", juce::File(), "*.wav;*.mp3;*.flac;*.aif;*.aiff;*.ogg"); selector->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) p.cargarSample (elegido, c.getResult()); }); });
@@ -129,6 +98,17 @@ public:
         elegido = s;
         for (int a = 1; a < kAjustes; ++a) perillas[(size_t) (a - 1)].unir (p.arbol, Procesador::id (s, a), tx (kDefs[a].nombre), colorPad (s));
         refrescar(); repaint();
+    }
+    void ponerRitmo (int cual)
+    {
+        const auto& r = olimpo::ritmosBateria()[(size_t) cual]; const auto q = (size_t) p.patron.load(); const int l = p.largos[q];
+        for (int s = 0; s < 6; ++s) { const int n = (int) std::strlen (r.pads[s]); for (int i = 0; i < kPasos; ++i) { const char c = n > 0 && i < l ? r.pads[s][i % n] : (char) 46; p.pasos[q][(size_t) s][(size_t) i] = (juce::uint8) (c == 120 ? 110 : c == 111 ? 60 : 0); } }
+    }
+    void menuRitmos()
+    {
+        juce::PopupMenu m; std::vector<std::pair<juce::String, juce::PopupMenu>> g; const auto& l = olimpo::ritmosBateria();
+        for (int i = 0; i < (int) l.size(); ++i) { const auto n = tx (l[(size_t) i].grupo); if (g.empty() || g.back().first != n) g.push_back ({ n, {} }); g.back().second.addItem (tx (l[(size_t) i].nombre), [this, i] { ponerRitmo (i); }); }
+        for (auto& x : g) m.addSubMenu (x.first, x.second); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (ritmos));
     }
     void refrescar()
     {
@@ -183,7 +163,7 @@ public:
         kit.setBounds (alto.removeFromRight (200).withTrimmedRight (14)); 
         auto fila = getLocalBounds().withTrimmedTop (74).withHeight (26).reduced (14, 0); fila.removeFromLeft (150);
         for (auto& b : patrones) { b.setBounds (fila.removeFromLeft (38)); fila.removeFromLeft (4); }
-        fila.removeFromLeft (10); largo.setBounds (fila.removeFromLeft (84)); fila.removeFromLeft (6); copiar.setBounds (fila.removeFromLeft (140)); fila.removeFromLeft (6); vaciar.setBounds (fila.removeFromLeft (76));
+        fila.removeFromLeft (10); largo.setBounds (fila.removeFromLeft (84)); fila.removeFromLeft (6); copiar.setBounds (fila.removeFromLeft (140)); fila.removeFromLeft (6); vaciar.setBounds (fila.removeFromLeft (76)); fila.removeFromLeft (6); ritmos.setBounds (fila.removeFromLeft (84));
         const juce::Rectangle<int> zona (14, 110, getWidth() - 28, 320); auto izquierda = zona; auto nombres = izquierda.removeFromLeft (142); izquierda.removeFromLeft (8); rejilla.setBounds (izquierda);
         for (int s = 0; s < kPads; ++s) pads[(size_t) s].setBounds (nombres.removeFromTop (40).reduced (0, 2));
         auto abajo = juce::Rectangle<int> (30, 454, getWidth() - 56, 216); auto lado = abajo.removeFromLeft (180);
@@ -194,7 +174,7 @@ public:
     }
 private:
     Procesador& p; Aspecto aspecto; Rejilla rejilla; int elegido = 0; juce::TooltipWindow ayuda { this };
-    juce::TextButton tocar, modo, largo, vaciar, copiar, cargar; std::array<juce::TextButton, kPatrones> patrones; std::array<juce::TextButton, kPads> pads;
+    juce::TextButton tocar, modo, largo, vaciar, copiar, cargar, ritmos; std::array<juce::TextButton, kPatrones> patrones; std::array<juce::TextButton, kPads> pads;
     juce::ComboBox kit, sonido, tipo; std::array<Perilla, kAjustes - 1> perillas; std::array<Perilla, 5> generales; std::unique_ptr<juce::FileChooser> selector;
 };
 

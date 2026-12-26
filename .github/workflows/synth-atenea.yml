@@ -1,7 +1,7 @@
 name: Synth Atenea
 on:
   push:
-    paths: ['SynthAtenea/**', '.github/workflows/synth-atenea.yml']
+    paths: ['Comun/*.h', 'SynthAtenea/**', '.github/workflows/synth-atenea.yml']
   workflow_dispatch:
 permissions:
   contents: read

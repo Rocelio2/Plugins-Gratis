@@ -1,7 +1,7 @@
 name: Hefesto
 on:
   push:
-    paths: ['Hefesto/**', '.github/workflows/hefesto.yml']
+    paths: ['Comun/*.h', 'Hefesto/**', '.github/workflows/hefesto.yml']
   workflow_dispatch:
 permissions:
   contents: read

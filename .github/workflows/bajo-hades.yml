@@ -1,7 +1,7 @@
 name: Bajo Hades
 on:
   push:
-    paths: ['BajoHades/**', '.github/workflows/bajo-hades.yml']
+    paths: ['Comun/*.h', 'BajoHades/**', '.github/workflows/bajo-hades.yml']
   workflow_dispatch:
 permissions:
   contents: read
