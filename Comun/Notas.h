@@ -1,5 +1,7 @@
 #pragma once
 #include "Teoria.h"
+#include <map>
+#include <set>
 
 // Lo que se puede hacer con las notas sin mirar la ventana: divisiones, arpegios, azar y ritmos ya hechos
 namespace olimpo
@@ -24,9 +26,18 @@ inline const std::vector<Division>& divisiones()
 }
 inline int divisionDe (double negras) { int c = 0; double d = 1e9; for (int i = 0; i < (int) divisiones().size(); ++i) if (const double x = std::abs (divisiones()[(size_t) i].negras - negras); x < d) { d = x; c = i; } return c; }
 
-//==== Arpegiador
-enum ModoArpegio { arpSube, arpBaja, arpSubeBaja, arpBajaSube, arpDentro, arpFuera, arpPedal, arpAzar, arpAcorde, kArpegios };
-inline const char* nombreArpegio (int m) { static const char* n[] { "Sube", "Baja", "Sube y baja", "Baja y sube", "De fuera a dentro", "De dentro a fuera", "Bajo fijo", "Al azar", "Acorde repetido" }; return n[juce::jlimit (0, (int) kArpegios - 1, m)]; }
+//==== Arpegiador. El numero de cada forma se guarda en los proyectos: las nuevas, siempre al final
+enum ModoArpegio { arpSube, arpBaja, arpSubeBaja, arpBajaSube, arpDentro, arpFuera, arpPedal, arpAzar, arpAcorde,
+    arpSaltos, arpEscalera, arpCascada, arpRepetidas, arpAgudo, arpAlberti, arpOctavas, arpPares, arpGalope, arpTres, arpSilencios, arpSincopa, arpRafaga, arpVals, arpBajoAcorde, arpCortado, arpAzarSilencios, kArpegios };
+struct FormaArpegio { const char* grupo; const char* nombre; };
+inline const FormaArpegio& formaArpegio (int m)
+{
+    static const FormaArpegio f[] { { "Clásicas", "Sube" }, { "Clásicas", "Baja" }, { "Clásicas", "Sube y baja" }, { "Clásicas", "Baja y sube" }, { "Clásicas", "De fuera a dentro" }, { "Clásicas", "De dentro a fuera" }, { "Clásicas", "Bajo fijo" }, { "Clásicas", "Al azar" }, { "Con acordes", "Acorde repetido" },
+        { "Dibujos", "A saltos" }, { "Dibujos", "Escalera que sube" }, { "Dibujos", "Escalera que baja" }, { "Dibujos", "Cada nota dos veces" }, { "Dibujos", "Agudo fijo" }, { "Dibujos", "Piano clásico" }, { "Dibujos", "Con salto de octava" }, { "Con acordes", "Notas de dos en dos" },
+        { "Con ritmo", "Galope" }, { "Con ritmo", "Tres, tres, dos" }, { "Con ritmo", "Con silencios" }, { "Con ritmo", "A contratiempo" }, { "Con ritmo", "Ráfagas" }, { "Con acordes", "Vals: bajo y dos acordes" }, { "Con acordes", "Bajo y acorde" }, { "Con acordes", "Acorde a cortes" }, { "Con ritmo", "Al azar con silencios" } };
+    static_assert (sizeof (f) / sizeof (f[0]) == kArpegios, "falta el nombre de una forma"); return f[juce::jlimit (0, (int) kArpegios - 1, m)];
+}
+inline const char* nombreArpegio (int m) { return formaArpegio (m).nombre; }
 
 inline std::vector<Nota> arpegiar (std::vector<Nota> in, int modo, double paso, int octavas, double puerta, int semilla = 1)
 {
@@ -37,18 +48,97 @@ inline std::vector<Nota> arpegiar (std::vector<Nota> in, int modo, double paso, 
         size_t z = i; const double ini = in[i].inicio; double fin = ini; std::vector<Nota> acorde; while (z < in.size() && in[z].inicio < ini + 0.06) { fin = juce::jmax (fin, in[z].inicio + in[z].largo); acorde.push_back (in[z]); ++z; }
         if (z < in.size()) fin = juce::jmin (fin, in[z].inicio); i = z;
         std::sort (acorde.begin(), acorde.end(), [] (auto& a, auto& b) { return a.tono < b.tono; }); std::vector<Nota> s; for (int o = 0; o < juce::jlimit (1, 4, octavas); ++o) for (auto n : acorde) if ((n.tono += 12 * o) < 128) s.push_back (n);
-        const int n = (int) s.size(); std::vector<int> orden; auto sube = [&] { for (int k = 0; k < n; ++k) orden.push_back (k); }; auto baja = [&] { for (int k = n; --k >= 0;) orden.push_back (k); };
-        if (modo == arpSube || modo == arpAzar) sube(); else if (modo == arpBaja) baja();
-        else if (modo == arpSubeBaja) { sube(); for (int k = n - 1; --k > 0;) orden.push_back (k); } else if (modo == arpBajaSube) { baja(); for (int k = 1; k < n - 1; ++k) orden.push_back (k); }
-        else if (modo == arpDentro || modo == arpFuera) { for (int a = 0, b = n - 1; a <= b; ++a, --b) { orden.push_back (a); if (b != a) orden.push_back (b); } if (modo == arpFuera) std::reverse (orden.begin(), orden.end()); }
-        else if (modo == arpPedal) { if (n == 1) orden = { 0 }; for (int k = 1; k < n; ++k) { orden.push_back (0); orden.push_back (k); } }
-        int k = 0, antes = -1; for (double t = ini; t < fin - 1e-6; t += paso, ++k)
+        // orden: lo que suena en cada golpe. ritmo: cuantos pasos dura cada uno, y en negativo los silencios
+        const int n = (int) s.size(); std::vector<std::vector<int>> orden; std::vector<int> ritmo { 1 }; auto una = [&] (int k) { orden.push_back ({ juce::jlimit (0, n - 1, k) }); }; auto sube = [&] { for (int k = 0; k < n; ++k) una (k); }; auto baja = [&] { for (int k = n; --k >= 0;) una (k); }; std::vector<int> todo; for (int k = 0; k < n; ++k) todo.push_back (k); auto sinBajo = todo; if (n > 1) sinBajo.erase (sinBajo.begin());
+        switch (modo)
         {
-            const double l = juce::jmax (0.02, juce::jmin (paso * puerta, fin - t)); if (modo == arpAcorde) { for (auto x : acorde) { x.inicio = t; x.largo = l; r.push_back (x); } continue; }
-            int q = orden[(size_t) (k % (int) orden.size())]; if (modo == arpAzar && n > 1) do q = azar.nextInt (n); while (q == antes); antes = q; auto x = s[(size_t) q]; x.inicio = t; x.largo = l; r.push_back (x);
+            case arpBaja: baja(); break;
+            case arpSubeBaja: sube(); for (int k = n - 1; --k > 0;) una (k); break;
+            case arpBajaSube: baja(); for (int k = 1; k < n - 1; ++k) una (k); break;
+            case arpDentro: case arpFuera: for (int a = 0, b = n - 1; a <= b; ++a, --b) { una (a); if (b != a) una (b); } if (modo == arpFuera) std::reverse (orden.begin(), orden.end()); break;
+            case arpPedal: if (n == 1) una (0); for (int k = 1; k < n; ++k) { una (0); una (k); } break;
+            case arpAgudo: if (n == 1) una (0); for (int k = 0; k < n - 1; ++k) { una (k); una (n - 1); } break;
+            case arpAcorde: orden.push_back (todo); break;
+            case arpSaltos: if (n < 3) sube(); else for (int k = 0; k + 2 < n; ++k) { una (k); una (k + 2); } if (n >= 3) una (1); break;
+            case arpEscalera: if (n < 3) sube(); else for (int k = 0; k + 2 < n; ++k) for (int q = 0; q < 3; ++q) una (k + q); if (n == 3) { una (1); } break;
+            case arpCascada: if (n < 3) baja(); else for (int k = n - 1; k >= 2; --k) for (int q = 0; q < 3; ++q) una (k - q); if (n == 3) { una (1); } break;
+            case arpRepetidas: for (int k = 0; k < n; ++k) { una (k); una (k); } break;
+            case arpAlberti: una (0); una (n - 1); una (n / 2); una (n - 1); break;
+            case arpOctavas: { const auto t = s; for (auto x : t) { x.tono = juce::jmin (127, x.tono + 12); s.push_back (x); } for (int k = 0; k < n; ++k) { orden.push_back ({ k }); orden.push_back ({ k + n }); } break; }
+            case arpPares: if (n < 3) orden.push_back (todo); else for (int k = 0; k + 1 < n; ++k) orden.push_back ({ k, k + 1 }); break;
+            case arpGalope: sube(); ritmo = { 2, 1, 1 }; break;
+            case arpTres: sube(); ritmo = { 3, 3, 2 }; break;
+            case arpSilencios: sube(); ritmo = { 1, 1, -1, 1, 1, -1, 1, -1 }; break;
+            case arpSincopa: sube(); ritmo = { 1, -1, -1, 1, -1, 1, 1, -1 }; break;
+            case arpRafaga: sube(); ritmo = { 1, 1, 1, 1, -4 }; break;
+            case arpVals: una (0); orden.push_back (sinBajo); orden.push_back (sinBajo); break;
+            case arpBajoAcorde: una (0); orden.push_back (sinBajo); break;
+            case arpCortado: orden.push_back (todo); ritmo = { 1, -1, 1, 1, -1, 1, 1, -1 }; break;
+            case arpAzarSilencios: sube(); break;
+            default: sube(); break;
+        }
+        int k = 0, antes = -1; size_t golpe = 0; for (double t = ini; t < fin - 1e-6; ++golpe)
+        {
+            const int d = ritmo[golpe % ritmo.size()]; const double dura = paso * std::abs (d), en = t; t += dura; if (d < 0 || (modo == arpAzarSilencios && golpe > 0 && azar.nextInt (100) < 35)) continue;
+            auto suenan = orden[(size_t) (k++ % (int) orden.size())]; if ((modo == arpAzar || modo == arpAzarSilencios) && n > 1) { int q; do q = azar.nextInt (n); while (q == antes); antes = q; suenan = { q }; }
+            const double l = juce::jmax (0.02, juce::jmin (dura * puerta, fin - en)); for (int q : suenan) { auto x = s[(size_t) q]; x.inicio = en; x.largo = l; r.push_back (x); }
         }
     }
     return r;
+}
+
+// Cada arpegio recuerda los acordes de los que salio y sus mandos, para cambiarlo o deshacerlo cuando se quiera.
+// Las notas solo llevan su numero. Un arpegio cambiado recibe un numero nuevo, asi que deshacer y rehacer siempre encuentran el suyo
+struct Arpegio { std::vector<Nota> acordes; int modo = 0; double paso = 0.25; int octavas = 1; double puerta = 0.85; int semilla = 1; };
+struct Arpegios
+{
+    static Arpegios& uno() { static Arpegios a; return a; }
+    int nuevo (Arpegio a) { for (auto& n : a.acordes) n.arp = 0; const juce::ScopedLock l (cerrojo); lista[++ultimo] = std::move (a); return ultimo; }
+    void poner (int id, Arpegio a) { for (auto& n : a.acordes) n.arp = 0; const juce::ScopedLock l (cerrojo); lista[id] = std::move (a); }
+    bool dar (int id, Arpegio& a) const { if (id == 0) return false; const juce::ScopedLock l (cerrojo); const auto i = lista.find (id); if (i == lista.end()) return false; a = i->second; return true; }
+private:
+    std::map<int, Arpegio> lista; int ultimo = 0; juce::CriticalSection cerrojo;
+};
+inline std::set<int> arpegiosEn (const std::vector<Nota>& v, const std::set<int>& cuales = {}) { std::set<int> s; Arpegio a; for (int i = 0; i < (int) v.size(); ++i) if ((cuales.empty() || cuales.count (i)) && s.count (v[(size_t) i].arp) == 0 && Arpegios::uno().dar (v[(size_t) i].arp, a)) s.insert (v[(size_t) i].arp); return s; }
+// Notas copiadas a otro sitio o a otro clip: su arpegio pasa a ser uno aparte, solo con los acordes de ese trozo
+inline void separarArpegios (std::vector<Nota>& v, double mueve)
+{
+    for (int id : arpegiosEn (v))
+    {
+        Arpegio a; Arpegios::uno().dar (id, a); double lo = kEterno, hi = 0; for (auto& n : v) if (n.arp == id) { lo = juce::jmin (lo, n.inicio); hi = juce::jmax (hi, n.inicio + n.largo); }
+        std::vector<Nota> c; for (auto n : a.acordes) { n.inicio += mueve; if (n.inicio >= hi - 1e-6 || n.inicio + n.largo <= lo + 1e-6) continue; if (n.inicio < lo) { n.largo -= lo - n.inicio; n.inicio = lo; } c.push_back (n); } a.acordes = c; const int otro = c.empty() ? 0 : Arpegios::uno().nuevo (a); for (auto& n : v) if (n.arp == id) n.arp = otro;
+    }
+}
+// Un arpegio entero que se mueve o cambia de tono: sus acordes van con el. Las dos listas llevan las mismas notas en el mismo orden
+inline bool seguirArpegios (const std::vector<Nota>& antes, std::vector<Nota>& ahora)
+{
+    if (antes.size() != ahora.size()) return false; bool algo = false;
+    for (int id : arpegiosEn (antes))
+    {
+        double dx = 0; int dy = 0; bool primera = true, igual = true; for (size_t i = 0; i < antes.size(); ++i) if (antes[i].arp == id) { const double x = ahora[i].inicio - antes[i].inicio; const int y = ahora[i].tono - antes[i].tono; if (primera) { dx = x; dy = y; primera = false; } else if (std::abs (x - dx) > 1e-6 || y != dy) igual = false; }
+        if (! igual || (std::abs (dx) < 1e-6 && dy == 0)) continue; Arpegio a; Arpegios::uno().dar (id, a); for (auto& n : a.acordes) { n.inicio = juce::jmax (0.0, n.inicio + dx); n.tono = juce::jlimit (0, 127, n.tono + dy); } const int otro = Arpegios::uno().nuevo (a); for (size_t i = 0; i < ahora.size(); ++i) if (antes[i].arp == id) ahora[i].arp = otro; algo = true;
+    }
+    return algo;
+}
+// En los proyectos van aparte de las notas: mandos ; que notas son suyas ; acordes
+inline String guardarArpegios (const std::vector<Nota>& v)
+{
+    String s; for (int id : arpegiosEn (v)) { Arpegio a; Arpegios::uno().dar (id, a); s << a.modo << " " << a.paso << " " << a.octavas << " " << a.puerta << " " << a.semilla << ";"; for (size_t i = 0; i < v.size(); ++i) if (v[i].arp == id) s << (int) i << " "; s << ";"; for (auto& n : a.acordes) s << n.inicio << " " << n.largo << " " << n.tono << " " << n.vel << ","; s << "|"; } return s;
+}
+inline void leerArpegios (const String& s, std::vector<Nota>& v)
+{
+    if (s.isEmpty()) return; for (auto& g : juce::StringArray::fromTokens (s, "|", ""))
+    {
+        const auto p = juce::StringArray::fromTokens (g, ";", ""); if (p.size() != 3) continue; const auto m = juce::StringArray::fromTokens (p[0], " ", ""); if (m.size() != 5) continue; Arpegio a; a.modo = juce::jlimit (0, (int) kArpegios - 1, m[0].getIntValue()); a.paso = juce::jlimit (0.05, 16.0, m[1].getDoubleValue()); a.octavas = juce::jlimit (1, 4, m[2].getIntValue()); a.puerta = juce::jlimit (0.05, 1.0, m[3].getDoubleValue()); a.semilla = m[4].getIntValue();
+        for (auto& t : juce::StringArray::fromTokens (p[2], ",", "")) { const auto x = juce::StringArray::fromTokens (t, " ", ""); if (x.size() == 4 && a.acordes.size() < 20000) a.acordes.push_back ({ juce::jmax (0.0, x[0].getDoubleValue()), juce::jmax (0.01, x[1].getDoubleValue()), juce::jlimit (0, 127, x[2].getIntValue()), juce::jlimit (0.01f, 1.f, x[3].getFloatValue()) }); }
+        if (a.acordes.empty()) continue; const int id = Arpegios::uno().nuevo (a); for (auto& t : juce::StringArray::fromTokens (p[1], " ", "")) if (t.isNotEmpty()) if (const int i = t.getIntValue(); i >= 0 && i < (int) v.size()) v[(size_t) i].arp = id;
+    }
+}
+// Para notas sueltas que ya no recuerdan de donde salieron: las de cada compas, juntas en un acorde
+inline std::vector<Nota> juntarEnAcordes (const std::vector<Nota>& v, double compas)
+{
+    std::map<int, std::map<int, Nota>> c; std::map<int, std::pair<double, double>> donde; for (auto n : v) { const int q = (int) std::floor (n.inicio / compas + 1e-6); auto& d = donde.try_emplace (q, std::make_pair (n.inicio, n.inicio + n.largo)).first->second; d.first = juce::jmin (d.first, n.inicio); d.second = juce::jmax (d.second, n.inicio + n.largo); n.arp = 0; c[q].try_emplace (n.tono, n); }
+    std::vector<Nota> r; for (auto& q : c) { const auto d = donde[q.first]; const double fin = juce::jmin ((q.first + 1) * compas, std::ceil (d.second * 2 - 1e-6) * 0.5); for (auto& x : q.second) { auto n = x.second; n.inicio = d.first; n.largo = juce::jmax (0.05, fin - d.first); r.push_back (n); } } return r;
 }
 
 //==== Azar: ninguna mano toca dos notas igual

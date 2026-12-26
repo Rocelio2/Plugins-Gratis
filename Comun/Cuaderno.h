@@ -38,12 +38,12 @@ public:
 
     juce::ValueTree arbol() const
     {
-        juce::ValueTree v ("Pauta"); String s; for (auto& n : p.notas) s << n.inicio << " " << n.largo << " " << n.tono << " " << n.vel << ";"; v.setProperty ("notas", s, nullptr); v.setProperty ("largo", p.largo, nullptr); v.setProperty ("raiz", p.raiz, nullptr); v.setProperty ("escala", p.escala, nullptr); v.setProperty ("compas", p.compas.texto(), nullptr); v.setProperty ("tempo", p.tempo, nullptr); v.setProperty ("conDaw", p.conDaw, nullptr); return v;
+        juce::ValueTree v ("Pauta"); String s; for (auto& n : p.notas) s << n.inicio << " " << n.largo << " " << n.tono << " " << n.vel << ";"; v.setProperty ("notas", s, nullptr); if (const auto a = guardarArpegios (p.notas); a.isNotEmpty()) v.setProperty ("arpegios", a, nullptr); v.setProperty ("largo", p.largo, nullptr); v.setProperty ("raiz", p.raiz, nullptr); v.setProperty ("escala", p.escala, nullptr); v.setProperty ("compas", p.compas.texto(), nullptr); v.setProperty ("tempo", p.tempo, nullptr); v.setProperty ("conDaw", p.conDaw, nullptr); return v;
     }
     void ponerArbol (const juce::ValueTree& v)
     {
         Pauta n; if (v.hasType ("Pauta")) { n.largo = juce::jlimit (1.0, 256.0, (double) v.getProperty ("largo", 4.0)); n.raiz = juce::jlimit (0, 11, (int) v["raiz"]); n.escala = juce::jlimit (0, (int) escalas().size() - 1, (int) v["escala"]); n.compas = Compas::leer (v.getProperty ("compas", "4/4").toString()); n.tempo = juce::jlimit (40.0, 240.0, (double) v.getProperty ("tempo", 120.0)); n.conDaw = v.getProperty ("conDaw", true);
-            juce::StringArray l; l.addTokens (v["notas"].toString(), ";", ""); for (auto& s : l) { const auto x = juce::StringArray::fromTokens (s, " ", ""); if (x.size() == 4 && n.notas.size() < 20000) n.notas.push_back ({ juce::jlimit (0.0, 256.0, x[0].getDoubleValue()), juce::jlimit (0.01, 256.0, x[1].getDoubleValue()), juce::jlimit (0, 127, x[2].getIntValue()), juce::jlimit (0.01f, 1.f, x[3].getFloatValue()) }); } }
+            juce::StringArray l; l.addTokens (v["notas"].toString(), ";", ""); for (auto& s : l) { const auto x = juce::StringArray::fromTokens (s, " ", ""); if (x.size() == 4 && n.notas.size() < 20000) n.notas.push_back ({ juce::jlimit (0.0, 256.0, x[0].getDoubleValue()), juce::jlimit (0.01, 256.0, x[1].getDoubleValue()), juce::jlimit (0, 127, x[2].getIntValue()), juce::jlimit (0.01f, 1.f, x[3].getFloatValue()) }); } leerArpegios (v["arpegios"].toString(), n.notas); }
         p = n; atras.clear(); adelante.clear(); publicar(); ++revision;
     }
 

@@ -14,5 +14,5 @@ namespace olimpo
 {
 using juce::String;
 inline constexpr double kEterno = 1.0e9;
-struct Nota { double inicio = 0, largo = 1; int tono = 60; float vel = 0.8f; }; // en negras
+struct Nota { double inicio = 0, largo = 1; int tono = 60; float vel = 0.8f; int arp = 0; }; // en negras. arp: de que arpegio sale, ver Arpegio en Notas.h
 }

@@ -86,7 +86,7 @@ public:
         else { if (elegidas.count (i) == 0) { if (! m.mods.isCommandDown()) elegidas.clear(); elegidas.insert (i); } agarrada = i; modo = caja ((*k)[(size_t) i]).getRight() - m.position.x < 7 ? estirar : mover; escuchar ((*k)[(size_t) i].tono, (*k)[(size_t) i].vel);
             if (m.mods.isShiftDown() && modo == mover) // con Mayus se arrastra una copia
             {
-                std::vector<Nota> v; int cual = 0; for (int q : elegidas) if (q < (int) k->size()) { if (q == i) cual = (int) v.size(); v.push_back ((*k)[(size_t) q]); } const int base = (int) k->size(); d.cambiar ([&] { k->insert (k->end(), v.begin(), v.end()); }, true); elegidas.clear(); for (int q = 0; q < (int) v.size(); ++q) elegidas.insert (base + q); agarrada = base + cual; copiando = true; primera = false;
+                std::vector<Nota> v; int cual = 0; for (int q : elegidas) if (q < (int) k->size()) { if (q == i) cual = (int) v.size(); v.push_back ((*k)[(size_t) q]); } separarArpegios (v, 0); const int base = (int) k->size(); d.cambiar ([&] { k->insert (k->end(), v.begin(), v.end()); }, true); elegidas.clear(); for (int q = 0; q < (int) v.size(); ++q) elegidas.insert (base + q); agarrada = base + cual; copiando = true; primera = false;
             }
         }
         originales = *k; repaint();
@@ -102,7 +102,7 @@ public:
         else { const double dx = juce::jmax (ajustar (o.inicio + q), 0.0) - o.inicio; const int dy = tono (m.position.y) - tono (ancla.y); d.cambiar ([&] { for (int i : elegidas) { auto& n = (*k)[(size_t) i]; n = originales[(size_t) i]; n.inicio = juce::jlimit (0.0, juce::jmax (0.0, d.largo() - 0.05), n.inicio + dx); n.tono = juce::jlimit (0, 127, n.tono + dy); if (soloEscala && dy != 0 && ! ritmo()) n.tono = ajustarAEscala (n.tono, raiz(), esc()); } }, primera); if (const int t = (*k)[(size_t) agarrada].tono; t != sonando) escuchar (t); }
         primera = false; repaint();
     }
-    void mouseUp (const juce::MouseEvent&) override { callar(); if (auto* k = d.notas(); copiando && k != nullptr && agarrada < (int) k->size() && agarrada < (int) originales.size() && k->size() >= elegidas.size() && (*k)[(size_t) agarrada].inicio == originales[(size_t) agarrada].inicio && (*k)[(size_t) agarrada].tono == originales[(size_t) agarrada].tono) { d.cambiar ([&] { k->resize (k->size() - elegidas.size()); }, false); elegidas.clear(); modo = nada; } copiando = false; if (auto* k = d.notas(); modo == mover && agarrada >= 0 && k != nullptr && agarrada < (int) k->size()) ultimo = (*k)[(size_t) agarrada].largo; modo = nada; repaint(); }
+    void mouseUp (const juce::MouseEvent&) override { callar(); if (auto* k = d.notas(); copiando && k != nullptr && agarrada < (int) k->size() && agarrada < (int) originales.size() && k->size() >= elegidas.size() && (*k)[(size_t) agarrada].inicio == originales[(size_t) agarrada].inicio && (*k)[(size_t) agarrada].tono == originales[(size_t) agarrada].tono) { d.cambiar ([&] { k->resize (k->size() - elegidas.size()); }, false); elegidas.clear(); modo = nada; } copiando = false; if (auto* k = d.notas(); modo == mover && k != nullptr && ! d.bloqueado()) if (auto v = *k; seguirArpegios (originales, v)) d.cambiar ([&] { *k = v; }, false); if (auto* k = d.notas(); modo == mover && agarrada >= 0 && k != nullptr && agarrada < (int) k->size()) ultimo = (*k)[(size_t) agarrada].largo; modo = nada; repaint(); }
     void mouseWheelMove (const juce::MouseEvent& m, const juce::MouseWheelDetails& w) override
     {
         if (m.mods.isCommandDown()) { const double b = beat (m.position.x); zoom = juce::jlimit (8.0, 300.0, zoom * (1 + w.deltaY)); desde = juce::jmax (0.0, b - (m.position.x - (float) kTeclas) / zoom); } else if (m.mods.isAltDown()) { const int t = tono (m.position.y); fila = juce::jlimit (8, 30, fila + (w.deltaY + w.deltaX > 0 ? 1 : -1)); abajo = juce::jlimit (0, maximo(), t - (int) (((float) (kRegla + altoNotas()) - m.position.y) / (float) fila)); } else if (m.mods.isShiftDown() || std::abs (w.deltaX) > std::abs (w.deltaY)) desde = juce::jmax (0.0, desde - (w.deltaX + w.deltaY) * 200 / zoom); else abajo = juce::jlimit (0, maximo(), abajo + (w.deltaY > 0 ? 3 : -3)); repaint();
@@ -117,10 +117,13 @@ public:
     {
         auto* k = d.notas(); if (k == nullptr || k->empty() || d.bloqueado()) return; std::vector<Nota> v; for (int i = 0; i < (int) k->size(); ++i) if (elegidas.empty() || elegidas.count (i)) v.push_back ((*k)[(size_t) i]); if (v.empty()) return; double a = kEterno, z = 0; for (auto& n : v) { a = juce::jmin (a, n.inicio); z = juce::jmax (z, n.inicio + n.largo); }
         const double q = d.compas().pulso(), salto = juce::jmax (q, std::ceil ((z - std::floor (a / q + 1e-6) * q) / q - 1e-6) * q); bool alargado = false; if (z + salto > d.largo() + 1e-6) { alargado = d.alargar (z + salto - 0.01); k = d.notas(); if (k == nullptr) return; }
-        elegidas.clear(); d.cambiar ([&] { for (auto n : v) { n.inicio += salto; if (n.inicio < d.largo() - 0.01) { elegidas.insert ((int) k->size()); k->push_back (n); } } }, ! alargado); repaint();
+        for (auto& n : v) n.inicio += salto; separarArpegios (v, salto); elegidas.clear(); d.cambiar ([&] { for (auto n : v) { if (n.inicio < d.largo() - 0.01) { elegidas.insert ((int) k->size()); k->push_back (n); } } }, ! alargado); repaint();
     }
     void borrarElegidas() { auto* k = d.notas(); if (k == nullptr || elegidas.empty() || d.bloqueado()) return; std::vector<Nota> n; for (int i = 0; i < (int) k->size(); ++i) if (! elegidas.count (i)) n.push_back ((*k)[(size_t) i]); poner (n, true); }
     void todoAEscala() { auto* k = d.notas(); if (k == nullptr || ritmo() || d.bloqueado()) return; d.cambiar ([&] { for (auto& n : *k) n.tono = ajustarAEscala (n.tono, raiz(), esc()); }, true); repaint(); }
+    // Los arpegios elegidos (o todos) vuelven a ser los acordes con los que se hicieron
+    bool volverAcordes() { auto* k = d.notas(); if (k == nullptr || d.bloqueado()) return false; const auto cuales = arpegiosEn (*k, elegidas); if (cuales.empty()) return false; std::vector<Nota> n; for (auto& x : *k) if (cuales.count (x.arp) == 0) n.push_back (x); for (int id : cuales) { Arpegio a; Arpegios::uno().dar (id, a); for (auto& x : a.acordes) if (x.inicio < d.largo() - 0.01) n.push_back (x); } return poner (n, true); }
+    void juntar() { auto* k = d.notas(); if (k == nullptr || d.bloqueado()) return; std::vector<Nota> n, v; for (int i = 0; i < (int) k->size(); ++i) (elegidas.empty() || elegidas.count (i) ? v : n).push_back ((*k)[(size_t) i]); for (auto& x : juntarEnAcordes (v, d.compas().negras())) n.push_back (x); poner (n, true); }
     void cuadrar() { auto* k = d.notas(); if (k == nullptr || d.bloqueado()) return; d.cambiar ([&] { for (int i = 0; i < (int) k->size(); ++i) if (elegidas.empty() || elegidas.count (i)) (*k)[(size_t) i].inicio = juce::jmin (ajustar ((*k)[(size_t) i].inicio), juce::jmax (0.0, d.largo() - rejilla)); }, true); repaint(); }
     bool keyPressed (const juce::KeyPress& t) override
     {
@@ -128,8 +131,8 @@ public:
         if (t == juce::KeyPress ('a', ctrl, 0)) { for (int i = 0; i < (int) k->size(); ++i) elegidas.insert (i); repaint(); return true; }
         if (t == juce::KeyPress ('d', ctrl, 0) || t == juce::KeyPress ('b', ctrl, 0)) { duplicar(); return true; }
         if (t == juce::KeyPress ('c', ctrl, 0) || t == juce::KeyPress ('x', ctrl, 0)) { copia.clear(); for (int i : elegidas) if (i < (int) k->size()) copia.push_back ((*k)[(size_t) i]); if (t.getKeyCode() == 'x' || t.getKeyCode() == 'X') borrarElegidas(); return true; }
-        if (t == juce::KeyPress ('v', ctrl, 0)) { if (copia.empty() || d.bloqueado()) return true; double a = kEterno; for (auto& n : copia) a = juce::jmin (a, n.inicio); const double en = juce::jlimit (0.0, juce::jmax (0.0, d.largo() - 0.05), ajustar (d.posicion())); elegidas.clear(); d.cambiar ([&] { for (auto n : copia) { n.inicio += en - a; if (n.inicio < d.largo()) { elegidas.insert ((int) k->size()); k->push_back (n); } } }, true); repaint(); return true; }
-        const bool sube = t.getKeyCode() == juce::KeyPress::upKey, baja = t.getKeyCode() == juce::KeyPress::downKey; if ((sube || baja) && ! elegidas.empty() && ! d.bloqueado()) { const int q = (sube ? 1 : -1) * (t.getModifiers().isShiftDown() ? 12 : 1); d.cambiar ([&] { for (int i : elegidas) if (i < (int) k->size()) (*k)[(size_t) i].tono = juce::jlimit (0, 127, (*k)[(size_t) i].tono + q); }, true); repaint(); return true; } return false;
+        if (t == juce::KeyPress ('v', ctrl, 0)) { if (copia.empty() || d.bloqueado()) return true; double a = kEterno; for (auto& n : copia) a = juce::jmin (a, n.inicio); const double en = juce::jlimit (0.0, juce::jmax (0.0, d.largo() - 0.05), ajustar (d.posicion())); auto v = copia; for (auto& n : v) n.inicio += en - a; separarArpegios (v, en - a); elegidas.clear(); d.cambiar ([&] { for (auto n : v) { if (n.inicio < d.largo()) { elegidas.insert ((int) k->size()); k->push_back (n); } } }, true); repaint(); return true; }
+        const bool sube = t.getKeyCode() == juce::KeyPress::upKey, baja = t.getKeyCode() == juce::KeyPress::downKey; if ((sube || baja) && ! elegidas.empty() && ! d.bloqueado()) { const int q = (sube ? 1 : -1) * (t.getModifiers().isShiftDown() ? 12 : 1); auto v = *k; for (int i : elegidas) if (i < (int) v.size()) v[(size_t) i].tono = juce::jlimit (0, 127, v[(size_t) i].tono + q); seguirArpegios (*k, v); d.cambiar ([&] { *k = v; }, true); repaint(); return true; } return false;
     }
     std::set<int> encendidas; Dueno& d; // encendidas: las que se tocan con el teclado del ordenador
 private:
@@ -146,28 +149,46 @@ public:
         if (azar) { barra (a, 0, 100, 1, 35, " %"); barra (b, 0, 100, 1, 0, " %"); boton.setButtonText ("Otra vez"); boton.onClick = [this] { ++semilla; aplicar(); }; }
         else
         {
-            for (int i = 0; i < kArpegios; ++i) modo.addItem (tx (nombreArpegio (i)), i + 1); modo.setSelectedId (1, juce::dontSendNotification); for (int i = 0; i < (int) divisiones().size(); ++i) paso.addItem (divisiones()[(size_t) i].nombre, i + 1); paso.setSelectedId (divisionDe (0.25) + 1, juce::dontSendNotification);
+            for (const char* g : { "Clásicas", "Dibujos", "Con ritmo", "Con acordes" }) { modo.addSectionHeading (tx (g)); for (int i = 0; i < kArpegios; ++i) if (std::strcmp (formaArpegio (i).grupo, g) == 0) modo.addItem (tx (nombreArpegio (i)), i + 1); } modo.setSelectedId (1, juce::dontSendNotification); for (int i = 0; i < (int) divisiones().size(); ++i) paso.addItem (divisiones()[(size_t) i].nombre, i + 1); paso.setSelectedId (divisionDe (0.25) + 1, juce::dontSendNotification);
             modo.onChange = paso.onChange = [this] { aplicar(); }; addAndMakeVisible (modo); addAndMakeVisible (paso); barra (a, 1, 4, 1, 1, ""); barra (b, 10, 100, 1, 85, " %"); boton.setButtonText ("Cambiar el azar"); boton.onClick = [this] { ++semilla; aplicar(); };
+            volver.setButtonText ("Volver a los acordes"); volver.onClick = [this] { quitar(); }; addAndMakeVisible (volver); preparar();
         }
-        addAndMakeVisible (boton); setSize (330, azar ? 122 : 188); aplicar();
+        addAndMakeVisible (boton); setSize (330, azar ? 122 : 208); if (! yaEra) aplicar();
     }
     ~Herramienta() override { setLookAndFeel (nullptr); }
     void aplicar()
     {
         if (rollo == nullptr) return; std::vector<Nota> n;
         if (esAzar) n = alAzar (antes, cuales, a.getValue() * 0.01, b.getValue() * 0.01, semilla, rollo->d.largo());
-        else { std::vector<Nota> dentro; for (int i = 0; i < (int) antes.size(); ++i) (cuales.empty() || cuales.count (i) ? dentro : n).push_back (antes[(size_t) i]); for (auto& x : arpegiar (dentro, modo.getSelectedId() - 1, divisiones()[(size_t) juce::jmax (0, paso.getSelectedId() - 1)].negras, (int) a.getValue(), b.getValue() * 0.01, semilla)) n.push_back (x); }
+        else
+        {
+            n = fuera; for (auto& g : grupos)
+            {
+                Arpegio q; q.acordes = g.acordes; q.modo = modo.getSelectedId() - 1; q.paso = divisiones()[(size_t) juce::jmax (0, paso.getSelectedId() - 1)].negras; q.octavas = (int) a.getValue(); q.puerta = b.getValue() * 0.01; q.semilla = semilla;
+                if (g.id == 0) g.id = Arpegios::uno().nuevo (q); else Arpegios::uno().poner (g.id, q); for (auto x : arpegiar (q.acordes, q.modo, q.paso, q.octavas, q.puerta, q.semilla)) if (x.inicio < rollo->d.largo() - 0.001) { x.arp = g.id; n.push_back (x); }
+            }
+        }
         if (rollo->poner (n, primera)) primera = false;
     }
-    void paint (juce::Graphics& g) override { static const char* q[2][4] { { "Orden", "Velocidad", "Octavas", "Largo" }, { "Fuerza", "Tiempo", "", "" } }; for (int i = 0; i < (esAzar ? 2 : 4); ++i) rotulo (g, q[esAzar][i], { 10, 10 + i * 34, 80, 26 }, 13.5f, col::crema); if (esAzar) rotulo (g, cuales.empty() ? "En todas las notas" : "En las notas elegidas", { 10, 84, 160, 26 }, 12.f, col::tenue); }
-    void resized() override { auto r = getLocalBounds().reduced (10); auto f = [&] (juce::Component& c) { c.setBounds (r.removeFromTop (26).withTrimmedLeft (80)); r.removeFromTop (8); }; if (! esAzar) { f (modo); f (paso); } f (a); f (b); boton.setBounds (r.removeFromTop (26).removeFromRight (130)); }
-    juce::ComboBox modo, paso; juce::Slider a, b;
+    // Los acordes de siempre, sin arpegio. Si luego se mueve un mando, vuelve a arpegiar
+    void quitar() { if (rollo == nullptr) return; auto n = fuera; for (auto& g : grupos) for (auto x : g.acordes) if (x.inicio < rollo->d.largo() - 0.01) { x.arp = 0; n.push_back (x); } if (rollo->poner (n, primera)) primera = false; }
+    // Lo que ya es un arpegio se cambia desde sus acordes, y la ventana se abre con sus mandos. Lo demas se arpegia por primera vez
+    void preparar()
+    {
+        const auto ya = arpegiosEn (antes, cuales); std::vector<Nota> sueltas; for (int i = 0; i < (int) antes.size(); ++i) { const auto& n = antes[(size_t) i]; if (ya.count (n.arp)) continue; (cuales.empty() ? ya.empty() : cuales.count (i) > 0) ? sueltas.push_back (n) : fuera.push_back (n); }
+        for (int id : ya) { Arpegio q; Arpegios::uno().dar (id, q); if (grupos.empty()) { modo.setSelectedId (q.modo + 1, juce::dontSendNotification); paso.setSelectedId (divisionDe (q.paso) + 1, juce::dontSendNotification); a.setValue (q.octavas, juce::dontSendNotification); b.setValue (q.puerta * 100, juce::dontSendNotification); semilla = q.semilla; } grupos.push_back ({ 0, q.acordes }); }
+        yaEra = ! ya.empty() && sueltas.empty(); if (! sueltas.empty()) grupos.push_back ({ 0, sueltas });
+    }
+    void paint (juce::Graphics& g) override { if (! esAzar) rotulo (g, tx (yaEra ? "Cambiando el arpegio que ya tenías" : "Tus acordes quedan guardados: puedes volver siempre"), { 10, 182, 310, 18 }, 12.f, col::tenue); static const char* q[2][4] { { "Orden", "Velocidad", "Octavas", "Largo" }, { "Fuerza", "Tiempo", "", "" } }; for (int i = 0; i < (esAzar ? 2 : 4); ++i) rotulo (g, q[esAzar][i], { 10, 10 + i * 34, 80, 26 }, 13.5f, col::crema); if (esAzar) rotulo (g, cuales.empty() ? "En todas las notas" : "En las notas elegidas", { 10, 84, 160, 26 }, 12.f, col::tenue); }
+    void resized() override { auto r = getLocalBounds().reduced (10); auto f = [&] (juce::Component& c) { c.setBounds (r.removeFromTop (26).withTrimmedLeft (80)); r.removeFromTop (8); }; if (! esAzar) { f (modo); f (paso); } f (a); f (b); auto u = r.removeFromTop (26); boton.setBounds (u.removeFromRight (130)); if (! esAzar) volver.setBounds (u.removeFromLeft (168)); }
+    juce::ComboBox modo, paso; juce::Slider a, b; Boton volver;
 private:
+    struct Grupo { int id; std::vector<Nota> acordes; }; std::vector<Grupo> grupos; std::vector<Nota> fuera; bool yaEra = false;
     void barra (juce::Slider& s, double lo, double hi, double q, double v, const char* fin) { s.setSliderStyle (juce::Slider::LinearBar); s.setRange (lo, hi, q); s.setValue (v, juce::dontSendNotification); s.setTextValueSuffix (fin); s.setColour (juce::Slider::trackColourId, juce::Colour (0xff3f9c86)); s.onValueChange = [this] { aplicar(); }; addAndMakeVisible (s); }
     SafePointer<Rollo> rollo; bool esAzar, primera = true; hefesto::Aspecto aspecto; std::vector<Nota> antes; std::set<int> cuales; int semilla = 1; Boton boton;
 };
 
-class PanelRollo : public juce::Component // El piano roll con su barra de mandos
+class PanelRollo : public juce::Component, private juce::Timer // El piano roll con su barra de mandos
 {
 public:
     explicit PanelRollo (Dueno& x) : rollo (x), d (x)
@@ -177,7 +198,7 @@ public:
         acorde.addItem ("Notas sueltas", 1); grupo = {}; for (int i = 0; i < (int) acordes().size(); ++i) { const auto& q = acordes()[(size_t) i]; if (tx (q.grupo) != grupo) acorde.addSectionHeading (grupo = tx (q.grupo)); acorde.addItem (tx (q.nombre) + (String (q.simbolo).isEmpty() ? "" : "  (" + tx (q.simbolo) + ")"), i + 2); } acorde.setSelectedId (1, juce::dontSendNotification); acorde.onChange = [this] { rollo.sello = acorde.getSelectedId() - 2; }; acorde.setTooltip (tx ("Elige un acorde y cada clic lo pondrá completo"));
         for (int i = 0; i < (int) divisiones().size(); ++i) paso.addItem (divisiones()[(size_t) i].nombre, i + 1); paso.setSelectedId (divisionDe (0.25) + 1, juce::dontSendNotification); paso.onChange = [this] { rollo.rejilla = divisiones()[(size_t) juce::jmax (0, paso.getSelectedId() - 1)].negras; rollo.repaint(); }; paso.setTooltip (tx ("División de la rejilla"));
         auto boton = [this] (Boton& b, const char* ayuda, std::function<void()> f) { b.setTooltip (tx (ayuda)); b.onClick = std::move (f); addAndMakeVisible (b); };
-        boton (solo, "Las notas nuevas y las que tocas con el teclado caen siempre dentro de la escala", [this] { rollo.soloEscala = ! rollo.soloEscala; poner(); }); boton (mas, "Ritmos ya hechos, arpegio, azar, cuadrar y corregir a la escala", [this] { menuHerramientas(); });
+        boton (solo, "Las notas nuevas y las que tocas con el teclado caen siempre dentro de la escala", [this] { rollo.soloEscala = ! rollo.soloEscala; poner(); }); boton (arpegio, "Toca los acordes nota a nota. Si ya hay un arpegio, lo cambia o vuelve a los acordes. Elige una de sus notas para cambiar solo ese", [this] { herramienta (false); }); arpegio.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffc9861c)); startTimerHz (4); boton (mas, "Ritmos ya hechos, arpegio, azar, cuadrar y corregir a la escala", [this] { menuHerramientas(); });
         const char* th[] { "Lápiz", "Elegir", "Borrar", "Cortar" }; const char* ah[] { "Clic: poner una nota. Arrastra para moverla y su borde para alargarla. Clic derecho: borrar. Con Mayús arrastras una copia", "Arrastra un cuadro para elegir varias notas", "Pasa por encima de las notas para borrarlas", "Clic en una nota para partirla en dos" }; for (int i = 0; i < Rollo::kHerr; ++i) { herrs[i].setButtonText (tx (th[i])); herrs[i].setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86)); boton (herrs[i], ah[i], [this, i] { rollo.herr = i; poner(); }); }
         boton (teclado, "Toca con el teclado del ordenador: A S D F G H J K L. Con Z y X cambias de octava", [this] { teclas.activo = ! teclas.activo; if (! teclas.activo) teclas.soltarTodo(); poner(); });
         teclas.tocar = [this] (int t, float v) { d.tocarNota (t, v); if (v > 0) rollo.encendidas.insert (t); else rollo.encendidas.erase (t); rollo.repaint(); if (v > 0 && (t < rollo.abajo || rollo.y (t) < Rollo::kRegla)) rollo.abajo = juce::jlimit (0, rollo.maximo(), t - rollo.altoNotas() / rollo.fila / 2); }; teclas.alCambiarOctava = [this] { poner(); };
@@ -188,16 +209,18 @@ public:
     void herramienta (bool deAzar)
     {
         auto* k = d.notas(); if (k == nullptr || d.bloqueado()) return; if (k->empty()) { if (avisar) avisar (tx (deAzar ? "Escribe primero algunas notas." : "Escribe primero un acorde: el arpegio lo toca nota a nota.")); return; }
-        juce::CallOutBox::launchAsynchronously (std::make_unique<Herramienta> (rollo, deAzar), mas.getScreenBounds(), nullptr);
+        juce::CallOutBox::launchAsynchronously (std::make_unique<Herramienta> (rollo, deAzar), (deAzar ? mas : arpegio).getScreenBounds(), nullptr);
     }
     void menuHerramientas()
     {
         juce::PopupMenu m, todos; const bool r = rollo.ritmo(), hay = d.notas() != nullptr && ! d.bloqueado(); std::vector<std::pair<String, juce::PopupMenu>> g; auto en = [&] (const char* n) -> juce::PopupMenu& { for (auto& x : g) if (x.first == tx (n)) return x.second; g.push_back ({ tx (n), {} }); return g.back().second; };
         if (rollo.ritmo()) for (int i = 0; i < (int) ritmosBateria().size(); ++i) en (ritmosBateria()[(size_t) i].grupo).addItem (tx (ritmosBateria()[(size_t) i].nombre), [this, i] { ponerRitmoN (i); });
         else for (int i = 0; i < (int) ritmosNotas().size(); ++i) en (ritmosNotas()[(size_t) i].grupo).addItem (tx (ritmosNotas()[(size_t) i].nombre), [this, i] { ponerRitmoN (i); });
-        for (auto& x : g) todos.addSubMenu (x.first, x.second); m.addSubMenu ("Ritmos ya hechos", todos, hay); if (! r) m.addItem ("Arpegio...", hay, false, [this] { herramienta (false); }); m.addItem ("Azar...", hay, false, [this] { herramienta (true); }); m.addSeparator();
+        for (auto& x : g) todos.addSubMenu (x.first, x.second); m.addSubMenu ("Ritmos ya hechos", todos, hay); if (! r) { const bool ya = hayArpegio(); m.addItem (ya ? "Cambiar el arpegio..." : "Arpegio...", hay, false, [this] { herramienta (false); }); m.addItem ("Quitar el arpegio y volver a los acordes", hay && ya, false, [this] { rollo.volverAcordes(); }); m.addItem (tx ("Juntar en un acorde por compás"), hay, false, [this] { rollo.juntar(); }); } m.addItem ("Azar...", hay, false, [this] { herramienta (true); }); m.addSeparator();
         m.addItem ("Cuadrar a la rejilla", hay, false, [this] { rollo.cuadrar(); }); if (! r) m.addItem ("Corregir a la escala", hay, false, [this] { rollo.todoAEscala(); }); m.addItem ("Duplicar   (Ctrl+D)", hay, false, [this] { rollo.duplicar(); }); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (mas));
     }
+    bool hayArpegio() { auto* k = d.notas(); return k != nullptr && ! arpegiosEn (*k, rollo.elegidas).empty(); }
+    void timerCallback() override { const bool ya = hayArpegio(); arpegio.setEnabled (! rollo.ritmo()); if (ya != arpegio.getToggleState()) { arpegio.setToggleState (ya, juce::dontSendNotification); arpegio.setButtonText (ya ? "Cambiar arpegio" : "Arpegio"); } }
     void ponerRitmoN (int i)
     {
         auto* k = d.notas(); if (k == nullptr || d.bloqueado()) return; const bool r = rollo.ritmo(); auto n = r ? golpesDe (ritmosBateria()[(size_t) i], d.largo(), d.compas(), d.padBateria()) : ponerRitmo (ritmosNotas()[(size_t) i], *k, d.largo(), d.compas(), d.raiz(), escala (d.escala_()));
@@ -205,7 +228,7 @@ public:
     }
     void resized() override
     {
-        auto r = getLocalBounds(); struct Uno { juce::Component* c; int w; }; const Uno l[] { { &herrs[0], 52 }, { &herrs[1], 56 }, { &herrs[2], 58 }, { &herrs[3], 58 }, { &raiz, 66 }, { &cual, 150 }, { &paso, 104 }, { &acorde, 150 }, { &solo, 102 }, { &mas, 104 }, { &teclado, 118 } };
+        auto r = getLocalBounds(); struct Uno { juce::Component* c; int w; }; const Uno l[] { { &herrs[0], 52 }, { &herrs[1], 56 }, { &herrs[2], 58 }, { &herrs[3], 58 }, { &raiz, 66 }, { &cual, 150 }, { &paso, 104 }, { &acorde, 150 }, { &solo, 102 }, { &arpegio, 116 }, { &mas, 104 }, { &teclado, 118 } };
         const bool fuera = d.escalaFuera(); raiz.setVisible (! fuera); cual.setVisible (! fuera); const int w = getWidth() - (ficha != nullptr ? anchoFicha + 8 : 0); if (ficha != nullptr) ficha->setBounds (w, 3, anchoFicha, 24);
         int x = 8, y = 3; for (auto& u : l) { if (fuera && (u.c == &raiz || u.c == &cual)) continue; if (x + u.w > w - 6 && x > 8) { x = 8; y += 28; } u.c->setBounds (x, y, u.w, 24); x += u.w + 5; } r.removeFromTop (y + 27); rollo.setBounds (r);
     }
@@ -213,7 +236,7 @@ public:
     bool keyStateChanged (bool) override { return teclas.mirar(); }
     Rollo rollo; Teclas teclas; std::function<void (const String&)> avisar;
     juce::Component* ficha = nullptr; int anchoFicha = 0; // algo mas a la derecha, si quien lo usa lo pone
-    Boton solo { "Solo la escala" }, mas { "Herramientas" }, teclado, herrs[Rollo::kHerr]; juce::ComboBox raiz, cual, acorde, paso;
+    Boton solo { "Solo la escala" }, mas { "Herramientas" }, arpegio { "Arpegio" }, teclado, herrs[Rollo::kHerr]; juce::ComboBox raiz, cual, acorde, paso;
 private:
     Dueno& d; bool eraRitmo = false;
 };

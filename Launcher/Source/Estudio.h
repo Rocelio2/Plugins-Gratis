@@ -57,10 +57,10 @@ public:
     void recordar() { atras.push_back (foto()); if (atras.size() > 100) atras.erase (atras.begin()); adelante.clear(); }
     //==== Copiar pistas enteras. La copia guarda su sonido, asi que sirve aunque luego se borre la pista o se cambie de proyecto
     PistaPtr pistaCopiada;
-    static UnidadPtr dormida (Unidad& u) { auto n = std::make_shared<Unidad>(); n->tipo = u.tipo; n->nombre = u.nombre; if (u.p != nullptr) u.p->getStateInformation (n->estado); else n->estado = u.estado; igualar (u, *n); return n; }
+    static UnidadPtr copiaUnidad (Unidad& u) { auto n = std::make_shared<Unidad>(); n->tipo = u.tipo; n->nombre = u.nombre; if (u.p != nullptr) u.p->getStateInformation (n->estado); else n->estado = u.estado; igualar (u, *n); return n; }
     static void igualar (const Unidad& u, Unidad& n) { n.activa = u.activa.load(); n.bajo = u.bajo; n.alto = u.alto; n.sube = u.sube; n.vol = u.vol.load(); n.pan = u.pan.load(); }
     static PistaPtr sinUnidades (const Pista& p) { auto n = std::make_shared<Pista>(); n->nombre = p.nombre; n->color = p.color; n->audio = p.audio; n->automatica = p.automatica; n->destinos = p.destinos; n->clips = p.clips; n->fuente = p.fuente; n->genero = p.genero; n->mujer = p.mujer; auto& a = *p.mandos; auto& b = *n->mandos; b.vol = a.vol.load(); b.pan = a.pan.load(); b.mudo = a.mudo.load(); return n; }
-    void copiarPista (PistaPtr p) { auto n = sinUnidades (*p); for (auto& u : p->instrumentos) n->instrumentos.push_back (dormida (*u)); for (auto& u : p->efectos) n->efectos.push_back (dormida (*u)); pistaCopiada = n; aviso = "Pista " + p->nombre + tx (" copiada, con sus plugins y sus notas."); }
+    void copiarPista (PistaPtr p) { auto n = sinUnidades (*p); for (auto& u : p->instrumentos) n->instrumentos.push_back (copiaUnidad (*u)); for (auto& u : p->efectos) n->efectos.push_back (copiaUnidad (*u)); pistaCopiada = n; aviso = "Pista " + p->nombre + tx (" copiada, con sus plugins y sus notas."); }
     void quitarPista (PistaPtr p) { cambiar ([&] { auto& v = c.pistas; v.erase (std::remove (v.begin(), v.end(), p), v.end()); }, false); }
     PistaPtr pegarPista (PistaPtr tras) // debajo de esa, o al final
     {
@@ -372,7 +372,7 @@ public:
             for (auto& k : p->clips)
             {
                 juce::ValueTree q ("Clip"); if (! k.puntos.empty()) { String s; for (auto& x : k.puntos) s << x.t << " " << x.v << " " << x.curva << ";"; pon (q, "puntos", s); } pon (q, "inicio", k.inicio); pon (q, "largo", k.largo); pon (q, "nombre", k.nombre); if (k.audio != nullptr) { pon (q, "sample", k.audio->archivo.getFullPathName()); pon (q, "ganancia", k.ganancia); pon (q, "salto", k.salto); }
-                String s; for (auto& n : k.notas) s << n.inicio << " " << n.largo << " " << n.tono << " " << n.vel << ";"; if (s.isNotEmpty()) pon (q, "notas", s); t.appendChild (q, nullptr);
+                String s; for (auto& n : k.notas) s << n.inicio << " " << n.largo << " " << n.tono << " " << n.vel << ";"; if (s.isNotEmpty()) pon (q, "notas", s); if (const auto a = guardarArpegios (k.notas); a.isNotEmpty()) pon (q, "arpegios", a); t.appendChild (q, nullptr);
             }
             v.appendChild (t, nullptr);
         }
@@ -406,7 +406,7 @@ public:
                 {
                     Clip k; k.inicio = juce::jmax (0.0, (double) q["inicio"]); k.largo = juce::jmax (0.05, (double) q["largo"]); k.nombre = q["nombre"].toString(); k.ganancia = (float) q.getProperty ("ganancia", 1.f); k.salto = juce::jmax (0.0, (double) q["salto"]);
                     if (const auto f = q["sample"].toString(); f.isNotEmpty()) { if (juce::File::isAbsolutePath (f)) k.audio = leerAudio (hallar (f)); if (k.audio != nullptr) igualarFrecuencia (*k.audio, motor.frecuencia()); if (k.audio == nullptr) { perdidos.addIfNotAlreadyThere ("sample " + k.nombre); k.audio = std::make_shared<Audio>(); k.audio->datos.setSize (2, 2); k.audio->datos.clear(); k.audio->archivo = juce::File::isAbsolutePath (f) ? juce::File (f) : juce::File(); k.audio->nombre = k.nombre; } }
-                    juce::StringArray notas; notas.addTokens (q["notas"].toString(), ";", ""); for (auto& s : notas) { const auto x = juce::StringArray::fromTokens (s, " ", ""); if (x.size() == 4) k.notas.push_back ({ x[0].getDoubleValue(), juce::jmax (0.01, x[1].getDoubleValue()), juce::jlimit (0, 127, x[2].getIntValue()), juce::jlimit (0.01f, 1.f, x[3].getFloatValue()) }); }
+                    juce::StringArray notas; notas.addTokens (q["notas"].toString(), ";", ""); for (auto& s : notas) { const auto x = juce::StringArray::fromTokens (s, " ", ""); if (x.size() == 4) k.notas.push_back ({ x[0].getDoubleValue(), juce::jmax (0.01, x[1].getDoubleValue()), juce::jlimit (0, 127, x[2].getIntValue()), juce::jlimit (0.01f, 1.f, x[3].getFloatValue()) }); } leerArpegios (q["arpegios"].toString(), k.notas);
                     juce::StringArray curva; curva.addTokens (q["puntos"].toString(), ";", ""); for (auto& s : curva) { const auto x = juce::StringArray::fromTokens (s, " ", ""); if (x.size() == 3) k.puntos.push_back ({ juce::jmax (0.0, x[0].getDoubleValue()), juce::jlimit (0.f, 1.f, x[1].getFloatValue()), juce::jlimit (-1.f, 1.f, x[2].getFloatValue()) }); } std::stable_sort (k.puntos.begin(), k.puntos.end(), [] (auto& x, auto& y) { return x.t < y.t; });
                     p->clips.push_back (std::move (k));
                 }
