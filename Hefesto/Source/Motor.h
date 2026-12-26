@@ -212,6 +212,7 @@ struct Motor
         const int tipo = (int) a[aTipo];
         if (tipo == tSample && m == nullptr) return;
         if (tipo == tHat) for (auto& v : voces) if (v.activa && (int) v.v[aTipo] == tHatAbierto) v.corte = 0.999f;
+        if (! voces[(size_t) pad].activa) nivelAhora[(size_t) pad] = nivel[(size_t) pad]; // en silencio no hace falta ir poco a poco
         voces[(size_t) pad].tocar (sr, a, vel, bpm, std::move (m));
         if (a[aReverb] > 0.1f) abierta = (int) (corteMs * 0.001f * (float) sr);
         luz[(size_t) pad].store (1.f);
