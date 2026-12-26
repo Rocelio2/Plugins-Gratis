@@ -7,8 +7,9 @@ namespace olimpo
 class Cabecera : public juce::Component, public juce::DragAndDropTarget // Mandos de una pista, a la izquierda
 {
 public:
-    Cabecera (Estudio& x, Seleccion& s, PistaPtr p) : e (x), sel (s), pista (p)
+    Cabecera (Estudio& x, Seleccion& s, PistaPtr p) : pista (p), e (x), sel (s)
     {
+        setWantsKeyboardFocus (true);
         auto pon = [this] (Boton& b, const char* t, const char* ayuda, std::function<void()> f) { b.setButtonText (tx (t)); b.setTooltip (tx (ayuda)); b.onClick = std::move (f); addAndMakeVisible (b); };
         pon (mudo, "M", "Silenciar", [this] { pista->mandos->mudo = ! pista->mandos->mudo; if (pista->automatica) e.cambiar ([] {}, false); }); pon (mas, "...", "Más opciones", [this] { menu(); });
         if (pista->automatica) { pon (destino, "", "Lo que mueve esta curva. Puedes añadir varios mandos", [this] { menuDestinos(); }); refrescar(); return; }
@@ -42,11 +43,20 @@ public:
     void menu()
     {
         juce::PopupMenu m; const auto i = std::find (e.c.pistas.begin(), e.c.pistas.end(), pista) - e.c.pistas.begin();
-        m.addItem ("Cambiar nombre", [this] { renombrar(); }); m.addItem ("Subir", i > 0, false, [this, i] { e.cambiar ([&] { std::swap (e.c.pistas[(size_t) i], e.c.pistas[(size_t) i - 1]); }, false); }); m.addItem ("Bajar", i + 1 < (int) e.c.pistas.size(), false, [this, i] { e.cambiar ([&] { std::swap (e.c.pistas[(size_t) i], e.c.pistas[(size_t) i + 1]); }, false); });
+        for (int q = 0; q < 4; ++q) m.addItem (tx (nombreOrden (q)), q != 3 || e.pistaCopiada != nullptr, false, [this, q] { orden (q); }); m.addSeparator(); m.addItem ("Cambiar nombre", [this] { renombrar(); }); m.addItem ("Subir", i > 0, false, [this, i] { e.cambiar ([&] { std::swap (e.c.pistas[(size_t) i], e.c.pistas[(size_t) i - 1]); }, false); }); m.addItem ("Bajar", i + 1 < (int) e.c.pistas.size(), false, [this, i] { e.cambiar ([&] { std::swap (e.c.pistas[(size_t) i], e.c.pistas[(size_t) i + 1]); }, false); });
         juce::PopupMenu colores; for (int k = 0; k < 8; ++k) { juce::PopupMenu::Item it (tx (nombreColor (k))); it.colour = hefesto::colorPad (k).darker (0.2f); it.action = [this, k] { e.cambiar ([&] { pista->color = hefesto::colorPad (k); }, false); repaint(); }; colores.addItem (it); } m.addSubMenu ("Color", colores);
         if (! pista->automatica) { auto autom = [this] (int que) { Destino d; d.que = que; d.de = pista->id; e.nuevaAutomatizacion (d); sel.pista = e.c.pistas.back(); sel.clip = 0; sel.cambio(); }; m.addItem ("Automatizar el volumen", [autom] { autom (Destino::volPista); }); m.addItem ("Automatizar el paneo", [autom] { autom (Destino::panPista); }); m.addSeparator(); { juce::PopupMenu q; auto pon = [&] (std::vector<UnidadPtr>& l, const char* t) { if (! l.empty()) q.addSectionHeader (t); for (auto& u : l) q.addItem (u->nombre, [this, u] { e.quitarUnidad (u); }); }; pon (pista->instrumentos, "Instrumentos"); pon (pista->efectos, "Efectos"); if (q.getNumItems() > 0) m.addSubMenu ("Quitar un instrumento o efecto", q, pista->congelada == nullptr); } m.addItem ("Exportar esta pista", [this] { sel.exportar (pista); }); m.addItem (pista->audio ? "Ver sus efectos" : "Ver sus instrumentos y efectos", [this] { sel.pista = pista; sel.cambio(); if (sel.abrirPista) sel.abrirPista(); }); m.addItem (pista->congelada != nullptr ? tx ("Descongelar") : tx ("Congelar, para que gaste menos"), [this] { if (pista->congelada != nullptr) e.descongelar (pista); else e.congelar (pista); }); m.addItem (tx ("Sonido por género"), pista->congelada == nullptr, false, [this] { sel.grabar (pista); }); } m.addSeparator(); m.addItem ("Borrar pista", [this] { auto p = pista; auto& s = sel; auto& x = e; x.cambiar ([&] { auto& v = x.c.pistas; v.erase (std::remove (v.begin(), v.end(), p), v.end()); }, false); if (s.pista == p) { s.pista = x.c.pistas.empty() ? nullptr : x.c.pistas[0]; s.clip = -1; } s.cambio(); });
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (mas));
     }
+    // La pista entera: duplicar, copiar, cortar y pegar. Va despues del clic porque puede borrar esta cabecera
+    static const char* nombreOrden (int q) { static const char* n[] { "Duplicar pista   (Ctrl+D)", "Copiar pista   (Ctrl+C)", "Cortar pista   (Ctrl+X)", "Pegar pista debajo   (Ctrl+V)" }; return n[q & 3]; }
+    void orden (int q) { juce::MessageManager::callAsync ([&x = e, &s = sel, p = pista, q, v = e.vivoSiempre()] { if (*v) hacer (x, s, p, q); }); }
+    static void hacer (Estudio& e, Seleccion& s, PistaPtr p, int q)
+    {
+        if (q == 1) { e.copiarPista (p); return; } PistaPtr n; if (q == 0) n = e.duplicarPista (p); else if (q == 3) n = e.pegarPista (p); else { e.copiarPista (p); const auto i = std::find (e.c.pistas.begin(), e.c.pistas.end(), p) - e.c.pistas.begin(); e.quitarPista (p); if (! e.c.pistas.empty()) n = e.c.pistas[(size_t) juce::jmin ((int) i, (int) e.c.pistas.size() - 1)]; else { s.pista = nullptr; s.clip = -1; s.cambio(); } }
+        if (n != nullptr) { s.pista = n; s.clip = n->clips.empty() ? -1 : 0; s.cambio(); }
+    }
+    bool keyPressed (const juce::KeyPress& k) override { const auto ctrl = juce::ModifierKeys::commandModifier; const char t[] { 'd', 'c', 'x', 'v' }; for (int q = 0; q < 4; ++q) if (k == juce::KeyPress (t[q], ctrl, 0)) { orden (q); return true; } return false; }
     static const char* nombreColor (int k) { static const char* n[] { "Rojo", "Naranja", "Dorado", "Verde", "Turquesa", "Azul verdoso", "Azul", "Violeta" }; return n[k & 7]; }
     // Un instrumento o un efecto soltado desde el explorador
     bool isInterestedInDragSource (const SourceDetails& d) override { const auto s = d.description.toString(); return ! pista->automatica && pista->congelada == nullptr && ((s.startsWith ("inst:") && ! pista->audio) || s.startsWith ("fx:")); }
@@ -62,7 +72,7 @@ public:
         auto* t = new juce::TextEditor(); editor.reset (t); addAndMakeVisible (t); t->setBounds (14, 5, 116, 20); t->setText (pista->nombre, false); t->selectAll(); t->grabKeyboardFocus();
         SafePointer<Cabecera> yo (this); auto listo = [this, yo] { if (editor == nullptr) return; const auto n = editor->getText().trim(); if (n.isNotEmpty()) e.cambiar ([&] { pista->nombre = n; }, false); juce::MessageManager::callAsync ([yo] { if (yo != nullptr) yo->editor.reset(); }); }; t->onReturnKey = listo; t->onFocusLost = listo;
     }
-    void mouseDown (const juce::MouseEvent& m) override { if (m.mods.isPopupMenu()) { sel.pista = pista; sel.clip = pista->clips.empty() ? -1 : 0; sel.cambio(); menu(); return; } sel.pista = pista; sel.clip = pista->clips.empty() ? -1 : 0; sel.cambio(); }
+    void mouseDown (const juce::MouseEvent& m) override { grabKeyboardFocus(); if (m.mods.isPopupMenu()) { sel.pista = pista; sel.clip = pista->clips.empty() ? -1 : 0; sel.cambio(); menu(); return; } sel.pista = pista; sel.clip = pista->clips.empty() ? -1 : 0; sel.cambio(); }
     void mouseDoubleClick (const juce::MouseEvent& m) override { if (m.y < 28) renombrar(); }
     void paint (juce::Graphics& g) override
     {
@@ -173,7 +183,7 @@ public:
     {
         const double b = std::floor (en / cp() + 1e-6) * cp(), fino = std::floor (en / pasoNormal() + 1e-6) * pasoNormal(); juce::PopupMenu m, inst, fx, autom; m.addItem (tx ("Pegar aquí   (Ctrl+V)"), tipoCopia >= 0, false, [this, p, fino] { pegar (p, fino); }); if (p != nullptr && ! p->audio) m.addItem (p->automatica ? tx ("Curva nueva aquí") : tx ("Clip de notas nuevo aquí"), p->congelada == nullptr, false, [this, p, b] { nuevoClip (p, b); if (p->automatica) { if (sel.abrirCurva) sel.abrirCurva(); } else if (sel.abrirNotas) sel.abrirNotas(); }); m.addSeparator();
         const bool aqui = p != nullptr && ! p->audio && ! p->automatica && p->congelada == nullptr && p->instrumentos.empty(); llenarPlugins (inst, e, false, [this, p, aqui, b] (String id) { if (aqui) { if (e.sumarUnidad (p->instrumentos, id)) { if (p->clips.empty()) e.clipInicial (p, b); sel.llega (p, true); } } else if (auto q = e.nuevaPista (id)) { if (q->clips.empty()) e.clipInicial (q, b); sel.llega (q, true); } }); m.addSubMenu (aqui ? tx ("Poner un instrumento en esta pista") : tx ("Pista nueva con un instrumento"), inst);
-        if (p != nullptr && ! p->automatica && p->congelada == nullptr) { llenarPlugins (fx, e, true, [this, p] (String id) { if (e.sumarUnidad (p->efectos, id)) sel.llega (p, false); }); m.addSubMenu (tx ("Añadir un efecto a esta pista"), fx); } m.addItem ("Cargar un audio...", [this, p, fino] { if (alCargar) alCargar (p, fino); }); automatizar::llenar (autom, e, [this] (Destino d) { sel.pista = e.nuevaAutomatizacion (d); sel.clip = 0; sel.cambio(); }); m.addSubMenu (tx ("Automatizar"), autom); m.addSeparator();
+        if (p != nullptr && ! p->automatica && p->congelada == nullptr) { llenarPlugins (fx, e, true, [this, p] (String id) { if (e.sumarUnidad (p->efectos, id)) sel.llega (p, false); }); m.addSubMenu (tx ("Añadir un efecto a esta pista"), fx); } m.addItem ("Pegar la pista copiada", e.pistaCopiada != nullptr, false, [this, p] { if (auto n = e.pegarPista (p)) { sel.pista = n; sel.clip = n->clips.empty() ? -1 : 0; sel.cambio(); } }); m.addItem ("Cargar un audio...", [this, p, fino] { if (alCargar) alCargar (p, fino); }); automatizar::llenar (autom, e, [this] (Destino d) { sel.pista = e.nuevaAutomatizacion (d); sel.clip = 0; sel.cambio(); }); m.addSubMenu (tx ("Automatizar"), autom); m.addSeparator();
         m.addItem (tx ("Tocar desde aquí"), ! e.motor.sigueDaw, false, [this, fino] { e.motor.posicion = fino; e.motor.saltar = fino; e.motor.tocando = true; }); m.addItem (tx ("Repetir en bucle este compás"), [this, b] { e.cambiar ([&] { e.c.bucle = true; e.c.bucleDesde = b; e.c.bucleHasta = b + cp(); }, false); }); m.addSeparator(); m.addItem ("Acercar", [this] { acercar (1.5); }); m.addItem ("Alejar", [this] { acercar (1 / 1.5); }); m.addItem (tx ("Ver toda la canción"), [this] { verTodo(); }); return m;
     }
     void borrar() { if (sel.pista == nullptr || sel.clip < 0 || e.congelada (sel.pista)) return; e.cambiar ([&] { sel.pista->clips.erase (sel.pista->clips.begin() + sel.clip); }); sel.clip = -1; sel.cambio(); }

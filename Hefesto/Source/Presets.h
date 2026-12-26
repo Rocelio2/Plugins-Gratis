@@ -3,7 +3,7 @@
 
 namespace hefesto
 {
-struct Sonido { int tipo; const char* nombre; float v[13]; }; // tono caida golpe tgolpe ataque ruido brillo sat paralela reverb vol pan largo
+struct Sonido { int tipo; const char* nombre; float v[13]; float x[5] { 0, 0, 1500, 0, 20 }; }; // x: cuerpo aguante tclic madera singrave. v: // tono caida golpe tgolpe ataque ruido brillo sat paralela reverb vol pan largo
 inline const std::vector<Sonido>& sonidos()
 {
     static const std::vector<Sonido> lista {
@@ -11,7 +11,11 @@ inline const std::vector<Sonido>& sonidos()
         { tKick, "Kick House",          {  2, 0.36f, 48, 28, 40, 12, 4500, 22, 25, 0, -5, 0, 1 } },
         { tKick, "Kick Deep House",     {  0, 0.42f, 30, 34, 16,  8, 2500, 12, 15, 0, -5, 0, 1 } },
         { tKick, "Kick Techno",         { -1, 0.40f, 60, 20, 35, 22, 3000, 48, 35, 8, -6, 0, 1 } },
-        { tKick, "Kick Reguetón",       {  4, 0.26f, 42, 18, 55, 14, 5000, 30, 40, 0, -5, 0, 1 } },
+        { tKick, "Kick Reguetón", { 3, 0.20f, 26, 9, 30, 8, 3200, 34, 35, 0, -5, 0, 1 }, { 35, 45, 2200, 38, 32 } },
+        { tKick, "Kick Reguetón clásico", { 6, 0.13f, 20, 7, 42, 20, 2600, 42, 45, 0, -5, 0, 1 }, { 50, 25, 1500, 55, 45 } },
+        { tKick, "Kick Reguetón grave", { 0, 0.32f, 24, 11, 22, 5, 2400, 28, 25, 0, -5, 0, 1 }, { 28, 80, 1800, 24, 26 } },
+        { tKick, "Kick Dembow seco", { 8, 0.10f, 16, 6, 50, 24, 3400, 38, 40, 0, -5, 0, 1 }, { 60, 18, 1100, 68, 60 } },
+        { tKick, "Kick Perreo", { 2, 0.24f, 34, 8, 40, 10, 4200, 60, 40, 0, -6, 0, 1 }, { 55, 50, 2800, 42, 30 } },
         { tKick, "Kick Hardcore",       {  2, 0.60f, 85, 32, 50, 18, 7000, 92, 20, 0, -9, 0, 1 } },
         { tKick, "Kick Hardstyle",      {  5, 0.75f, 95, 40, 70, 12, 8000, 78, 25, 0, -9, 0, 1 } },
         { tKick, "Kick 808 largo",      { -2, 1.80f, 26, 40, 14,  0, 2000, 18,  0, 0, -5, 0, 1 } },
@@ -21,6 +25,22 @@ inline const std::vector<Sonido>& sonidos()
         { tKick, "Kick Rock",           {  5, 0.30f, 30, 14, 78, 30, 5200, 24, 45, 12, -6, 0, 1 } },
         { tKick, "Kick Synthwave",      {  3, 0.34f, 44, 22, 52, 18, 4000, 24, 30, 20, -6, 0, 1 } },
         { tKick, "Kick Drum & bass",    {  6, 0.22f, 55, 13, 65, 16, 6000, 32, 40, 0, -5, 0, 1 } },
+        { tKick, "Kick 808 corto", { 0, 0.55f, 20, 9, 16, 0, 2000, 24, 10, 0, -5, 0, 1 }, { 18, 60, 2500, 14, 22 } },
+        { tKick, "Kick 808 distorsionado", { -1, 1.30f, 24, 12, 28, 4, 3500, 85, 15, 0, -8, 0, 1 }, { 60, 120, 3000, 20, 24 } },
+        { tKick, "Kick Drill", { -2, 0.80f, 38, 14, 34, 4, 3000, 45, 20, 0, -6, 0, 1 }, { 35, 90, 2600, 30, 24 } },
+        { tKick, "Kick Trap golpe", { 3, 0.30f, 45, 7, 55, 8, 5500, 50, 35, 0, -6, 0, 1 }, { 40, 35, 3800, 45, 34 } },
+        { tKick, "Kick Pop", { 3, 0.26f, 34, 12, 42, 12, 4500, 24, 35, 4, -5, 0, 1 }, { 25, 35, 3200, 28, 34 } },
+        { tKick, "Kick Disco", { 6, 0.19f, 18, 10, 34, 24, 2800, 18, 40, 6, -5, 0, 1 }, { 30, 20, 1300, 48, 45 } },
+        { tKick, "Kick House clásico", { 1, 0.30f, 26, 22, 24, 10, 2800, 30, 30, 0, -5, 0, 1 }, { 45, 30, 1900, 22, 30 } },
+        { tKick, "Kick Techno oscuro", { -2, 0.50f, 30, 18, 16, 28, 1400, 60, 40, 25, -8, 0, 1 }, { 50, 40, 1200, 18, 26 } },
+        { tKick, "Kick Minimal", { 5, 0.14f, 24, 8, 28, 4, 2600, 12, 20, 0, -5, 0, 1 }, { 15, 20, 2600, 30, 36 } },
+        { tKick, "Kick Afro", { 4, 0.28f, 16, 14, 14, 10, 2200, 20, 25, 6, -5, 0, 1 }, { 25, 35, 900, 44, 34 } },
+        { tKick, "Kick Cumbia", { 8, 0.18f, 14, 10, 26, 22, 2400, 20, 35, 6, -5, 0, 1 }, { 35, 20, 800, 58, 55 } },
+        { tKick, "Kick Acústico", { 7, 0.24f, 12, 9, 46, 34, 3200, 14, 45, 14, -6, 0, 1 }, { 22, 15, 2400, 46, 45 } },
+        { tKick, "Kick Acústico blando", { 5, 0.32f, 10, 14, 12, 38, 1500, 10, 35, 18, -6, 0, 1 }, { 18, 15, 900, 36, 40 } },
+        { tKick, "Kick Metal", { 6, 0.17f, 18, 7, 85, 22, 7000, 34, 50, 4, -7, 0, 1 }, { 28, 15, 5200, 62, 50 } },
+        { tKick, "Kick Cinta vieja", { 6, 0.18f, 14, 12, 8, 46, 1000, 60, 40, 4, -6, 0, 1 }, { 55, 25, 700, 40, 70 } },
+        { tKick, "Kick 8 bits", { 9, 0.16f, 60, 22, 10, 0, 5000, 80, 0, 0, -9, 0, 1 }, { 100, 0, 3000, 0, 60 } },
         { tKick, "Kick Lo-fi",          {  3, 0.25f, 28, 18, 14, 40, 1300, 45, 30, 0, -6, 0, 1 } },
 
         { tCaja, "Caja 80s enorme",     { -2, 0.32f, 40, 20, 50, 70, 8500, 25, 45, 85, -8, 0, 1 } },
@@ -28,6 +48,9 @@ inline const std::vector<Sonido>& sonidos()
         { tCaja, "Caja EDM",            {  1, 0.28f, 55, 16, 60, 74, 10000, 32, 45, 18, -8, 0, 1 } },
         { tCaja, "Caja House",          {  2, 0.20f, 36, 14, 45, 68, 8000, 18, 30, 10, -8, 0, 1 } },
         { tCaja, "Caja Reguetón",       {  5, 0.15f, 45, 12, 70, 58, 9000, 28, 45, 5, -7, 0, 1 } },
+        { tCaja, "Caja Reguetón clásica", { 8, 0.11f, 30, 8, 60, 44, 6500, 38, 50, 4, -7, 0, 1 }, { 0, 10, 1500, 55, 160 } },
+        { tCaja, "Caja Dembow", { 10, 0.09f, 26, 7, 74, 36, 8000, 30, 45, 0, -7, 0, 1 }, { 0, 8, 2100, 70, 200 } },
+        { tCaja, "Aro de caja", { 12, 0.06f, 10, 5, 60, 18, 7000, 12, 35, 6, -7, 0, 1 }, { 0, 0, 1700, 95, 280 } },
         { tCaja, "Caja Trap",           {  3, 0.22f, 48, 10, 66, 80, 12000, 24, 35, 8, -8, 0, 1 } },
         { tCaja, "Caja Hardcore",       {  2, 0.24f, 65, 14, 70, 76, 9500, 72, 40, 10, -10, 0, 1 } },
         { tCaja, "Caja Rock",           {  0, 0.26f, 30, 14, 62, 62, 7500, 20, 55, 22, -8, 0, 1 } },

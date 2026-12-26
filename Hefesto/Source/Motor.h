@@ -14,7 +14,7 @@ constexpr int kPads = 8, kPatrones = 8, kPasos = 32;
 constexpr int kNotaPad = 36, kNotaPatron = 60; // C1 en adelante: sonidos. C3 en adelante: patrones
 
 enum Tipo { tKick, tCaja, tClap, tHat, tHatAbierto, tTom, tSubida, tBajada, tSample, kTipos };
-enum Ajuste { aTipo, aTono, aCaida, aGolpe, aTiempoGolpe, aAtaque, aRuido, aBrillo, aSat, aParalela, aReverb, aVol, aPan, aLargo, kAjustes };
+enum Ajuste { aTipo, aTono, aCaida, aGolpe, aTiempoGolpe, aAtaque, aRuido, aBrillo, aSat, aParalela, aReverb, aVol, aPan, aLargo, aCuerpo, aAguante, aClicTono, aMadera, aSinGrave, aNivel, kAjustes };
 enum General { gTempo, gSwing, gReverb, gCorte, gModo, gVol, kGenerales };
 
 struct Def { const char* id; const char* nombre; float min, max, def, centro; };
@@ -33,6 +33,12 @@ inline const Def kDefs[kAjustes] {
     { "vol", "Volumen", -40, 6, -6, -8 },
     { "pan", "Paneo", -100, 100, 0, 0 },
     { "largo", "Largo", 0, 4, 1, 0 },
+    { "cuerpo", "Cuerpo", 0, 100, 0, 0 },
+    { "aguante", "Aguante", 0, 400, 0, 0 },
+    { "tclic", "Tono del clic", 300, 9000, 1500, 1800 },
+    { "madera", "Golpe seco", 0, 100, 0, 0 },
+    { "singrave", "Quitar grave", 20, 400, 20, 90 },
+    { "nivel", "Volumen de la pista", -40, 6, 0, -8 }, // no lo tocan los sonidos ni los kits
 };
 inline const Def kGen[kGenerales] {
     { "tempo", "Tempo", 60, 200, 120, 0 },
@@ -73,7 +79,8 @@ struct Voz
     std::array<float, kAjustes> v {};
     bool activa = false; int t = 0, total = 0; float vel = 1, fase = 0, fase2 = 0, corte = 1, env = 0, ultima = 0, resto = 0;
     float ampK = 0, golpeK = 0, clicK = 0, cuerpoK = 0, amp = 1, golpe = 1, clic = 1, cuerpo = 1;
-    std::array<float, 6> metal {}; Filtro f1, f2; std::shared_ptr<Muestra> muestra; double pos = 0;
+    float seco = 1, secoK = 0, faseSeco = 0; int aguanta = 0;
+    std::array<float, 6> metal {}; Filtro f1, f2, f3; std::shared_ptr<Muestra> muestra; double pos = 0;
     juce::Random azar { 7 };
 
     static float baja (double sr, float s) { return std::exp (-6.9f / (juce::jmax (0.001f, s) * (float) sr)); }
@@ -85,18 +92,21 @@ struct Voz
         amp = golpe = clic = cuerpo = 1;
         ampK = baja (sr, v[aCaida]); cuerpoK = baja (sr, v[aCaida] * 0.65f);
         golpeK = std::exp (-1000.f / (v[aTiempoGolpe] * (float) sr)); clicK = baja (sr, 0.012f);
-        f1.limpiar(); f2.limpiar();
+        f1.limpiar(); f2.limpiar(); f3.limpiar(); f3.poner (sr, v[aSinGrave], 0.7f); seco = 1; faseSeco = 0; secoK = baja (sr, 0.03f);
         const int tipo = (int) v[aTipo];
-        const float seg = esBarrido (tipo) ? (float) (kCompases[(int) v[aLargo]] * 240.0 / bpm) : v[aCaida] * 1.2f + 0.05f;
+        const bool conCuerpo = tipo == tKick || tipo == tTom || tipo == tCaja; aguanta = conCuerpo ? (int) (v[aAguante] * 0.001f * (float) sr) : 0;
+        const float seg = esBarrido (tipo) ? (float) (kCompases[(int) v[aLargo]] * 240.0 / bpm) : v[aCaida] * 1.2f + 0.05f + (float) aguanta / (float) sr;
         total = (int) (seg * sr);
         if (tipo == tSample) total = muestra != nullptr ? (int) juce::jmin ((double) seg * sr, muestra->audio.getNumSamples() * sr / muestra->sr / razon()) : 0;
         if (tipo == tHat || tipo == tHatAbierto) f1.poner (sr, juce::jlimit (3000.f, 12000.f, v[aBrillo]), 0.8f);
         else if (tipo == tClap) f1.poner (sr, juce::jlimit (500.f, 5000.f, v[aBrillo] * 0.4f), 1.4f);
         else f1.poner (sr, v[aBrillo], 0.7f);
-        f2.poner (sr, tipo == tCaja ? 700.f : 1500.f, 0.7f);
+        f2.poner (sr, tipo == tCaja ? 700.f : tipo == tKick || tipo == tTom ? v[aClicTono] : 1500.f, 0.7f);
     }
     float razon() const { return std::exp2 (v[aTono] / 12.f); }
 
+    // Un toque corto con tono, como la maza en el parche o un palo
+    float golpeSeco (float sr) { if (v[aMadera] < 0.1f || seco < 0.0005f) return 0; faseSeco += v[aClicTono] * (0.6f + 0.4f * seco) / sr; faseSeco -= std::floor (faseSeco); return std::sin (juce::MathConstants<float>::twoPi * faseSeco) * seco * v[aMadera] * 0.007f; }
     float paso (double srD)
     {
         const float sr = (float) srD, r = juce::MathConstants<float>::twoPi, blanco = azar.nextFloat() * 2.f - 1.f, seg = (float) t / sr;
@@ -110,7 +120,8 @@ struct Voz
                 const float hz = (tom ? 110.f : 48.f) * razon() * (1.f + golpe * fuerza * (tom ? 2.f : 9.f));
                 fase += hz / sr; fase -= std::floor (fase);
                 const auto n = f1.paso (blanco);
-                x = std::sin (r * fase) * amp + n.grave * amp * amp * mezcla * 0.6f + f2.paso (blanco).agudo * clic * cl * 0.8f;
+                float onda = std::sin (r * fase); if (const float c = v[aCuerpo] * 0.01f; c > 0) onda += c * (std::tanh (onda * 3.5f) * 0.8f + 0.3f * std::sin (2 * r * fase) - onda); // armonicos: se oye en altavoces pequenos
+                x = onda * amp + golpeSeco (sr) + n.grave * amp * amp * mezcla * 0.6f + f2.paso (blanco).agudo * clic * cl * 0.8f;
                 break;
             }
             case tCaja:
@@ -119,7 +130,7 @@ struct Voz
                 fase += hz / sr; fase2 += hz * 1.78f / sr; fase -= std::floor (fase); fase2 -= std::floor (fase2);
                 const float tono = (std::sin (r * fase) + 0.55f * std::sin (r * fase2)) * cuerpo * 0.75f;
                 const float alto = f2.paso (blanco).agudo;
-                x = tono * (1.f - mezcla * 0.7f) + f1.paso (alto).grave * amp * mezcla * 1.3f + alto * clic * cl;
+                x = tono * (1.f - mezcla * 0.7f) + golpeSeco (sr) + f1.paso (alto).grave * amp * mezcla * 1.3f + alto * clic * cl;
                 break;
             }
             case tClap:
@@ -161,9 +172,10 @@ struct Voz
                 break;
             }
         }
-        amp *= ampK; golpe *= golpeK; clic *= clicK; cuerpo *= cuerpoK;
+        if (t >= aguanta) { amp *= ampK; cuerpo *= cuerpoK; } golpe *= golpeK; clic *= clicK; seco *= secoK;
         x *= juce::jmin (1.f, (float) (t + 1) / (0.0007f * sr));
         if (v[aSat] > 0.1f) { const float s = v[aSat] * 0.01f, d = 1.f + s * s * 40.f; x = std::tanh (x * d) / std::tanh (juce::jmin (d, 1.f + s * 3.f)); }
+        if (v[aSinGrave] > 21.f) x = f3.paso (x).agudo;
         if (v[aParalela] > 0.1f) // Copia muy comprimida que se suma a la original
         {
             const float n = std::abs (x); env += (n - env) * (n > env ? 1.f - std::exp (-1.f / (0.001f * sr)) : 1.f - std::exp (-1.f / (0.09f * sr)));
@@ -183,9 +195,11 @@ using Patron = std::array<std::array<std::atomic<juce::uint8>, kPasos>, kPads>;
 
 struct Motor
 {
-    double sr = 44100; std::array<Voz, kPads> voces; juce::Reverb sala;
+    double sr = 44100; std::array<Voz, kPads + 1> voces; // la ultima es para escuchar sonidos de la lista
+    juce::Reverb sala;
     float puerta = 0; int abierta = 0; juce::AudioBuffer<float> envio, seco;
-    std::array<std::atomic<float>, kPads> luz {};
+    std::array<std::atomic<float>, kPads + 1> luz {}; std::array<float, kPads + 1> nivel {}, nivelAhora {}; // el volumen de cada pista, en vivo
+    Motor() { nivel.fill (1.f); nivelAhora.fill (1.f); }
 
     void preparar (double s, int bloque)
     {
@@ -207,12 +221,13 @@ struct Motor
     {
         envio.clear (0, n);
         auto* el = envio.getWritePointer (0); auto* er = envio.getWritePointer (1);
-        for (auto& voz : voces)
+        const float lento = 1.f - std::exp (-1.f / (0.008f * (float) sr));
+        for (size_t q = 0; q < voces.size(); ++q)
         {
-            if (! voz.activa) continue;
+            auto& voz = voces[q]; auto& z = nivelAhora[q]; const float meta = nivel[q]; if (! voz.activa) { z = meta; continue; }
             const float g = juce::Decibels::decibelsToGain (voz.v[aVol], -39.9f), p = (voz.v[aPan] * 0.01f + 1.f) * juce::MathConstants<float>::pi * 0.25f;
             const float gl = g * std::cos (p) * 1.4142f, gr = g * std::sin (p) * 1.4142f, s = voz.v[aReverb] * 0.01f;
-            for (int i = 0; i < n && voz.activa; ++i) { const float x = voz.paso (sr); L[i] += x * gl; R[i] += x * gr; el[i] += x * gl * s; er[i] += x * gr * s; }
+            for (int i = 0; i < n && voz.activa; ++i) { z += (meta - z) * lento; const float x = voz.paso (sr) * z; L[i] += x * gl; R[i] += x * gr; el[i] += x * gl * s; er[i] += x * gr * s; }
         }
         juce::Reverb::Parameters q; q.roomSize = 0.4f + 0.55f * tamano * 0.01f; q.damping = 0.25f; q.wetLevel = 0.55f; q.dryLevel = 0; q.width = 1;
         sala.setParameters (q); sala.processStereo (el, er, n);

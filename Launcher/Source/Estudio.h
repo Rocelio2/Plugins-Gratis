@@ -55,6 +55,20 @@ public:
         ajustarLatencia(); ++revision; ++sinGuardar; ++cuantosCambios; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
     void recordar() { atras.push_back (foto()); if (atras.size() > 100) atras.erase (atras.begin()); adelante.clear(); }
+    //==== Copiar pistas enteras. La copia guarda su sonido, asi que sirve aunque luego se borre la pista o se cambie de proyecto
+    PistaPtr pistaCopiada;
+    static UnidadPtr dormida (Unidad& u) { auto n = std::make_shared<Unidad>(); n->tipo = u.tipo; n->nombre = u.nombre; if (u.p != nullptr) u.p->getStateInformation (n->estado); else n->estado = u.estado; igualar (u, *n); return n; }
+    static void igualar (const Unidad& u, Unidad& n) { n.activa = u.activa.load(); n.bajo = u.bajo; n.alto = u.alto; n.sube = u.sube; n.vol = u.vol.load(); n.pan = u.pan.load(); }
+    static PistaPtr sinUnidades (const Pista& p) { auto n = std::make_shared<Pista>(); n->nombre = p.nombre; n->color = p.color; n->audio = p.audio; n->automatica = p.automatica; n->destinos = p.destinos; n->clips = p.clips; n->fuente = p.fuente; n->genero = p.genero; n->mujer = p.mujer; auto& a = *p.mandos; auto& b = *n->mandos; b.vol = a.vol.load(); b.pan = a.pan.load(); b.mudo = a.mudo.load(); return n; }
+    void copiarPista (PistaPtr p) { auto n = sinUnidades (*p); for (auto& u : p->instrumentos) n->instrumentos.push_back (dormida (*u)); for (auto& u : p->efectos) n->efectos.push_back (dormida (*u)); pistaCopiada = n; aviso = "Pista " + p->nombre + tx (" copiada, con sus plugins y sus notas."); }
+    void quitarPista (PistaPtr p) { cambiar ([&] { auto& v = c.pistas; v.erase (std::remove (v.begin(), v.end(), p), v.end()); }, false); }
+    PistaPtr pegarPista (PistaPtr tras) // debajo de esa, o al final
+    {
+        if (pistaCopiada == nullptr || render.isThreadRunning()) { if (pistaCopiada == nullptr) aviso = tx ("Copia primero una pista."); return nullptr; } auto n = sinUnidades (*pistaCopiada); n->canal = n->automatica ? 0 : c.canalLibre(); auto trae = [&] (const std::vector<UnidadPtr>& de, std::vector<UnidadPtr>& a) { for (auto& u : de) { auto x = nuevaUnidad (u->tipo, u->estado); x->nombre = u->nombre; igualar (*u, *x); a.push_back (x); } }; trae (pistaCopiada->instrumentos, n->instrumentos); trae (pistaCopiada->efectos, n->efectos);
+        const auto base = n->nombre; int k = 1; for (bool otra = true; otra;) { otra = false; for (auto& q : c.pistas) if (q->nombre == n->nombre) { n->nombre = base + " " + String (++k); otra = true; } } cambiar ([&] { auto& v = c.pistas; const auto i = std::find (v.begin(), v.end(), tras); v.insert (i == v.end() ? i : i + 1, n); }, false); return n;
+    }
+    PistaPtr duplicarPista (PistaPtr p) { const auto antes = pistaCopiada; copiarPista (p); auto n = pegarPista (p); pistaCopiada = antes; if (n != nullptr) aviso = "Pista duplicada."; return n; }
+
     // Quita un instrumento o un efecto, este donde este. Deshacer lo devuelve con sus mandos como estaban
     struct Quitada { UnidadPtr u; PistaPtr p; int canal = 0, cancion = 0, en = -1; bool inst = false; size_t i = 0; } quitada; int cuantosCambios = 0;
     std::vector<UnidadPtr>* listaDe (const PistaPtr& p, int canal, bool inst) { if (p != nullptr) return std::find (c.pistas.begin(), c.pistas.end(), p) == c.pistas.end() ? nullptr : inst ? &p->instrumentos : &p->efectos; if (canal == 0) return &c.master; auto* k = c.canal (canal); return k != nullptr ? &k->efectos : nullptr; }

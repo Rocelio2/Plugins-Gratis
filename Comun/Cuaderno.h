@@ -21,6 +21,7 @@ public:
     std::function<std::vector<Nota> (double& largo)> deFabrica;   // notas que ya tiene el instrumento (el secuenciador de Hefesto)
     String nombre; int bateria = -1; std::function<String (int)> nombreFila;
     std::function<int (char)> teclaPropia; // ver Teclas::propia
+    std::function<void()> tocarFuera; // dentro de Olimpo, espacio y Enter tocan la cancion entera
 
     //==== Ventana
     Pauta p; int revision = 0;
@@ -149,7 +150,7 @@ public:
     void paint (juce::Graphics& g) override { g.fillAll (col::fondo); g.setColour (col::crema); g.fillRect (0, 0, getWidth(), 1); rotulo (g, mensaje, zonaTexto, 12.f, col::luz); }
     void paintOverChildren (juce::Graphics&) override {}
     void mouseDown (const juce::MouseEvent&) override { grabKeyboardFocus(); }
-    bool keyPressed (const juce::KeyPress& k) override { if (k == juce::KeyPress ('z', juce::ModifierKeys::commandModifier, 0)) { c.deshacer (false); return true; } if (k == juce::KeyPress ('y', juce::ModifierKeys::commandModifier, 0)) { c.deshacer (true); return true; } if (k == juce::KeyPress::spaceKey && ! c.dawSuena) { tocar.onClick(); return true; } return false; }
+    bool keyPressed (const juce::KeyPress& k) override { if (c.tocarFuera && (k == juce::KeyPress::spaceKey || k == juce::KeyPress::returnKey)) { c.tocarFuera(); return true; } if (k == juce::KeyPress ('z', juce::ModifierKeys::commandModifier, 0)) { c.deshacer (false); return true; } if (k == juce::KeyPress ('y', juce::ModifierKeys::commandModifier, 0)) { c.deshacer (true); return true; } if (k == juce::KeyPress::spaceKey && ! c.dawSuena) { tocar.onClick(); return true; } return false; }
     PanelRollo& elPanel() { return panel; } std::function<void()> alAbrir; bool abierto = false;
 
 private:

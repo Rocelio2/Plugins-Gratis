@@ -16,9 +16,10 @@ inline juce::String textoAjuste (int a, float v)
         case aTipo: return nombreTipo ((int) v);
         case aTono: return (v > 0.04f ? "+" : "") + S (v, 1) + " st";
         case aCaida: return v < 1.f ? S (juce::roundToInt (v * 1000)) + " ms" : S (v, 2) + " s";
-        case aTiempoGolpe: return S (juce::roundToInt (v)) + " ms";
+        case aTiempoGolpe: case aAguante: return S (juce::roundToInt (v)) + " ms";
         case aBrillo: return v < 1000 ? S (juce::roundToInt (v)) + " Hz" : S (v / 1000, 1) + " kHz";
-        case aVol: return v < -39.8f ? S ("Mudo") : S (v, 1) + " dB";
+        case aClicTono: return v < 1000 ? S (juce::roundToInt (v)) + " Hz" : S (v / 1000, 1) + " kHz"; case aSinGrave: return v < 21 ? S ("Nada") : S (juce::roundToInt (v)) + " Hz";
+        case aVol: case aNivel: return v < -39.8f ? S ("Mudo") : S (v, 1) + " dB";
         case aPan: return std::abs (v) < 0.5f ? S ("Centro") : S (juce::roundToInt (std::abs (v))) + (v < 0 ? " I" : " D");
         case aLargo: { static const char* n[] { "1/2 compás", "1 compás", "2 compases", "4 compases", "8 compases" }; return tx (n[juce::jlimit (0, 4, (int) v)]); }
         default: return S (juce::roundToInt (v)) + " %";
@@ -73,7 +74,7 @@ public:
     void ponerSonido (int pad, const Sonido& s)
     {
         poner (id (pad, aTipo), (float) s.tipo);
-        for (int i = 0; i < 13; ++i) poner (id (pad, i + 1), s.v[i]);
+        for (int i = 0; i < 13; ++i) poner (id (pad, i + 1), s.v[i]); for (int i = 0; i < 5; ++i) poner (id (pad, aCuerpo + i), s.x[i]);
         const juce::ScopedLock l (nombresLock); nombres[(size_t) pad] = tx (s.nombre);
     }
     void ponerSonido (int pad, const juce::String& nombre) { for (auto& s : sonidos()) if (tx (s.nombre) == nombre) { ponerSonido (pad, s); return; } }
@@ -102,7 +103,7 @@ public:
         s->audio.setSize (juce::jlimit (1, 2, (int) r->numChannels), n); s->sr = r->sampleRate; s->nombre = f.getFileNameWithoutExtension();
         if (! r->read (&s->audio, 0, n, 0, true, true)) return false;
         cambiarMuestra (pad, s);
-        poner (id (pad, aTipo), (float) tSample); poner (id (pad, aCaida), juce::jmin (4.f, (float) (n / s->sr))); poner (id (pad, aBrillo), 16000.f); poner (id (pad, aTono), 0.f);
+        poner (id (pad, aTipo), (float) tSample); poner (id (pad, aCaida), juce::jmin (4.f, (float) (n / s->sr))); poner (id (pad, aBrillo), 16000.f); poner (id (pad, aSinGrave), 20.f); poner (id (pad, aTono), 0.f);
         const juce::ScopedLock l (nombresLock); nombres[(size_t) pad] = s->nombre;
         return true;
     }
@@ -111,6 +112,13 @@ public:
         guardadas.add (new std::shared_ptr<Muestra> (s)); // el hilo de audio nunca es el ultimo en soltarla
         const juce::SpinLock::ScopedLockType l (muestrasLock); muestras[(size_t) pad] = std::move (s);
     }
+    // Mueve un poco los mandos del sonido, al azar: sale uno nuevo de la misma familia
+    void variar (int pad)
+    {
+        auto& r = juce::Random::getSystemRandom(); for (int a : { aTono, aCaida, aGolpe, aTiempoGolpe, aAtaque, aRuido, aBrillo, aSat, aCuerpo, aAguante, aClicTono, aMadera }) if (auto* p = arbol.getParameter (id (pad, a))) { const float v = p->getValue() + (r.nextFloat() - 0.5f) * (a == aTono ? 0.14f : 0.28f); p->beginChangeGesture(); p->setValueNotifyingHost (juce::jlimit (0.f, 1.f, v)); p->endChangeGesture(); }
+        const juce::ScopedLock l (nombresLock); auto& n = nombres[(size_t) pad]; if (! n.endsWith (" variado")) n << " variado";
+    }
+    void escuchar (int cual) { oirSonido = cual; } // suena uno de la lista sin tocar los que hay puestos
     void probar (int pad) { prueba[(size_t) pad].store (true); }
 
     void prepareToPlay (double sr, int bloque) override { motor.preparar (sr, bloque); propio = 0; notaPatron = -1; }
@@ -170,7 +178,11 @@ public:
     {
         const auto v = juce::ValueTree::readFromData (datos, (size_t) n);
         if (! v.hasType ("HefestoEstado")) return;
-        if (const auto a = v.getChildWithName ("Hefesto"); a.isValid()) arbol.replaceState (a.createCopy());
+        if (const auto a = v.getChildWithName ("Hefesto"); a.isValid())
+        {
+            auto c = a.createCopy(); for (int p = 0; p < kPads; ++p) for (int i = aCuerpo; i < kAjustes; ++i) if (! c.getChildWithProperty ("id", id (p, i)).isValid()) { juce::ValueTree x ("PARAM"); x.setProperty ("id", id (p, i), nullptr); x.setProperty ("value", kDefs[i].def, nullptr); c.appendChild (x, nullptr); } // guardado antes de que existieran
+            arbol.replaceState (c);
+        }
         patron = juce::jlimit (0, kPatrones - 1, (int) v["patron"]);
         int q = 0, s = 0;
         for (const auto& t : v)
@@ -250,7 +262,9 @@ private:
         desdeNota = 0; hastaNota = -1;
 
         std::sort (golpes.begin(), golpes.begin() + cuantos, [] (const Golpe& x, const Golpe& y) { return x.en < y.en; });
+        for (int p = 0; p < kPads; ++p) motor.nivel[(size_t) p] = juce::Decibels::decibelsToGain (valor (p, aNivel), -39.9f);
         int hecho = 0; const float corte = gen (gCorte), sala = gen (gReverb);
+        if (const int i = oirSonido.exchange (-1); i >= 0 && i < (int) sonidos().size()) { const auto& x = sonidos()[(size_t) i]; std::array<float, kAjustes> a {}; a[aTipo] = (float) x.tipo; for (size_t k = 0; k < 13; ++k) a[k + 1] = x.v[k]; for (size_t k = 0; k < 5; ++k) a[(size_t) aCuerpo + k] = x.x[k]; motor.tocar (kPads, a, 0.9f, bpm, corte, nullptr); }
         for (int g = 0; g <= cuantos; ++g)
         {
             const int hasta = g < cuantos ? golpes[(size_t) g].en : n;
@@ -266,7 +280,7 @@ private:
     std::array<std::array<std::atomic<float>*, kAjustes>, kPads> crudo; std::array<std::atomic<float>*, kGenerales> general;
     std::array<juce::String, kPads> nombres; juce::CriticalSection nombresLock;
     std::array<std::shared_ptr<Muestra>, kPads> muestras; mutable juce::SpinLock muestrasLock; juce::OwnedArray<std::shared_ptr<Muestra>> guardadas;
-    std::array<std::atomic<bool>, kPads> prueba {};
+    std::array<std::atomic<bool>, kPads> prueba {}; std::atomic<int> oirSonido { -1 };
     double propio = 0; int notaPatron = -1, desdeNota = 0, hastaNota = -1;
 };
 }
