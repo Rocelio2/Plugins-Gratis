@@ -1,0 +1,177 @@
+#pragma once
+#include "Processor.h"
+#include "../../Hefesto/Source/Editor.h"
+
+namespace hermes
+{
+namespace col = hefesto::col;
+inline juce::Colour colorHoja (int h) { static const juce::uint32 c[] { 0xffc9861c, 0xff3f9c86, 0xffb23a3a, 0xff4a6cae, 0xff80559b, 0xffc8622e }; return juce::Colour (c[juce::jlimit (0, 5, h)]); }
+
+class Mando : public juce::Component // Una perilla, una lista o un boton, segun el ajuste
+{
+public:
+    Mando (Procesador& p, int i, bool plano = false) : cual (i)
+    {
+        const auto& d = kDefs[i]; const auto ayuda = tx (d.ayuda);
+        if (d.u == uLista) { for (int k = 0; k < opciones (i).size(); ++k) lista.addItem (opciones (i)[k], k + 1); lista.setTooltip (ayuda); addAndMakeVisible (lista); unionLista = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.arbol, d.id, lista); titulo (d); }
+        else if (d.u == uSiNo) { boton.setButtonText (tx (d.nombre)); boton.setClickingTogglesState (true); boton.setTooltip (ayuda); boton.setColour (juce::TextButton::buttonOnColourId, colorHoja (d.hoja)); boton.setWantsKeyboardFocus (false); addAndMakeVisible (boton); unionBoton = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.arbol, d.id, boton); }
+        else if (plano) { barra.setSliderStyle (juce::Slider::LinearBar); barra.setTooltip (ayuda); barra.setColour (juce::Slider::trackColourId, d.u == uPan ? juce::Colours::transparentBlack : colorHoja (i == iLVoc ? hVocoder : i == iLTalk ? hTalk : i == iLSeca ? hNotas : i == iVol ? hEfectos : hVoz).withAlpha (0.75f)); addAndMakeVisible (barra); unionBarra = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.arbol, d.id, barra); if (auto* q = p.arbol.getParameter (d.id)) barra.setDoubleClickReturnValue (true, d.id == juce::String ("lvoc") || d.id == juce::String ("ltalk") || d.id == juce::String ("lseca") ? 0.0 : (double) q->convertFrom0to1 (q->getDefaultValue())); }
+        else { perilla.unir (p.arbol, d.id, tx (d.nombre), colorHoja (d.hoja)); perilla.s.setTooltip (ayuda); addAndMakeVisible (perilla); }
+    }
+    void resized() override
+    {
+        auto r = getLocalBounds(); const auto u = kDefs[cual].u; if (u == uLista) { if (r.getHeight() > 46) r = r.withSizeKeepingCentre (r.getWidth(), 48); nombre.setBounds (r.removeFromTop (18)); lista.setBounds (r.removeFromTop (28).reduced (2, 0)); }
+        else if (u == uSiNo) boton.setBounds (r.getHeight() > 46 ? r.withSizeKeepingCentre (r.getWidth() - 6, 30).translated (0, 8) : r.removeFromBottom (28).reduced (2, 0)); else if (barra.getParentComponent() != nullptr) barra.setBounds (r); else perilla.setBounds (r);
+    }
+    void paintOverChildren (juce::Graphics& g) override { if (kDefs[cual].u != uPan) return; const float m = (float) getWidth() * 0.5f, x = m + (float) barra.getValue() * 0.01f * (m - 2.f), y = (float) getHeight() - 4.f; g.setColour (col::tenue); g.fillRect (m - 0.5f, y - 1.f, 1.f, 4.f); g.setColour (col::luz); g.fillRect (juce::jmin (m, x), y, std::abs (x - m), 2.f); }
+    const int cual;
+private:
+    void titulo (const Def& d) { nombre.setText (tx (d.nombre), juce::dontSendNotification); nombre.setJustificationType (juce::Justification::centred); nombre.setFont (juce::FontOptions (12.f)); addAndMakeVisible (nombre); }
+    hefesto::Perilla perilla; juce::ComboBox lista; juce::TextButton boton; juce::Slider barra; juce::Label nombre;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> unionLista; std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> unionBoton; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> unionBarra;
+};
+
+class Onda : public juce::Component // La voz grabada, con el punto por donde va
+{
+public:
+    explicit Onda (Procesador& x) : p (x) { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat(); g.setColour (col::panel); g.fillRoundedRectangle (r, 8.f); const float m = r.getCentreY(); g.setFont (juce::FontOptions (14.f));
+        if (p.grabando) { const double s = p.tomado.load() / p.srToma; g.setColour (juce::Colour (0xffb23a3a)); g.fillRoundedRectangle (r.reduced (3).withWidth (juce::jmax (6.f, (r.getWidth() - 6) * juce::jlimit (0.f, 1.f, nivel))), 6.f); g.setColour (col::crema); g.drawText ("Grabando  " + juce::String (s, 1) + " s", getLocalBounds(), juce::Justification::centred); return; }
+        const auto c = p.grabacion(); if (c == nullptr) { g.setColour (col::tenue); g.drawFittedText (p.programa ? tx ("Pulsa Grabar y habla, o suelta aquí un audio") : tx ("Habla por la pista del DAW, o graba o suelta aquí un audio"), getLocalBounds().reduced (10), juce::Justification::centred, 2); return; }
+        const int n = (int) c->dibujo.size(); g.setColour (colorHoja (hVoz)); for (int x = 4; x < getWidth() - 4; ++x) { const int i = (int) ((float) (x - 4) / (float) (getWidth() - 8) * (float) n); const float h = juce::jmax (0.5f, (n > 0 ? c->dibujo[(size_t) juce::jlimit (0, n - 1, i)] : 0.f) * (r.getHeight() * 0.44f)); g.fillRect ((float) x, m - h, 1.f, 2 * h); }
+        const double dura = juce::jmax (0.01, c->segundos()); auto ex = [&] (double s) { return 4.f + (float) (s / dura) * (r.getWidth() - 8.f); }; std::array<double, 128> desde; desde.fill (-1); g.setColour (col::luz);
+        for (auto& e : p.notasGrabadas()) { auto& d = desde[(size_t) e.nota]; if (e.vel > 0) d = e.seg; else if (d >= 0) { g.fillRoundedRectangle (ex (d), r.getBottom() - 6.f - juce::jlimit (0.f, 1.f, (float) (e.nota - 36) / 60.f) * (r.getHeight() - 14.f), juce::jmax (2.f, ex (e.seg) - ex (d)), 3.f, 1.5f); d = -1; } }
+        g.setColour (col::crema); g.fillRect (ex (juce::jmin (dura, p.pos.load())), 2.f, 2.f, r.getHeight() - 4.f); g.setFont (juce::FontOptions (12.f)); g.setColour (col::cremaOscura); g.drawText (c->nombre, 10, 4, getWidth() / 2, 16, juce::Justification::topLeft); g.drawText (juce::String (p.pos.load(), 1) + " / " + juce::String (dura, 1) + " s", getWidth() - 130, 4, 120, 16, juce::Justification::topRight);
+    }
+    void mouseDown (const juce::MouseEvent& e) override { mouseDrag (e); }
+    void mouseDrag (const juce::MouseEvent& e) override { if (const auto c = p.grabacion(); c != nullptr && ! p.grabando) { p.irA (c->segundos() * juce::jlimit (0.0, 1.0, (e.position.x - 4.0) / juce::jmax (1.0, getWidth() - 8.0))); repaint(); } }
+    float nivel = 0;
+private: Procesador& p;
+};
+
+class Ficha : public juce::Component, public juce::SettableTooltipClient // El archivo exportado: se arrastra a donde haga falta
+{
+public:
+    void poner (const juce::File& f) { archivo = f; setVisible (f.existsAsFile()); repaint(); } juce::File archivo;
+    void paint (juce::Graphics& g) override { g.setColour (colorHoja (hVocoder)); g.fillRoundedRectangle (getLocalBounds().toFloat(), 5.f); g.setColour (col::crema); g.setFont (juce::FontOptions (12.f, juce::Font::bold)); g.drawFittedText (archivo.getFileName(), getLocalBounds().reduced (8, 0), juce::Justification::centred, 1, 0.7f); }
+    void mouseDrag (const juce::MouseEvent& e) override { if (! yendo && e.getDistanceFromDragStart() > 6) { yendo = true; juce::DragAndDropContainer::performExternalDragDropOfFiles ({ archivo.getFullPathName() }, false, this); } }
+    void mouseUp (const juce::MouseEvent& e) override { if (! yendo && ! e.mouseWasDraggedSinceMouseDown()) archivo.revealToUser(); yendo = false; } bool yendo = false;
+};
+
+class Exportador : public juce::Thread
+{
+public:
+    Exportador (std::unique_ptr<Procesador> c, juce::File f) : Thread ("Exportar"), copia (std::move (c)), destino (std::move (f)) { startThread(); }
+    ~Exportador() override { stopThread (30000); }
+    void run() override { juce::AudioBuffer<float> b; if (copia->rendir (b, [this] (float v) { avance = v; return ! threadShouldExit(); })) bien = exportar::guardar (destino, b, copia->sr, error); listo = true; }
+    std::atomic<float> avance { 0 }; std::atomic<bool> listo { false }, bien { false }; std::unique_ptr<Procesador> copia; juce::File destino; juce::String error;
+};
+
+class Contenido : public juce::Component, public juce::FileDragAndDropTarget, private juce::Timer
+{
+public:
+    enum { kAncho = 1120, kAlto = 760 };
+    explicit Contenido (Procesador& x) : p (x), onda (x), piano (x.teclado, juce::MidiKeyboardComponent::horizontalKeyboard)
+    {
+        setLookAndFeel (&aspecto); auto b = [this] (juce::TextButton& t, const char* n, const char* ayuda, std::function<void()> f) { t.setButtonText (tx (n)); t.setTooltip (tx (ayuda)); t.onClick = std::move (f); t.setWantsKeyboardFocus (false); addAndMakeVisible (t); };
+        b (grabar, "Grabar", "Graba tu voz. Pulsa otra vez para terminar", [this] { alternarGrabar(); }); grabar.setColour (juce::TextButton::buttonColourId, juce::Colour (0xffb23a3a)); grabar.setColour (juce::TextButton::textColourOffId, col::crema);
+        b (tocar, "Tocar", "Escucha la grabación. También con la barra espaciadora", [this] { p.tocar (! p.tocando); }); b (bucle, "Bucle", "Repite la grabación sin parar", [this] { p.bucle = ! p.bucle; }); b (abrir, "Cargar audio", "Abre un WAV, MP3, FLAC u OGG", [this] { elegirAudio(); });
+        b (oirme, p.programa ? "Escucharme" : "Oír entrada", "Tu voz suena cambiada mientras hablas. Usa auriculares para que no se acople", [this] { if (! p.oirme && ! abrirMicro()) return; p.oirme = ! p.oirme; }); b (guardar, "Exportar", "Guarda la voz en MP3, WAV, FLAC u OGG", [this] { menuExportar(); });
+        b (sigue, "Seguir la canción", "La grabación suena junto con tu DAW, desde el principio de la canción", [this] { p.sigue = ! p.sigue; }); sigue.setVisible (! p.programa);
+        b (notas, "Grabar notas", "Lo que toques en el teclado mientras suena la voz se queda guardado y sale al exportar", [this] { p.grabaNotas = ! p.grabaNotas; if (p.grabaNotas) { p.poner (iNModo, 0); if (! p.tocando) { p.irA (0); p.tocar (true); } } }); b (sinNotas, "Borrar notas", "Quita las notas grabadas", [this] { p.borrarNotas(); });
+        b (mujer, "De hombre a mujer", "Mide tu voz y la sube lo justo", [this] { genero (true); }); b (hombre, "De mujer a hombre", "Mide tu voz y la baja lo justo", [this] { genero (false); }); b (normal, "Quitar cambios", "Deja la voz como estaba", [this] { for (int i = 0; i < kParams; ++i) if (i != iNTono && i != iNEscala) p.poner (i, kDefs[i].def); p.elegido = -1; });
+        static const char* n[] { "Voz", "Vocoder", "Talk box", "Efectos" }; for (int i = 0; i < 4; ++i) { b (hojas[(size_t) i], n[i], "", [this, i] { ver (i); }); hojas[(size_t) i].setColour (juce::TextButton::buttonOnColourId, colorHoja (kHojas[i])); }
+        juce::String g; for (int i = 0; i < (int) presets().size(); ++i) { const auto& q = presets()[(size_t) i]; if (g != q.grupo) { g = q.grupo; lista.addSectionHeading (tx (q.grupo)); } lista.addItem (tx (q.nombre), i + 1); } lista.setTextWhenNothingSelected ("Elegir una voz"); lista.onChange = [this] { if (const int i = lista.getSelectedId(); i > 0 && i - 1 != p.elegido) { p.ponerPreset (i - 1); ver (tx (presets()[(size_t) i - 1].grupo) == "Vocoder" ? 1 : tx (presets()[(size_t) i - 1].grupo) == "Talk box" ? 2 : hoja); } }; addAndMakeVisible (lista);
+        micro.setTextWhenNothingSelected ("Micrófono"); micro.setTextWhenNoChoicesAvailable (tx ("No hay micrófono")); micro.setTooltip (tx ("Micrófono que se graba")); micro.onChange = [this] { if (p.mic.abierta()) { p.mic.cerrar(); abrirMicro(); } }; addAndMakeVisible (micro); micro.setVisible (p.programa); if (p.programa) listarMicros();
+        for (int i = 0; i < kParams; ++i) { const bool plano = kDefs[i].hoja == hMezcla; mandos.add (new Mando (p, i, plano)); addAndMakeVisible (mandos.getLast()); }
+        addAndMakeVisible (onda); addChildComponent (ficha); ficha.setTooltip (tx ("Arrástralo a tu DAW o a una carpeta. Un clic abre dónde está")); piano.setAvailableRange (24, 96); piano.setKeyWidth (24.f); piano.setLowestVisibleKey (36); piano.setKeyPressBaseOctave (5); piano.setColour (juce::MidiKeyboardComponent::whiteNoteColourId, col::crema); piano.setColour (juce::MidiKeyboardComponent::blackNoteColourId, col::tinta); piano.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, colorHoja (hNotas)); piano.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, colorHoja (hNotas).withAlpha (0.4f)); addAndMakeVisible (piano);
+        setWantsKeyboardFocus (true); setSize (kAncho, kAlto); ver (0); startTimerHz (30); timerCallback();
+    }
+    ~Contenido() override { setLookAndFeel (nullptr); }
+
+    void ver (int i) { hoja = i; for (int k = 0; k < 4; ++k) hojas[(size_t) k].setToggleState (k == i, juce::dontSendNotification); resized(); repaint(); }
+    bool keyPressed (const juce::KeyPress& k) override { if (k == juce::KeyPress::spaceKey) { p.tocar (! p.tocando); return true; } return false; }
+    bool isInterestedInFileDrag (const juce::StringArray& f) override { return f.size() == 1; }
+    void filesDropped (const juce::StringArray& f, int, int) override { cargar (juce::File (f[0])); }
+    void cargar (const juce::File& f) { aviso = p.cargar (f) ? juce::String() : tx ("No se pudo abrir ese audio."); repaint(); }
+    void probarExportar (const juce::File& f) { exporta (f); } bool exportando() const { return trabajo != nullptr; }
+
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (col::fondo); g.setColour (col::crema); g.fillRect (0, 0, getWidth(), 58); for (int i = 0; i < 8; ++i) { g.setColour (hefesto::colorPad (i)); g.fillRect (i * getWidth() / 8, 58, getWidth() / 8 + 1, 5); }
+        g.setColour (col::tinta); g.setFont (juce::FontOptions (22.f, juce::Font::bold)); g.drawText ("HERMES", 20, 8, 180, 28, juce::Justification::centredLeft); g.setFont (juce::FontOptions (12.f)); g.drawText ("la voz de los dioses", 21, 34, 180, 16, juce::Justification::centredLeft);
+        for (auto& c : cajas) { g.setColour (col::panel); g.fillRoundedRectangle (c.r.toFloat(), 8.f); g.setColour (colorHoja (kHojas[hoja])); g.setFont (juce::FontOptions (13.f, juce::Font::bold)); g.drawText (c.nombre, c.r.withHeight (24).withTrimmedLeft (12), juce::Justification::centredLeft); }
+        g.setColour (col::panel); g.fillRoundedRectangle (mezcla.toFloat(), 8.f); g.fillRoundedRectangle (abajo.toFloat(), 8.f); g.setColour (col::crema); g.setFont (juce::FontOptions (13.f, juce::Font::bold)); g.drawText ("Volumen y paneo", mezcla.withHeight (24).withTrimmedLeft (12), juce::Justification::centredLeft);
+        g.setFont (juce::FontOptions (12.f)); static const char* n[] { "Voz", "Vocoder", "Talk box", "Original", "Salida" }; for (int i = 0; i < 5; ++i) { g.setColour (col::cremaOscura); g.drawText (n[i], mezcla.getX() + 12, mezcla.getY() + 26 + i * 57, 150, 16, juce::Justification::centredLeft); }
+        for (int c = 0; c < 2; ++c) { const juce::Rectangle<int> m (mezcla.getX() + 12, mezcla.getBottom() - 22 + c * 8, mezcla.getWidth() - 24, 5); g.setColour (col::fondo); g.fillRect (m); const float v = c ? verD : verI; g.setColour (v > 0.95f ? juce::Colour (0xffb23a3a) : colorHoja (hVocoder)); g.fillRect (m.withWidth ((int) ((float) m.getWidth() * juce::jlimit (0.f, 1.f, juce::jmap (juce::Decibels::gainToDecibels (v, -60.f), -50.f, 0.f, 0.f, 1.f))))); }
+        if (p.programa) { const auto m = micro.getBounds().withY (micro.getBottom() + 2).withHeight (4); g.setColour (col::panel); g.fillRect (m); g.setColour (colorHoja (hVocoder)); g.fillRect (m.withWidth ((int) ((float) m.getWidth() * juce::jlimit (0.f, 1.f, std::sqrt (onda.nivel))))); }
+        g.setColour (aviso.isEmpty() ? col::tenue : col::luz); g.setFont (juce::FontOptions (12.f)); g.drawText (trabajo != nullptr ? "Exportando  " + juce::String (juce::roundToInt (trabajo->avance.load() * 100)) + " %" : aviso.isNotEmpty() ? aviso : tx ("Barra espaciadora: tocar o parar. Doble clic en una perilla: vuelve a su sitio."), 16, getHeight() - 22, getWidth() - 32, 18, juce::Justification::centredLeft);
+    }
+    void resized() override
+    {
+        if (mandos.size() < kParams) return; auto r = getLocalBounds(); auto alto = r.removeFromTop (58).reduced (14, 14); guardar.setBounds (alto.removeFromRight (120)); alto.removeFromRight (8); ficha.setBounds (alto.removeFromRight (200)); alto.removeFromRight (8); alto.removeFromLeft (190); lista.setBounds (alto.removeFromLeft (290)); alto.removeFromLeft (8); normal.setBounds (alto.removeFromLeft (120));
+        r.removeFromTop (13); r.reduce (14, 0); r.removeFromBottom (26); auto t = r.removeFromTop (30); auto pone = [&t] (juce::Component& c, int w) { if (! c.isVisible()) return; c.setBounds (t.removeFromLeft (w)); t.removeFromLeft (6); }; pone (micro, 230); pone (grabar, 110); pone (tocar, 100); pone (bucle, 74); pone (abrir, 110); pone (oirme, 110); pone (sigue, 140); sinNotas.setBounds (t.removeFromRight (104)); t.removeFromRight (6); notas.setBounds (t.removeFromRight (110));
+        r.removeFromTop (12); onda.setBounds (r.removeFromTop (72)); r.removeFromTop (10); abajo = r.removeFromBottom (132); r.removeFromBottom (10); mezcla = r.removeFromRight (222); r.removeFromRight (10); auto h = r.removeFromTop (30); for (auto& x : hojas) { x.setBounds (h.removeFromLeft (120)); h.removeFromLeft (6); } r.removeFromTop (8);
+        // Volumen y paneo
+        const int vol_[] { iLVoz, iLVoc, iLTalk, iLSeca, iVol }, pan_[] { iPVoz, iPVoc, iPTalk, iPSeca, -1 }; for (int i = 0; i < 5; ++i) { const int y = mezcla.getY() + 44 + i * 57; mandos[vol_[i]]->setBounds (mezcla.getX() + 12, y, pan_[i] < 0 ? mezcla.getWidth() - 24 : 120, 26); if (pan_[i] >= 0) mandos[pan_[i]]->setBounds (mezcla.getX() + 138, y, mezcla.getWidth() - 150, 26); }
+        // Notas y teclado
+        auto a = abajo.reduced (10, 6); auto fila = a.removeFromTop (48); for (int i : { (int) iNModo, (int) iNAcorde, (int) iNTono, (int) iNEscala }) { mandos[i]->setBounds (fila.removeFromLeft (i == iNTono ? 90 : 160)); fila.removeFromLeft (8); } mandos[iNOct]->setBounds (0, 0, 0, 0); mandos[iNSost]->setBounds (fila.removeFromLeft (110).withTrimmedTop (18)); fila.removeFromLeft (8); octB.setBounds (fila.removeFromLeft (46).withTrimmedTop (18)); fila.removeFromLeft (4); octA.setBounds (fila.removeFromLeft (46).withTrimmedTop (18)); fila.removeFromLeft (8); octN.setBounds (fila.withTrimmedTop (18)); a.removeFromTop (6); piano.setBounds (a); piano.setKeyWidth ((float) a.getWidth() / 43.f);
+        // Las perillas de la hoja elegida, por grupos
+        cajas.clear(); const int w = 82, altoCaja = juce::jmin (150, (r.getHeight() - 8) / 2); int x = r.getX(), y = r.getY(), i = 0; for (int k = 0; k < kParams; ++k) if (kDefs[k].hoja != hMezcla && kDefs[k].hoja != hNotas) mandos[k]->setVisible (kDefs[k].hoja == kHojas[hoja]);
+        while (i < kParams) { if (kDefs[i].hoja != kHojas[hoja]) { ++i; continue; } int z = i; while (z < kParams && kDefs[z].hoja == kDefs[i].hoja && juce::String (kDefs[z].grupo) == kDefs[i].grupo) ++z; const int an = (z - i) * w + 10; if (x + an > r.getRight() + 1) { x = r.getX(); y += altoCaja + 8; } const juce::Rectangle<int> c (x, y, an, altoCaja); cajas.push_back ({ c, tx (kDefs[i].grupo) }); for (int k = i; k < z; ++k) mandos[k]->setBounds (c.getX() + 5 + (k - i) * w, c.getY() + 26, w, juce::jmin (106, altoCaja - 32)); x += an + 8; i = z; }
+        const bool v = hoja == 0; mujer.setVisible (v); hombre.setVisible (v); mujer.setBounds (x, y + 30, r.getRight() - x, 32); hombre.setBounds (x, y + 70, r.getRight() - x, 32);
+    }
+private:
+    static constexpr int kHojas[4] { hVoz, hVocoder, hTalk, hEfectos }; struct Caja { juce::Rectangle<int> r; juce::String nombre; };
+    void listarMicros() { micro.clear (juce::dontSendNotification); int i = 0; for (auto& n : p.mic.lista()) micro.addItem (n, ++i); if (i > 0) micro.setSelectedId (1, juce::dontSendNotification); }
+    bool abrirMicro()
+    {
+        if (! p.programa || p.mic.abierta()) return true; if (micro.getNumItems() == 0) listarMicros(); const auto e = p.mic.abrir (micro.getText(), p.sr); if (e.isEmpty()) return true; aviso = e; repaint(); return false;
+    }
+    void alternarGrabar()
+    {
+        if (p.grabando) { aviso = p.terminarToma() ? tx ("Listo. Pulsa Tocar y prueba las voces de la lista.") : tx ("No llegó sonido. Revisa el micrófono y el permiso de micrófono de Windows."); if (p.programa && ! p.oirme) p.mic.cerrar(); if (p.grabacion() != nullptr) { p.irA (0); p.tocar (true); } }
+        else { if (! abrirMicro()) return; p.empezarToma(); aviso.clear(); } repaint();
+    }
+    void genero (bool aMujer)
+    {
+        const auto g = p.grabacion(); const double m = g != nullptr ? g->media : aMujer ? 120.0 : 205.0, st = 12.0 * std::log2 ((aMujer ? 208.0 : 112.0) / m); p.poner (iTono, (float) juce::jlimit (aMujer ? 3.0 : -13.0, aMujer ? 13.0 : -3.0, st)); p.poner (iFormante, aMujer ? 2.8f : -2.8f); p.poner (iEnto, aMujer ? 118.f : 88.f); p.poner (iFino, 0); p.poner (iModo, 0); p.elegido = -1;
+    }
+    void elegirAudio() { selector = std::make_unique<juce::FileChooser> ("Elige un audio", juce::File(), "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff"); selector->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) cargar (c.getResult()); }); }
+    static juce::File recuerdo() { return juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("Hermes/exportar.txt"); }
+    void menuExportar()
+    {
+        if (trabajo != nullptr) return; if (p.grabacion() == nullptr) { aviso = tx ("Primero graba tu voz o carga un audio."); repaint(); return; }
+        juce::PopupMenu m; static const char* n[] { "MP3 (320 kbps)", "WAV (24 bits)", "FLAC", "OGG" }; static const char* e[] { "mp3", "wav", "flac", "ogg" }; for (int i = 0; i < 4; ++i) m.addItem (i + 1, n[i]); juce::Component::SafePointer<Contenido> yo (this); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (guardar), [yo] (int i) { if (yo != nullptr && i > 0) yo->elegirDestino (e[i - 1]); });
+    }
+    void elegirDestino (const juce::String& tipo)
+    {
+        juce::File d (juce::File::isAbsolutePath (recuerdo().loadFileAsString().trim()) ? recuerdo().loadFileAsString().trim() : juce::String()); if (! d.isDirectory()) { d = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Hermes"); d.createDirectory(); }
+        juce::String n = "Voz"; if (const int i = p.elegido; i >= 0) n = tx (presets()[(size_t) i].nombre); selector = std::make_unique<juce::FileChooser> ("Exportar", d.getChildFile (n + "." + tipo).getNonexistentSibling(), "*." + tipo);
+        selector->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, tipo] (const juce::FileChooser& c) { auto f = c.getResult(); if (f == juce::File()) return; f = f.withFileExtension (tipo); recuerdo().getParentDirectory().createDirectory(); recuerdo().replaceWithText (f.getParentDirectory().getFullPathName()); exporta (f); });
+    }
+    void exporta (const juce::File& f) { if (trabajo == nullptr && p.grabacion() != nullptr) trabajo = std::make_unique<Exportador> (p.copia(), f); }
+    void timerCallback() override
+    {
+        if (trabajo != nullptr && trabajo->listo) { if (trabajo->bien) { ficha.poner (trabajo->destino); aviso = tx ("Exportado. Arrastra la ficha de arriba a donde quieras, o haz clic para ver el archivo."); } else aviso = trabajo->error; trabajo.reset(); }
+        const float e = p.picoEntra.exchange (0.f), i = p.picoI.exchange (0.f), d = p.picoD.exchange (0.f); onda.nivel = juce::jmax (e, onda.nivel * 0.85f); verI = juce::jmax (i, verI * 0.86f); verD = juce::jmax (d, verD * 0.86f);
+        grabar.setButtonText (p.grabando ? "Terminar" : "Grabar"); tocar.setButtonText (p.tocando ? "Parar" : "Tocar"); auto on = [] (juce::TextButton& b, bool v) { b.setToggleState (v, juce::dontSendNotification); }; on (tocar, p.tocando); on (bucle, p.bucle); on (oirme, p.oirme); on (sigue, p.sigue); on (notas, p.grabaNotas); const bool hay = p.grabacion() != nullptr; tocar.setEnabled (hay); bucle.setEnabled (hay); notas.setEnabled (hay); sinNotas.setEnabled (hay); guardar.setEnabled (trabajo == nullptr);
+        if (! lista.isPopupActive()) lista.setSelectedId (p.elegido + 1, juce::dontSendNotification); if (p.grabaNotas && ! p.tocando) p.grabaNotas = false; const int modo = (int) p.valor (iNModo); auto claro = [this] (int k, bool v) { mandos[k]->setAlpha (v ? 1.f : 0.35f); }; claro (iNAcorde, modo != 0); claro (iNTono, modo != 0); claro (iNEscala, modo == 1 || (int) p.valor (iNAcorde) == 8); claro (iNSost, modo == 0); claro (iRobotNota, (int) p.valor (iModo) == 1); claro (iVeloc, hay); const int o = juce::roundToInt (p.valor (iNOct)); octN.setText (o == 0 ? juce::String ("Octava normal") : "Octava " + juce::String (o > 0 ? "+" : "") + juce::String (o), juce::dontSendNotification);
+        if (p.programa && p.grabando && p.tomado > (int) (p.srToma * 599)) alternarGrabar(); onda.repaint(); repaint (0, getHeight() - 26, getWidth(), 26); repaint (mezcla.withTop (mezcla.getBottom() - 26)); if (p.programa) repaint (micro.getBounds().withY (micro.getBottom()).withHeight (8));
+    }
+
+    Procesador& p; hefesto::Aspecto aspecto; Onda onda; juce::MidiKeyboardComponent piano; juce::TooltipWindow ayudas { this }; juce::TextButton grabar, tocar, bucle, abrir, oirme, guardar, sigue, notas, sinNotas, mujer, hombre, normal; std::array<juce::TextButton, 4> hojas; juce::ComboBox lista, micro; juce::OwnedArray<Mando> mandos; Ficha ficha; std::vector<Caja> cajas; juce::Rectangle<int> mezcla, abajo; int hoja = 0; juce::String aviso; float verI = 0, verD = 0; std::unique_ptr<juce::FileChooser> selector; std::unique_ptr<Exportador> trabajo;
+    struct Paso : juce::TextButton { Paso (Contenido& c, const char* t, int d) : TextButton (tx (t)) { c.addAndMakeVisible (*this); setWantsKeyboardFocus (false); setTooltip (tx ("Sube o baja las notas una octava")); onClick = [&c, d] { c.p.poner (iNOct, juce::jlimit (-2.f, 2.f, c.p.valor (iNOct) + (float) d)); }; } } octB { *this, "−", -1 }, octA { *this, "+", 1 }; struct Texto : juce::Label { explicit Texto (Contenido& c) { c.addAndMakeVisible (*this); setFont (juce::FontOptions (12.f)); } } octN { *this };
+};
+
+class Editor : public juce::AudioProcessorEditor
+{
+public:
+    explicit Editor (Procesador& p) : AudioProcessorEditor (p), contenido (p) { addAndMakeVisible (contenido); setResizable (true, true); setResizeLimits (840, 570, 2240, 1520); getConstrainer()->setFixedAspectRatio ((double) Contenido::kAncho / Contenido::kAlto); setSize (Contenido::kAncho, Contenido::kAlto); }
+    void resized() override { contenido.setTransform (juce::AffineTransform::scale ((float) getWidth() / (float) Contenido::kAncho)); contenido.setTopLeftPosition (0, 0); }
+    Contenido contenido;
+};
+inline juce::AudioProcessorEditor* Procesador::createEditor() { return new Editor (*this); }
+}

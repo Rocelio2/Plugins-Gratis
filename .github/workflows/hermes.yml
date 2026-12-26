@@ -1,0 +1,98 @@
+name: Hermes
+on:
+  push:
+    paths: ['Hermes/**', 'Hefesto/Source/**', 'Polytheist/Source/ReverbEngine.h', 'Launcher/Source/Captura.h', '.github/workflows/hermes.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prueba:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S Hermes -B build -A x64 -DPRUEBAS=ON
+      - name: Compilar
+        shell: pwsh
+        run: |
+          $log = cmake --build build --config Release --parallel --target Prueba
+          $code = $LASTEXITCODE
+          $log
+          if ($code -ne 0) { $e = $log | Select-String 'error' | ForEach-Object { ($_ -replace ' \[[A-Z]:.*$', '') -replace '^[A-Z]:\S*\\', '' } | Select-Object -Unique -First 60; Write-Output "::error::$($e -join '%0A')" }
+          exit $code
+      - name: Probar
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem build -Recurse -Filter Prueba.exe | Select-Object -First 1).FullName
+          $r = & $exe capturas
+          $code = $LASTEXITCODE
+          $r
+          Write-Output "::notice title=prueba::codigo $code%0A$($r -join '%0A')"
+          exit $code
+      - name: Publicar capturas
+        if: always()
+        shell: bash
+        run: |
+          cd capturas
+          git init -q -b vista-previa-hermes
+          git config user.name "Hermes"
+          git config user.email "noreply@users.noreply.github.com"
+          git add .
+          git commit -q -m "Capturas de la interfaz"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" vista-previa-hermes
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S Hermes -B build -A x64
+      - name: Compilar
+        shell: pwsh
+        run: |
+          $log = cmake --build build --config Release --parallel
+          $code = $LASTEXITCODE
+          $log
+          if ($code -ne 0) { $e = $log | Select-String 'error' | ForEach-Object { ($_ -replace ' \[[A-Z]:.*$', '') -replace '^[A-Z]:\S*\\', '' } | Select-Object -Unique -First 60; Write-Output "::error::$($e -join '%0A')" }
+          exit $code
+      # Firma propia, con el nombre del autor. La clave solo existe durante esta compilacion
+      - name: Firmar
+        shell: pwsh
+        run: |
+          $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=SGOP' -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(5) -HashAlgorithm SHA256
+          $s = 'build/Hermes_artefacts/Release'
+          foreach ($f in "$s/Standalone/Hermes.exe", "$s/VST3/Hermes.vst3/Contents/x86_64-win/Hermes.vst3") {
+            Set-AuthenticodeSignature -FilePath $f -Certificate $c -HashAlgorithm SHA256 -TimestampServer http://timestamp.digicert.com | Out-Null
+            $r = Get-AuthenticodeSignature $f
+            if ($r.SignerCertificate.Subject -ne 'CN=SGOP' -or $r.Status -in 'NotSigned', 'HashMismatch') { Write-Output "::error::sin firmar: $f $($r.Status)"; exit 1 }
+          }
+          Remove-Item "Cert:\CurrentUser\My\$($c.Thumbprint)" -DeleteKey
+      - name: Guardar el plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hermes-Windows
+          path: |
+            build/Hermes_artefacts/Release/VST3
+            build/Hermes_artefacts/Release/Standalone
+          if-no-files-found: error
+      - name: El programa se abre
+        shell: pwsh
+        run: |
+          $p = Start-Process build/Hermes_artefacts/Release/Standalone/Hermes.exe -PassThru
+          Start-Sleep 8
+          if ($p.HasExited) { Write-Output "::error::Hermes se cerro solo, codigo $($p.ExitCode)"; exit 1 }
+          Stop-Process -Id $p.Id
+          Write-Output "::notice title=programa::se abre bien"
+      - name: Probar el VST3 con pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $vst = (Resolve-Path "build/Hermes_artefacts/Release/VST3/Hermes.vst3").Path
+          $p = Start-Process ./pluginval/pluginval.exe -ArgumentList "--strictness-level 5 --validate `"$vst`"" -Wait -PassThru -NoNewWindow
+          exit $p.ExitCode
