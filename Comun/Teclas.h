@@ -9,11 +9,13 @@ class Teclas
 {
 public:
     std::function<void (int tono, float vel)> tocar; // vel 0: soltar
+    std::function<int (char)> propia; // el instrumento decide que toca cada letra (el sampler). -1: nada, -2: lo normal
     bool activo = true, soloEscala = false; int octava = 4, raiz = 0, escala = 0;
     static constexpr const char* kBlancas = "ASDFGHJKL"; static constexpr const char* kNegras = "WETYUOP";
 
     int tonoDe (char c) const // -1: esa tecla no toca nada
     {
+        if (propia) if (const int t = propia (c); t != -2) return t;
         const int base = 12 * (octava + 1); const String b (kBlancas), n (kNegras);
         if (const int i = b.indexOfChar ((juce::juce_wchar) c); i >= 0)
         {
@@ -24,19 +26,20 @@ public:
         return -1;
     }
     static bool escribiendo() { auto* c = juce::Component::getCurrentlyFocusedComponent(); return dynamic_cast<juce::TextEditor*> (c) != nullptr; }
-    static bool esLetra (const juce::KeyPress& k) { const auto c = juce::CharacterFunctions::toUpperCase (k.getTextCharacter()); return ! k.getModifiers().isAnyModifierKeyDown() && c > 0 && String ("ASDFGHJKLWETYUOPZX").containsChar (c); }
+    const char* letras() const { return propia ? "ABCDEFGHIJKLMNOPQRSTUVWXYZ" : "ASDFGHJKLWETYUOP"; }
+    bool esLetra (const juce::KeyPress& k) const { const auto c = juce::CharacterFunctions::toUpperCase (k.getTextCharacter()); return ! k.getModifiers().isAnyModifierKeyDown() && c > 0 && String (propia ? "ABCDEFGHIJKLMNOPQRSTUVWXYZ" : "ASDFGHJKLWETYUOPZX").containsChar (c); }
 
     // Desde keyPressed: evita el pitido de Windows y cambia de octava
     bool pulsada (const juce::KeyPress& k)
     {
         if (! activo || escribiendo() || ! esLetra (k)) return false; const auto c = juce::CharacterFunctions::toUpperCase (k.getTextCharacter());
-        if (c == 'Z' || c == 'X') { soltarTodo(); octava = juce::jlimit (0, 8, octava + (c == 'Z' ? -1 : 1)); if (alCambiarOctava) alCambiarOctava(); } return true;
+        if ((c == 'Z' || c == 'X') && (! propia || propia ((char) c) == -2)) { soltarTodo(); octava = juce::jlimit (0, 8, octava + (c == 'Z' ? -1 : 1)); if (alCambiarOctava) alCambiarOctava(); } return true;
     }
     // Desde keyStateChanged y de vez en cuando, por si la ventana pierde el foco con una tecla abajo
     bool mirar (bool conFoco = true)
     {
         bool algo = false; const bool vale = activo && conFoco && ! escribiendo() && ! juce::ModifierKeys::currentModifiers.isCommandDown() && ! juce::ModifierKeys::currentModifiers.isAltDown();
-        for (const char* p = "ASDFGHJKLWETYUOP"; *p != 0; ++p) algo = poner (*p, vale && juce::KeyPress::isKeyCurrentlyDown (*p)) || algo; return algo;
+        for (const char* p = letras(); *p != 0; ++p) algo = poner (*p, vale && juce::KeyPress::isKeyCurrentlyDown (*p)) || algo; return algo;
     }
     bool poner (char c, bool abajo)
     {

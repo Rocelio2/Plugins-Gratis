@@ -8,7 +8,8 @@ namespace olimpo
 class PanelNotas : public juce::Component, private Dueno
 {
 public:
-    PanelNotas (Estudio& x, Seleccion& s) : e (x), sel (s), panel (*this), rollo (panel.rollo) { panel.avisar = [this] (const String& t) { e.aviso = t; }; addAndMakeVisible (panel); }
+    PanelNotas (Estudio& x, Seleccion& s) : e (x), sel (s), panel (*this), rollo (panel.rollo) { panel.avisar = [this] (const String& t) { e.aviso = t; }; panel.teclas.propia = [this] (char k) { auto* c = sampler(); return c != nullptr && c->teclaPropia ? c->teclaPropia (k) : -2; }; addAndMakeVisible (panel); }
+    Cuaderno* sampler() const { return sel.pista != nullptr && sel.pista->instrumentos.size() == 1 && sel.pista->instrumentos[0]->tipo == "dioniso" ? dynamic_cast<Cuaderno*> (sel.pista->instrumentos[0]->p.get()) : nullptr; }
     Clip* clip() const { return sel.pista != nullptr && ! sel.pista->audio && ! sel.pista->automatica && sel.clip >= 0 && sel.clip < (int) sel.pista->clips.size() ? &sel.pista->clips[(size_t) sel.clip] : nullptr; }
     void refrescar() { panel.refrescar(); }
     void resized() override { panel.setBounds (getLocalBounds()); }
@@ -26,10 +27,10 @@ private:
     }
     int raiz() override { return e.c.raiz; } int escala_() override { return e.c.escala; } void ponerEscala (int r, int q) override { if (r != e.c.raiz || q != e.c.escala) e.cambiar ([&] { e.c.raiz = r; e.c.escala = q; }, false); }
     Compas compas() override { return e.c.compas; } juce::Colour color() override { return sel.pista != nullptr ? sel.pista->color : col::tenue; }
-    int padBateria() override { return sel.pista != nullptr && sel.pista->soloRitmo() ? (int) hefesto::kNotaPad : -1; } double largoMinimo (int t) override { return padBateria() >= 0 && t >= hefesto::kNotaPatron ? e.c.compas.negras() : 0; }
+    int padBateria() override { if (auto* c = sampler()) return c->bateria; return sel.pista != nullptr && sel.pista->soloRitmo() ? (int) hefesto::kNotaPad : -1; } double largoMinimo (int t) override { return sampler() == nullptr && padBateria() >= 0 && t >= hefesto::kNotaPatron ? e.c.compas.negras() : 0; }
     String nombreFila (int t) override
     {
-        if (padBateria() < 0) return {}; if (t >= hefesto::kNotaPatron && t < hefesto::kNotaPatron + hefesto::kPatrones) return tx ("Patrón ") + String::charToString ((juce::juce_wchar) ('A' + t - hefesto::kNotaPatron)); if (t >= hefesto::kNotaPad && t < hefesto::kNotaPad + hefesto::kPads) if (auto* h = dynamic_cast<hefesto::Procesador*> (sel.pista->instrumentos[0]->p.get())) return h->nombre (t - hefesto::kNotaPad); return {};
+        if (auto* c = sampler()) return c->nombreFila ? c->nombreFila (t) : String(); if (padBateria() < 0) return {}; if (t >= hefesto::kNotaPatron && t < hefesto::kNotaPatron + hefesto::kPatrones) return tx ("Patrón ") + String::charToString ((juce::juce_wchar) ('A' + t - hefesto::kNotaPatron)); if (t >= hefesto::kNotaPad && t < hefesto::kNotaPad + hefesto::kPads) if (auto* h = dynamic_cast<hefesto::Procesador*> (sel.pista->instrumentos[0]->p.get())) return h->nombre (t - hefesto::kNotaPad); return {};
     }
     Estudio& e; Seleccion& sel;
 public:

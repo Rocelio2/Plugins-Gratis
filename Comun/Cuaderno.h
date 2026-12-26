@@ -20,6 +20,7 @@ public:
     std::function<std::unique_ptr<juce::AudioProcessor>()> copia; // otra instancia con el mismo sonido, para congelar sin molestar
     std::function<std::vector<Nota> (double& largo)> deFabrica;   // notas que ya tiene el instrumento (el secuenciador de Hefesto)
     String nombre; int bateria = -1; std::function<String (int)> nombreFila;
+    std::function<int (char)> teclaPropia; // ver Teclas::propia
 
     //==== Ventana
     Pauta p; int revision = 0;
@@ -126,7 +127,7 @@ public:
         for (int i = 0; i < compases().size(); ++i) cp.addItem (compases()[i], i + 1); cp.setTooltip (tx ("Compás")); cp.onChange = [this] { if (cp.getSelectedId() > 0) c.cambiar ([&] { const double antes = c.p.largo / c.p.compas.negras(); c.p.compas = Compas::leer (cp.getText()); c.p.largo = juce::jlimit (1.0, 256.0, std::round (antes) * c.p.compas.negras()); }, false); }; addAndMakeVisible (cp);
         for (int n : { 1, 2, 4, 8, 16 }) largoCaja.addItem (String (n) + (n == 1 ? tx (" compás") : " compases"), n); largoCaja.setTooltip (tx ("Cuánto dura antes de repetirse")); largoCaja.onChange = [this] { if (const int n = largoCaja.getSelectedId(); n > 0) { c.cambiar ([&] { c.p.largo = n * c.compas().negras(); }, false); panel.rollo.centrar(); } }; addAndMakeVisible (largoCaja);
         addAndMakeVisible (audio); addAndMakeVisible (midi); audio.titulo = "Audio"; midi.titulo = "Notas"; midi.archivo = [this] { return hacerMidi(); }; audio.archivo = [this] { return listo; }; audio.alSoltar = midi.alSoltar = [this] { if (c.p.conDaw && ! c.p.notas.empty()) { c.cambiar ([&] { c.p.conDaw = false; }, false); decir (tx ("El piano roll queda callado para que no suene doble. Enciéndelo con «Suena con la canción».")); } };
-        panel.avisar = [this] (const String& s) { decir (s); }; addChildComponent (panel); vista = c.revision; startTimerHz (30); timerCallback();
+        panel.teclas.propia = c.teclaPropia; panel.avisar = [this] (const String& s) { decir (s); }; addChildComponent (panel); vista = c.revision; startTimerHz (30); timerCallback();
     }
     ~PanelCuaderno() override { signalThreadShouldExit(); stopThread (15000); panel.teclas.soltarTodo(); setLookAndFeel (nullptr); }
     void ponerAbierto (bool s) { abierto = s; panel.setVisible (s); abrir.setToggleState (s, juce::dontSendNotification); if (alAbrir) alAbrir(); if (s) { panel.refrescar(); panel.rollo.centrar(); panel.rollo.grabKeyboardFocus(); } resized(); }

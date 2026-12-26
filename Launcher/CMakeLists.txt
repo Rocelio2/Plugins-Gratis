@@ -15,7 +15,7 @@ FetchContent_MakeAvailable(JUCE)
 
 # La imagen de cada tarjeta es la captura de su plugin
 set(IMAGENES)
-foreach(p Polytheist Hefesto Hermes SynthAtenea BajoHades RetroLoki Zeus)
+foreach(p Polytheist Hefesto Hermes Dioniso SynthAtenea BajoHades RetroLoki Zeus)
     configure_file(../${p}/captura.png ${CMAKE_BINARY_DIR}/imagenes/${p}.png COPYONLY)
     list(APPEND IMAGENES ${CMAKE_BINARY_DIR}/imagenes/${p}.png)
 endforeach()
