@@ -43,7 +43,7 @@ public:
         {
             const int m = juce::jmin (16, n - d); const float oscuro = juce::jmax (0.f, 0.5f - v[tqBrillo]) * 2.f; const float hz = juce::jmin (fsr * 0.45f, 18000.f * std::pow (0.017f, oscuro)), g = std::tan (pi * hz / fsr), k = 1.3f, a1 = 1.f / (1.f + g * (g + k)), a2 = g * a1, a3 = g * a2;
             const float mezclaOsc = juce::jmin (1.f, oscuro * 12.f), agudo = std::pow (10.f, juce::jmax (0.f, v[tqBrillo] - 0.5f) * 2.f * 10.f / 20.f) - 1.f, grave = std::pow (10.f, (v[tqCuerpo] - 0.5f) * 2.f * 9.f / 20.f) - 1.f;
-            const float drive = 1.f + v[tqCalor] * 6.f, baja = std::pow (drive, -0.62f), sat = juce::jmin (1.f, v[tqCalor] * 5.f), t60 = 1.1f + 3.6f * v[tqEspacio]; for (auto& l : lineas) l.g = std::pow (10.f, -3.f * (float) l.largo / (fsr * t60));
+            const float drive = 1.f + v[tqCalor] * 6.f, baja = std::pow (drive, -0.8f), sat = juce::jmin (1.f, v[tqCalor] * 5.f), t60 = 1.1f + 3.6f * v[tqEspacio]; for (auto& l : lineas) l.g = std::pow (10.f, -3.f * (float) l.largo / (fsr * t60));
             for (int i = d; i < d + m; ++i)
             {
                 for (int j = 0; j < kToques; ++j) v[(size_t) j] += suave * (meta[(size_t) j] - v[(size_t) j]);
@@ -64,7 +64,7 @@ public:
                   float in = (x[0] + x[1]) * 0.5f; corta += kCorta * (in - corta); in -= corta; { const float s = previo[(size_t) ep]; previo[(size_t) ep] = in; if (++ep >= (int) previo.size()) ep = 0; in = s; }
                   for (int j = 0; j < 4; ++j) { auto& q = difusores[(size_t) j]; const float s = q.x[(size_t) q.e], gg = j < 2 ? 0.7f : 0.6f, y = s - gg * in; q.x[(size_t) q.e] = in + gg * y; if (++q.e >= (int) q.x.size()) q.e = 0; in = y; }
                   float s[8]; for (int j = 0; j < 8; ++j) { auto& l = lineas[(size_t) j]; const float nc = l.c * l.cw - l.s * l.sw; l.s = l.c * l.sw + l.s * l.cw; l.c = nc; const int tam = (int) l.x.size(); float p = (float) l.e - (float) l.largo - 9.f + 8.f * l.c; while (p < 0) p += (float) tam; const int k0 = (int) p; const float f = p - (float) k0, y = l.x[(size_t) (k0 % tam)] * (1.f - f) + l.x[(size_t) ((k0 + 1) % tam)] * f; l.lp += kTapa * (y - l.lp); s[j] = l.lp * l.g; }
-                  const float izq = (s[0] - s[2] + s[4] - s[6]) * 0.62f, der = (s[1] - s[3] + s[5] - s[7]) * 0.62f;
+                  const float izq = (s[0] - s[2] + s[4] - s[6]) * 1.25f, der = (s[1] - s[3] + s[5] - s[7]) * 1.25f;
                   for (int paso2 = 1; paso2 < 8; paso2 *= 2) for (int j = 0; j < 8; j += paso2 * 2) for (int q = j; q < j + paso2; ++q) { const float a = s[q], z = s[q + paso2]; s[q] = a + z; s[q + paso2] = a - z; }
                   for (int j = 0; j < 8; ++j) { auto& l = lineas[(size_t) j]; l.x[(size_t) l.e] = s[j] * 0.35355339f + ((j & 2) ? -in : in) * 0.36f; if (++l.e >= (int) l.x.size()) l.e = 0; }
                   const float mz = v[tqEspacio]; x[0] = x[0] * (1.f - 0.25f * mz) + mz * izq; x[1] = x[1] * (1.f - 0.25f * mz) + mz * der; }
