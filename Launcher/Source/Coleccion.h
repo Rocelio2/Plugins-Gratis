@@ -240,7 +240,7 @@ public:
     {
         const auto legal = juce::File::createLegalFileName (n).trim(); if (legal.isEmpty() || partesDe() == nullptr) return false; const auto antes_ = e.nombre; e.nombre = legal; carpetaMios().createDirectory(); if (! e.guardar (carpetaMios().getChildFile (legal + ".sonido"))) { e.nombre = antes_; e.aviso = tx ("No se pudo guardar."); return false; } decir (legal + tx (" guardado. Está en Guardados por ti.")); rehacer(); refrescar(); return true;
     }
-    void marcar (const String& k) { if (favoritos.count (k) > 0) favoritos.erase (k); else favoritos.insert (k); guardarAjustes(); for (auto& x : lateral.l) if (x.id == "fav") { int n = 0; for (auto& f : todas) n += favoritos.count (f.clave) > 0 ? 1 : 0; x.sub = String (n); } if (lateral.elegida == "fav") filtrar(); lateral.repaint(); lista.repaint(); repaint(); }
+    void marcar (const String& k) { if (favoritos.count (k) > 0) favoritos.erase (k); else favoritos.insert (k); guardarAjustes(); for (auto& x : lateral.l) if (x.id == "fav") { int n = 0; for (auto& f : todas) n += favoritos.count (f.clave) > 0 ? 1 : 0; x.sub = String (n); } if (lateral.elegida == "fav") filtrar(); lateral.repaint(); lista.repaint(); ponerActual(); }
 
     //==== Las partes que suenan
     std::vector<UnidadPtr>* partesDe() const { return e.c.pistas.empty() || ! e.esRack() ? nullptr : &e.c.pistas[0]->instrumentos; } std::vector<UnidadPtr>* efectosDe() const { return e.c.pistas.empty() || ! e.esRack() ? nullptr : &e.c.pistas[0]->efectos; }
@@ -322,7 +322,7 @@ public:
         capas.setBounds (r.removeFromTop (30)); r.removeFromTop (8); busca.setBounds (r.removeFromTop (32)); r.removeFromTop (8); tipos.setBounds (r.removeFromTop (tipos.alto (r.getWidth()))); r.removeFromTop (6); estilos.setBounds (r.removeFromTop (estilos.alto (r.getWidth()))); r.removeFromTop (8); vistaLista.setBounds (r); lista.setSize (r.getWidth() - 13, juce::jmax (1, lista.getHeight())); enVista();
     }
 
-    Estudio& e; Tienda tienda; AspectoNoche aspecto; Lateral lateral; ListaSonidos lista; Palabras tipos, estilos; Capas capas; TecladoGrande teclado; juce::TextEditor busca; std::array<PerillaNoche, kToques> perillas; std::vector<Fila> todas; std::set<String> favoritos; int parte = 0, vista = 0; bool alElegir = true; juce::Array<juce::File> soundfonts; juce::File carpetaSoundFonts; juce::OwnedArray<VentanaInst> ventanas; Teclas teclas;
+    Estudio& e; Tienda tienda; AspectoNoche aspecto; Lateral lateral; ListaSonidos lista; Palabras tipos, estilos; Capas capas; TecladoGrande teclado; Boton favorito; juce::TextEditor busca; std::array<PerillaNoche, kToques> perillas; std::vector<Fila> todas; std::set<String> favoritos; int parte = 0, vista = 0; bool alElegir = true; juce::Array<juce::File> soundfonts; juce::File carpetaSoundFonts; juce::OwnedArray<VentanaInst> ventanas; Teclas teclas;
 
     // Una parte en la vista de capas
     struct ParteUI : juce::Component
@@ -422,7 +422,7 @@ private:
         if (e.revision != revision || e.cambioCancion != cancion) { if (e.cambioCancion != cancion) programas.clear(); bool otros = false; for (auto& p : e.catalogo.plugins) { const auto i = disponibles.find (p.id); otros = otros || i == disponibles.end() || i->second != e.cargador.disponible (p); } if (otros) rehacer(); refrescar(); }
         if (latido % 30 == 0) { mirarProgramas(); e.vigilarLatencia(); } if (tienda.trabajando) repaint (zonaFicha()); if (tienda.trabajando != trabajaba) { trabajaba = tienda.trabajando; ponerActual(); } if (tienda.mensaje.isNotEmpty()) { decir (tienda.mensaje); if (! tienda.trabajando) tienda.mensaje = {}; } if (e.aviso.isNotEmpty()) { decir (e.aviso); e.aviso = {}; } if (vida > 0 && --vida == 0) { mensaje = {}; repaint (0, 0, getWidth(), 60); }
     }
-    juce::TooltipWindow ayuda { this, 600 }; Boton vistas[2], antes, sigue, oir, guardar, mas, abrir, instalar, favorito, carpetaSf, octavas[2], nuevaCapa, repartir, nuevoEfecto; juce::Slider volumen; juce::Viewport vistaLateral, vistaLista, vistaRack; juce::Component marcoRack; std::array<std::unique_ptr<juce::SliderParameterAttachment>, kToques> uniones; std::map<String, bool> disponibles; std::map<String, int> programas; juce::StringArray palabras; std::unique_ptr<juce::FileChooser> selector; String mensaje, mirada; int revision = -1, cancion = 0, latido = 0, vida = 0; float nivel = 0; bool trabajaba = false;
+    juce::TooltipWindow ayuda { this, 600 }; Boton vistas[2], antes, sigue, oir, guardar, mas, abrir, instalar, carpetaSf, octavas[2], nuevaCapa, repartir, nuevoEfecto; juce::Slider volumen; juce::Viewport vistaLateral, vistaLista, vistaRack; juce::Component marcoRack; std::array<std::unique_ptr<juce::SliderParameterAttachment>, kToques> uniones; std::map<String, bool> disponibles; std::map<String, int> programas; juce::StringArray palabras; std::unique_ptr<juce::FileChooser> selector; String mensaje, mirada; int revision = -1, cancion = 0, latido = 0, vida = 0; float nivel = 0; bool trabajaba = false;
 };
 
 // La ventana del plugin. Un proyecto hecho con el Olimpo de antes, con pistas, se abre con su vista de siempre y se puede pasar a la nueva
