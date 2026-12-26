@@ -97,14 +97,18 @@ public:
     void tecladoFijo (int nota) { fijaPrueba = nota; } // solo para las pruebas: una tecla pulsada todo el rato
     double velocidad() const { return juce::jlimit (0.0625, 16.0, (double) valor (iVeloc) * valor (iCinta) * 1.0e-4); }
 
+    void vaciar()
+    {
+        viva.sinFin (1 << 17); oido.preparar (sr); for (auto& c : cabezas) c.preparar (sr); for (auto* p : { &portaV, &portaT }) p->preparar (sr); vocoder.preparar (sr); talk.preparar (sr); for (auto& g : grupos) g.preparar (sr); efectos.preparar (sr); callar(); ranura.fill (-1); antes = 0; siguiendo = -1; candidata = -1; ultimaTecla = -1; reloj = 0; mediaViva = 150;
+    }
     void prepareToPlay (double fs, int) override
     {
-        sr = fs; retraso = (int) (fs * 0.075); viva.sinFin (1 << 17); oido.preparar (fs); for (auto& c : cabezas) c.preparar (fs); for (auto* p : { &portaV, &portaT }) p->preparar (fs); vocoder.preparar (fs); talk.preparar (fs); for (auto& g : grupos) g.preparar (fs); efectos.preparar (fs); for (auto* b : { &voz, &voc, &tal, &seca, &modulador, &entrada }) b->setSize (2, kTrozo);
+        sr = fs; retraso = (int) (fs * 0.075); orden.reserve (128); vaciar(); for (auto* b : { &voz, &voc, &tal, &seca, &modulador, &entrada }) b->setSize (2, kTrozo);
         if (! copiado) if (const auto g = grabacion(); g != nullptr && std::abs (g->srCinta - fs) > 0.5) { auto n = std::make_shared<Grabacion> (*g); n->preparar (fs); const juce::SpinLock::ScopedLockType l (cerrojo); guardadas.push_back (n); clip = n; }
-        setLatencySamples (programa ? 0 : retraso); teclas = {}; orden.clear(); orden.reserve (128); antes = 0; siguiendo = -1; candidata = -1; reloj = 0; mediaViva = 150;
+        setLatencySamples (programa ? 0 : retraso);
     }
     void releaseResources() override {}
-    void reset() override { for (auto& c : cabezas) c.reiniciar(); teclas = {}; orden.clear(); }
+    void reset() override { vaciar(); } // sin restos de lo anterior
     bool isBusesLayoutSupported (const BusesLayout& l) const override { const auto i = l.getMainInputChannelSet(); return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo() && (i == juce::AudioChannelSet::stereo() || i == juce::AudioChannelSet::mono() || i.isDisabled()); }
     const juce::String getName() const override { return "Hermes"; }
     bool acceptsMidi() const override { return true; } bool producesMidi() const override { return false; } double getTailLengthSeconds() const override { return 8; }
