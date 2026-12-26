@@ -18,7 +18,7 @@ inline juce::File carpeta() // junto a Olimpo.exe; si Windows no deja escribir a
     return f;
 }
 inline juce::File& raiz() { static juce::File f; return f; } // vacia mientras no se use (dentro de un DAW)
-inline bool es (const juce::String& id) { return id.startsWith ("vst:") || id.startsWith ("sf:") || id.startsWith ("pc:"); }
+inline bool es (const juce::String& id) { return id.startsWith ("vst:") || id.startsWith ("sf:") || id.startsWith ("sfa:") || id.startsWith ("pc:"); }
 // Las carpetas donde todos los programas instalan y buscan los VST3
 inline juce::Array<juce::File> tipicas()
 {
@@ -27,6 +27,7 @@ inline juce::Array<juce::File> tipicas()
 inline juce::Array<juce::File>& rutas() { static juce::Array<juce::File> v; return v; }
 inline juce::File archivo (const juce::String& id)
 {
+    if (id.startsWith ("sfa:")) { const auto r = id.substring (4); return juce::File::isAbsolutePath (r) && juce::File (r).hasFileExtension ("sf2") ? juce::File (r) : juce::File(); } // un SoundFont suelto, desde el plugin
     if (raiz() == juce::File() || ! es (id)) return {}; if (id.startsWith ("pc:")) { const auto r = id.substring (3); if (juce::File::isAbsolutePath (r)) { const juce::File f (r); if (f.hasFileExtension ("vst3")) for (auto& d : rutas()) if (f.isAChildOf (d)) return f; } return {}; }
     const auto base = raiz().getChildFile (id.startsWith ("sf:") ? "SoundFonts" : "Plugins"), f = base.getChildFile (id.fromFirstOccurrenceOf (":", false, false)); return f.isAChildOf (base) ? f : juce::File();
 }

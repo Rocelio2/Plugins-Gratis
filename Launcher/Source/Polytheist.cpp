@@ -15,3 +15,5 @@ bool poner (juce::AudioProcessor& a, const char* activos, const char* orden, con
 }
 juce::String nombreActual (juce::AudioProcessor& a) { auto* p = dynamic_cast<ReverbProcessor*> (&a); return p != nullptr ? p->chainName() : juce::String(); }
 }
+juce::StringArray presetsPolytheist() { juce::StringArray l; for (auto& p : getPresets()) l.add (juce::String::fromUTF8 (p.category) + "|" + juce::String::fromUTF8 (p.name)); return l; }
+bool ponerPresetPolytheist (juce::AudioProcessor& a, int i) { auto* p = dynamic_cast<ReverbProcessor*> (&a); if (p == nullptr || i < 0 || i >= (int) getPresets().size()) return false; p->applyPreset (i); return true; }

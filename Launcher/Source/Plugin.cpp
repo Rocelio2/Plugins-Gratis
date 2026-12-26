@@ -1,4 +1,4 @@
-#include "Editor.h"
+#include "Coleccion.h"
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new olimpo::Estudio(); }
 

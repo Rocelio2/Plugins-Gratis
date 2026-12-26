@@ -307,5 +307,4 @@ public:
     bool shouldDropFilesWhenDraggedExternally (const juce::DragAndDropTarget::SourceDetails& d, juce::StringArray& f, bool& m) override { return archivosDe (d, f, m); }
     Contenido contenido;
 };
-inline juce::AudioProcessorEditor* Estudio::createEditor() { return new Editor (*this); }
 }

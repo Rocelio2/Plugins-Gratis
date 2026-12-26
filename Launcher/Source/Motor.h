@@ -9,7 +9,7 @@ struct Plan
 {
     struct Ev { double inicio, fin; int tono; float vel; };
     struct Onda { double inicio, fin; AudioPtr audio; float ganancia; double salto; };
-    struct Capa { UnidadPtr u; int bajo, alto, sube; };
+    struct Capa { UnidadPtr u; int bajo, alto, sube, midi; };
     struct Via
     {
         PistaPtr pista; std::shared_ptr<Mandos> mandos; std::vector<Capa> capas; std::vector<UnidadPtr> efectos;
@@ -59,6 +59,7 @@ public:
     std::atomic<bool> tocando { false }, grabando { false }, sigueDaw { false }; std::atomic<double> posicion { 0 }, saltar { kNada };
     std::atomic<int> armada { -1 }; std::atomic<float> volumen { 0.f }, picoI { 0 }, picoD { 0 }; std::atomic<bool> pausa { false };
     juce::MidiMessageCollector teclado; Previa previa; std::atomic<double> bpmDaw { 0 }; std::atomic<int> numDaw { 0 }, denDaw { 4 }; std::atomic<bool> clicSiempre { false }; // clicSiempre: el boton de metronomo de arriba
+    std::array<std::atomic<bool>, 128> pulsada {}; // las teclas que estan sonando en vivo, para dibujarlas
     struct Grabada { int tono; float vel; double beat; bool on; };
 
     void preparar (double s, int n)
@@ -86,7 +87,7 @@ public:
             Plan::Via v; v.canal = juce::jlimit (0, kCanales, t->canal); for (int k = v.canal, q = 0; k > 0 && q <= kCanales; k = p->grupos[(size_t) k].salida, ++q) { auto& g = p->grupos[(size_t) k]; g.usado = true; for (auto& u : g.efectos) v.camino += u->p->getLatencySamples(); } v.pista = t; v.mandos = t->mandos; v.congelada = t->congelada; v.estado = (int) m.size();
             if (v.congelada == nullptr)
             {
-                int l = 0; for (auto& u : t->instrumentos) if (! u->falta()) { v.capas.push_back ({ u, u->bajo, u->alto, u->sube }); l = juce::jmax (l, u->p->getLatencySamples()); }
+                int l = 0; for (auto& u : t->instrumentos) if (! u->falta()) { v.capas.push_back ({ u, u->bajo, u->alto, u->sube, u->midi }); l = juce::jmax (l, u->p->getLatencySamples()); }
                 for (auto& u : t->efectos) if (! u->falta()) { v.efectos.push_back (u); l += u->p->getLatencySamples(); }
                 v.latencia = l;
                 for (auto& k : t->clips)
@@ -123,6 +124,7 @@ public:
             const int n = juce::jmin (bloque, total - desde); vivo.clear();
             for (const auto m : midi) if (m.samplePosition >= desde && m.samplePosition < desde + n) vivo.addEvent (m.getMessage(), m.samplePosition - desde);
             { tecladoTemp.clear(); teclado.removeNextBlockOfMessages (tecladoTemp, n); vivo.addEvents (tecladoTemp, 0, n, 0); }
+            for (const auto m : vivo) { const auto e = m.getMessage(); if (e.isNoteOnOrOff()) pulsada[(size_t) e.getNoteNumber()] = e.isNoteOn(); else if (e.isAllNotesOff() || e.isAllSoundOff()) for (auto& p : pulsada) p = false; }
             mic.leer (entrada, n, sr); enEntrada = desde; trozo (*x->plan, x->memorias, salida, desde, n, daw, true); desde += n;
         }
         previa.render (salida, sr); oirMuestra (salida); ocupado = false;
@@ -275,8 +277,8 @@ private:
                     parte.clear();
                     for (const auto e : eventos)
                     {
-                        auto x = e.getMessage();
-                        if (x.isNoteOnOrOff()) { const int nota = x.getNoteNumber(); if (nota < c.bajo || nota > c.alto || nota + c.sube < 0 || nota + c.sube > 127) continue; x.setNoteNumber (nota + c.sube); }
+                        auto x = e.getMessage(); if (c.midi > 0 && x.getChannel() > 0 && x.getChannel() != c.midi) continue;
+                        if (x.isNoteOnOrOff()) { const int nota = x.getNoteNumber(); if ((x.isNoteOn() && (nota < c.bajo || nota > c.alto)) || nota + c.sube < 0 || nota + c.sube > 127) continue; x.setNoteNumber (nota + c.sube); }
                         parte.addEvent (x, e.samplePosition);
                     }
                     if (! c.u->activa.load()) { if (salto) c.u->p->reset(); continue; }

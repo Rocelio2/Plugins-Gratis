@@ -67,7 +67,7 @@ struct Unidad
     struct Oido : juce::AudioProcessorListener { std::atomic<int> cual { -1 }; std::atomic<juce::int64> cuando { 0 }; void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override {} void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails&) override {} void audioProcessorParameterChangeGestureBegin (juce::AudioProcessor*, int i) override { cual = i; cuando = juce::Time::getHighResolutionTicks(); } } oido;
     juce::Uuid id; std::atomic<int> ventanas { 0 }; int callado = 0; // callado: muestras seguidas en silencio, solo lo usa el sonido
     std::unique_ptr<juce::AudioProcessor> p; String tipo, nombre; std::atomic<bool> activa { true };
-    int bajo = 0, alto = 127, sube = 0; std::atomic<float> vol { 0.f }, pan { 0.f }; // reparto por notas (solo instrumentos)
+    int bajo = 0, alto = 127, sube = 0, midi = 0; String sonido; std::atomic<float> vol { 0.f }, pan { 0.f }; // reparto por notas (solo instrumentos). midi: que canal escucha, 0 todos. sonido: el elegido en la biblioteca
     juce::MemoryBlock estado; // sonido guardado mientras el plugin no esta cargado (pista congelada o plugin sin instalar)
     bool falta() const { return p == nullptr; }
 };
@@ -156,7 +156,7 @@ struct Cargador
         else if (prod.propio)
         {
             const auto f = propios::archivo (prod.id); if (! f.exists()) { error = prod.nombre + tx (prod.delPc() ? " ya no está instalado en este PC." : " ya no está en tu carpeta."); return u; }
-            if (prod.id.startsWith ("sf:")) { auto s = std::make_unique<SoundFont>(); if (! s->cargar (f, error)) return u; u->p = std::move (s); }
+            if (prod.id.startsWith ("sf:") || prod.id.startsWith ("sfa:")) { auto s = std::make_unique<SoundFont>(); if (! s->cargar (f, error)) return u; u->p = std::move (s); }
             else
             {
                 juce::OwnedArray<juce::PluginDescription> d; formatos.getFormat (0)->findAllTypesForFile (d, f.getFullPathName()); if (d.isEmpty()) { error = "No se pudo abrir " + prod.nombre + "."; return u; }

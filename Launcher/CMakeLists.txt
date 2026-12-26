@@ -47,7 +47,7 @@ add_custom_command(TARGET Olimpo_VST3 POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:Ayudante>" "$<TARGET_FILE_DIR:Olimpo_VST3>/../Resources/Instalador de Olimpo.exe"
     VERBATIM)
 
-set(PARTES Source/Permiso.cpp Source/Polytheist.cpp Source/SoundFont.cpp Source/Hermes.cpp Source/Dioniso.cpp ../Hermes/Source/Exportar.cpp)
+set(PARTES Source/Biblioteca.cpp Source/Permiso.cpp Source/Polytheist.cpp Source/SoundFont.cpp Source/Hermes.cpp Source/Dioniso.cpp ../Hermes/Source/Exportar.cpp)
 target_sources(Olimpo PRIVATE Source/Plugin.cpp ${PARTES})
 target_compile_definitions(Olimpo PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_PLUGINHOST_VST3=1 JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1)
 target_link_libraries(Olimpo

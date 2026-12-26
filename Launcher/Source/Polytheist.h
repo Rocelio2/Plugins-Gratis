@@ -16,3 +16,6 @@ std::unique_ptr<juce::AudioProcessor> crear();
 bool poner (juce::AudioProcessor&, const char* activos, const char* orden, const char* valores, float volumen, const juce::String& nombre, int nota, int escala);
 juce::String nombreActual (juce::AudioProcessor&);
 }
+// Los presets de los dos efectos, para elegirlos desde la vista del plugin. Cada texto es "Grupo|Nombre"
+juce::StringArray presetsPolytheist(); bool ponerPresetPolytheist (juce::AudioProcessor&, int);
+juce::StringArray presetsHermes(); bool ponerPresetHermes (juce::AudioProcessor&, int);

@@ -3,6 +3,8 @@
 #include "Midi.h"
 #include "Motor.h"
 #include "Sonidos.h"
+#include "Toques.h"
+#include "Biblioteca.h"
 #include "../../Comun/Teoria.h"
 
 namespace olimpo
@@ -27,6 +29,7 @@ class Estudio : public juce::AudioProcessor, private juce::AsyncUpdater
 public:
     Estudio() : AudioProcessor (BusesProperties().withOutput ("Salida", juce::AudioChannelSet::stereo(), true))
     {
+        for (int i = 0; i < kToques; ++i) addParameter (mandos[(size_t) i] = new juce::AudioParameterFloat (juce::ParameterID (String ("toque_") + toque (i).id, 1), tx (toque (i).nombre), { 0.f, 1.f }, toque (i).parte)); toques.preparar (48000);
         catalogo = Catalogo::leer (archivoCatalogo().loadFileAsString()); motor.preparar (48000, 512); motor.publicar (c); leerGrabar();
         if (propios::raiz() != juce::File()) { carpeta = std::make_unique<Carpeta>(); carpeta->empezar (propios::raiz(), archivoCatalogo().getSiblingFile ("propios.xml"), propios::tipicas()); }
     }
@@ -39,11 +42,11 @@ public:
     void prepareToPlay (double sr, int n) override
     {
         if (render.isThreadRunning()) render.stopThread (20000);
-        const juce::ScopedLock l (datos); motor.esperarQuieto(); motor.preparar (sr, n); cadaUnidad ([this] (Unidad& u) { motor.prepararUnidad (u); }); motor.publicar (c); preparado = true; motor.pausa = false; ajustarLatencia();
+        const juce::ScopedLock l (datos); motor.esperarQuieto(); motor.preparar (sr, n); cadaUnidad ([this] (Unidad& u) { motor.prepararUnidad (u); }); motor.publicar (c); preparado = true; toques.preparar (sr); motor.pausa = false; ajustarLatencia();
     }
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout& l) const override { return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo(); }
-    void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& m) override { juce::ScopedNoDenormals s; motor.procesar (b, m, getPlayHead()); m.clear(); }
+    void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& m) override { juce::ScopedNoDenormals s; motor.procesar (b, m, getPlayHead()); m.clear(); std::array<float, kToques> v; for (int i = 0; i < kToques; ++i) v[(size_t) i] = mandos[(size_t) i]->get(); const double t = motor.bpmDaw.load(); toques.procesar (b, v, t > 10 ? t : 120.0); }
 
     template <class F> void cadaUnidad (F f) { for (auto& p : c.pistas) { for (auto& u : p->instrumentos) f (*u); for (auto& u : p->efectos) f (*u); } for (auto& k : c.canales) for (auto& u : k->efectos) f (*u); for (auto& u : c.master) f (*u); }
 
@@ -58,7 +61,7 @@ public:
     //==== Copiar pistas enteras. La copia guarda su sonido, asi que sirve aunque luego se borre la pista o se cambie de proyecto
     PistaPtr pistaCopiada;
     static UnidadPtr copiaUnidad (Unidad& u) { auto n = std::make_shared<Unidad>(); n->tipo = u.tipo; n->nombre = u.nombre; if (u.p != nullptr) u.p->getStateInformation (n->estado); else n->estado = u.estado; igualar (u, *n); return n; }
-    static void igualar (const Unidad& u, Unidad& n) { n.activa = u.activa.load(); n.bajo = u.bajo; n.alto = u.alto; n.sube = u.sube; n.vol = u.vol.load(); n.pan = u.pan.load(); }
+    static void igualar (const Unidad& u, Unidad& n) { n.activa = u.activa.load(); n.bajo = u.bajo; n.alto = u.alto; n.sube = u.sube; n.midi = u.midi; n.sonido = u.sonido; n.vol = u.vol.load(); n.pan = u.pan.load(); }
     static PistaPtr sinUnidades (const Pista& p) { auto n = std::make_shared<Pista>(); n->nombre = p.nombre; n->color = p.color; n->audio = p.audio; n->automatica = p.automatica; n->destinos = p.destinos; n->clips = p.clips; n->fuente = p.fuente; n->genero = p.genero; n->mujer = p.mujer; auto& a = *p.mandos; auto& b = *n->mandos; b.vol = a.vol.load(); b.pan = a.pan.load(); b.mudo = a.mudo.load(); return n; }
     void copiarPista (PistaPtr p) { auto n = sinUnidades (*p); for (auto& u : p->instrumentos) n->instrumentos.push_back (copiaUnidad (*u)); for (auto& u : p->efectos) n->efectos.push_back (copiaUnidad (*u)); pistaCopiada = n; aviso = "Pista " + p->nombre + tx (" copiada, con sus plugins y sus notas."); }
     void quitarPista (PistaPtr p) { cambiar ([&] { auto& v = c.pistas; v.erase (std::remove (v.begin(), v.end(), p), v.end()); }, false); }
@@ -136,6 +139,53 @@ public:
     {
         if (! juce::File::isAbsolutePath (ruta)) return {}; const juce::File f (ruta); if (f.existsAsFile() || proyecto == juce::File()) return f; for (auto* s : { "Grabaciones", "Samples", "Congeladas" }) if (const auto g = proyecto.getChildFile (s).getChildFile (f.getFileName()); g.existsAsFile()) return g; return f;
     }
+
+    //==== El plugin: una sola pista con varios instrumentos a la vez y sin nada escrito. Lo demas es un proyecto de los de antes
+    bool esRack() const
+    {
+        if (c.pistas.empty()) return c.master.empty(); if (c.pistas.size() != 1 || ! c.master.empty()) return false; const auto& p = *c.pistas[0];
+        if (p.audio || p.automatica || p.congelada != nullptr || ! p.clips.empty() || p.mandos->mudo.load()) return false; for (auto& k : c.canales) if (! k->efectos.empty() || k->mandos->mudo.load()) return false; return true;
+    }
+    PistaPtr rack()
+    {
+        if (c.pistas.empty()) { auto p = std::make_shared<Pista>(); p->nombre = "Olimpo"; p->color = juce::Colour (0xffe0b04b); cambiar ([&] { c.pistas.push_back (p); }, false); motor.armada = 0; } return c.pistas[0];
+    }
+    // El sonido se busca por su nombre: una version mas nueva del instrumento puede tenerlo en otro sitio de la lista
+    static int programaDe (juce::AudioProcessor& p, const Timbre& t)
+    {
+        auto es = [&] (int i) { const auto n = p.getProgramName (i); return n == t.nombre || n.endsWith (": " + t.nombre); }; const int n = p.getNumPrograms(); if (t.indice < n && es (t.indice)) return t.indice; for (int i = 0; i < n; ++i) if (es (i)) return i; return -1;
+    }
+    bool aplicar (Unidad& u, const Timbre& t)
+    {
+        if (u.p == nullptr) return false; u.sonido = t.nombre;
+        if (auto* h = dynamic_cast<hefesto::Procesador*> (u.p.get())) { h->ponerKit (t.indice); h->poner ("modo", 1); return true; } if (t.clase == cMio) return true;
+        const int i = programaDe (*u.p, t); if (i < 0) { aviso = u.nombre + tx (" no tiene ese sonido. Actualízalo."); return false; }
+        if (u.p->getCurrentProgram() == i) u.p->setCurrentProgram (i > 0 ? i - 1 : i + 1); u.p->setCurrentProgram (i); return true; // al volver a elegirlo se quitan los cambios hechos a mano
+    }
+    // en: que parte cambia. nueva: suma otra encima de las que hay. Devuelve en que parte quedo, o -1
+    static constexpr int kPartes = 8;
+    int ponerTimbre (const Timbre& t, int en, bool nueva)
+    {
+        if (ocupado || ! esRack()) return -1; auto p = rack(); auto& v = p->instrumentos; nueva = nueva || en < 0 || en >= (int) v.size(); if (nueva && (int) v.size() >= kPartes) { aviso = tx ("Caben ocho instrumentos a la vez. Quita uno antes."); return -1; }
+        if (! nueva && v[(size_t) en]->tipo == t.inst && ! v[(size_t) en]->falta()) { const bool ok = aplicar (*v[(size_t) en], t); cambiar ([] {}, false); return ok ? en : -1; }
+        auto u = nuevaUnidad (t.inst); if (u->falta()) { if (aviso.isEmpty()) aviso = tx ("No se pudo abrir ese instrumento."); return -1; } aplicar (*u, t);
+        if (! nueva) { auto& q = *v[(size_t) en]; u->bajo = q.bajo; u->alto = q.alto; u->sube = q.sube; u->midi = q.midi; u->vol = q.vol.load(); u->pan = q.pan.load(); } cambiar ([&] { if (nueva) v.push_back (u); else v[(size_t) en] = u; }, false); return nueva ? (int) v.size() - 1 : en;
+    }
+    bool ponerCombo (const Combo& k)
+    {
+        if (ocupado || ! esRack()) return false; std::vector<UnidadPtr> l; for (auto& x : k.partes)
+        {
+            const auto* t = buscarTimbre (x.inst, tx (x.nombre)); if (t == nullptr) return false; auto u = nuevaUnidad (t->inst); if (u->falta()) return false; aplicar (*u, *t); u->bajo = x.bajo; u->alto = x.alto; u->sube = x.sube; u->vol = x.vol; u->pan = x.pan; l.push_back (u);
+        }
+        auto p = rack(); cambiar ([&] { p->instrumentos = l; }, false); for (int i = 0; i < kToques; ++i) *mandos[(size_t) i] = k.toques[i]; return true;
+    }
+    // Junta los instrumentos de un proyecto de los de antes. Lo escrito en las pistas se guarda en "previo" por si se quiere volver
+    void pasarARack()
+    {
+        if (ocupado || esRack()) return; terminarToma(); motor.tocando = false; previo = arbol(); std::vector<UnidadPtr> l, ef; const bool una = c.pistas.size() == 1; for (auto& p : c.pistas) { for (auto& u : p->instrumentos) if ((int) l.size() < kPartes) { auto x = u->falta() ? despertar (*u) : u; x->vol = juce::jlimit (-60.f, 6.f, x->vol.load() + p->mandos->vol.load()); x->pan = juce::jlimit (-1.f, 1.f, x->pan.load() + p->mandos->pan.load()); l.push_back (x); } if (una) for (auto& u : p->efectos) ef.push_back (u); }
+        auto p = std::make_shared<Pista>(); p->nombre = "Olimpo"; p->color = juce::Colour (0xffe0b04b); p->instrumentos = l; p->efectos = ef; Cancion n; n.tempo = c.tempo; n.compas = c.compas; n.pistas.push_back (p); atras.clear(); adelante.clear(); cambiar ([&] { std::swap (c, n); }, false); motor.armada = 0; ++cambioCancion;
+    }
+    void deshacerRack() { if (! previo.isValid()) return; const auto v = previo; previo = {}; ponerArbol (v); }
 
     // Pone un instrumento o un efecto en una lista. cambiarlo: ocupa el sitio de los que hubiera
     bool sumarUnidad (std::vector<UnidadPtr>& v, const String& tipo, bool cambiarlo = false)
@@ -302,7 +352,7 @@ public:
         std::vector<UnidadPtr> a, b; for (auto& u : p->instrumentos) a.push_back (despertar (*u)); for (auto& u : p->efectos) b.push_back (despertar (*u));
         cambiar ([&] { p->instrumentos = a; p->efectos = b; p->congelada = nullptr; }, false);
     }
-    UnidadPtr despertar (Unidad& u) { auto n = nuevaUnidad (u.tipo, u.estado); n->id = u.id; n->activa = u.activa.load(); n->bajo = u.bajo; n->alto = u.alto; n->sube = u.sube; n->vol = u.vol.load(); n->pan = u.pan.load(); return n; }
+    UnidadPtr despertar (Unidad& u) { auto n = nuevaUnidad (u.tipo, u.estado); n->id = u.id; n->activa = u.activa.load(); n->bajo = u.bajo; n->alto = u.alto; n->sube = u.sube; n->midi = u.midi; n->sonido = u.sonido; n->vol = u.vol.load(); n->pan = u.pan.load(); return n; }
 
     //==== Exportar a WAV
     // Todo lo que se puede elegir en la ventana de exportar
@@ -360,8 +410,8 @@ public:
     juce::ValueTree arbol()
     {
         const juce::ScopedLock l (datos); juce::ValueTree v ("Olimpo"); auto pon = [] (juce::ValueTree& t, const char* k, const juce::var& x) { t.setProperty (k, x, nullptr); };
-        pon (v, "formato", 2); pon (v, "compas", c.compas.texto()); if (proyecto != juce::File()) pon (v, "proyecto", proyecto.getFileName()); pon (v, "nombre", nombre); pon (v, "tempo", c.tempo); pon (v, "raiz", c.raiz); pon (v, "escala", c.escala); pon (v, "bucle", c.bucle); pon (v, "desde", c.bucleDesde); pon (v, "hasta", c.bucleHasta); pon (v, "vol", motor.volumen.load());
-        auto unidad = [&] (const char* clase, Unidad& u) { juce::ValueTree t (clase); pon (t, "uid", u.id.toString()); pon (t, "tipo", u.tipo); pon (t, "nombre", u.nombre); pon (t, "activa", u.activa.load()); pon (t, "bajo", u.bajo); pon (t, "alto", u.alto); pon (t, "sube", u.sube); pon (t, "vol", u.vol.load()); pon (t, "pan", u.pan.load());
+        pon (v, "formato", 2); pon (v, "compas", c.compas.texto()); if (proyecto != juce::File()) pon (v, "proyecto", proyecto.getFileName()); pon (v, "nombre", nombre); pon (v, "tempo", c.tempo); pon (v, "raiz", c.raiz); pon (v, "escala", c.escala); pon (v, "bucle", c.bucle); pon (v, "desde", c.bucleDesde); pon (v, "hasta", c.bucleHasta); pon (v, "vol", motor.volumen.load()); { String s; for (auto* m : mandos) s << m->get() << " "; pon (v, "toques", s.trim()); }
+        auto unidad = [&] (const char* clase, Unidad& u) { juce::ValueTree t (clase); pon (t, "uid", u.id.toString()); pon (t, "tipo", u.tipo); pon (t, "nombre", u.nombre); pon (t, "activa", u.activa.load()); pon (t, "bajo", u.bajo); pon (t, "alto", u.alto); pon (t, "sube", u.sube); pon (t, "vol", u.vol.load()); pon (t, "pan", u.pan.load()); if (u.midi > 0) pon (t, "midi", u.midi); if (u.sonido.isNotEmpty()) pon (t, "sonido", u.sonido);
             juce::MemoryBlock m; if (u.p != nullptr) u.p->getStateInformation (m); else m = u.estado; pon (t, "estado", m); return t; };
         for (auto& p : c.pistas)
         {
@@ -388,7 +438,7 @@ public:
         {
             juce::MemoryBlock m; if (auto* b = t["estado"].getBinaryData()) m = *b; UnidadPtr u;
             if (dormir) { u = std::make_shared<Unidad>(); u->tipo = t["tipo"].toString(); u->estado = m; } else { u = nuevaUnidad (t["tipo"].toString(), m); if (u->falta()) perdidos.addIfNotAlreadyThere (t["nombre"].toString()); }
-            if (const auto s = t["uid"].toString(); s.isNotEmpty()) u->id = juce::Uuid (s); u->nombre = t["nombre"].toString(); u->activa = (bool) t.getProperty ("activa", true); u->bajo = juce::jlimit (0, 127, (int) t.getProperty ("bajo", 0)); u->alto = juce::jlimit (0, 127, (int) t.getProperty ("alto", 127)); u->sube = juce::jlimit (-48, 48, (int) t["sube"]); u->vol = (float) t["vol"]; u->pan = juce::jlimit (-1.f, 1.f, (float) t["pan"]); return u;
+            if (const auto s = t["uid"].toString(); s.isNotEmpty()) u->id = juce::Uuid (s); u->nombre = t["nombre"].toString(); u->activa = (bool) t.getProperty ("activa", true); u->bajo = juce::jlimit (0, 127, (int) t.getProperty ("bajo", 0)); u->alto = juce::jlimit (0, 127, (int) t.getProperty ("alto", 127)); u->sube = juce::jlimit (-48, 48, (int) t["sube"]); u->midi = juce::jlimit (0, 16, (int) t["midi"]); u->sonido = t["sonido"].toString(); u->vol = (float) t["vol"]; u->pan = juce::jlimit (-1.f, 1.f, (float) t["pan"]); return u;
         };
         for (const auto& t : v)
         {
@@ -414,7 +464,7 @@ public:
             n.pistas.push_back (p);
         }
         for (int i = 1; i <= kCanales; ++i) if (n.llega (n.canal (i)->salida, i) && n.canal (i)->salida > 0) n.canal (i)->salida = 0; // nunca en circulo
-        atras.clear(); adelante.clear(); nombre = v["nombre"].toString(); motor.volumen = (float) v["vol"]; motor.armada = n.pistas.empty() ? -1 : 0; ++cambioCancion;
+        atras.clear(); adelante.clear(); nombre = v["nombre"].toString(); motor.volumen = (float) v["vol"]; leerToques (v); motor.armada = n.pistas.empty() ? -1 : 0; ++cambioCancion;
         cambiar ([&] { std::swap (c, n); }, false); if (perdidos.size() > 0) aviso = tx ("Falta: ") + perdidos.joinIntoString (", ") + tx (". Lo demás sí se abrió."); sinGuardar = autoGuardado = 0; return true;
     }
     //==== Varios proyectos abiertos. Solo el que se ve ocupa memoria con sus plugins; los demas esperan guardados aqui
@@ -453,6 +503,7 @@ public:
     void setStateInformation (const void* x, int n) override
     {
         if (esPrograma() && ! arrancado) { arrancado = true; const auto v = juce::ValueTree::readFromData (x, (size_t) n); if (v.getNumChildren() > 0) anterior.replaceAll (x, (size_t) n); return; }
+        if (! esPrograma()) leerToques (juce::ValueTree::readFromData (x, (size_t) n)); // los mandos, al momento; los instrumentos, en cuanto se pueda
         { const juce::ScopedLock l (esperaLock); enEspera.replaceAll (x, (size_t) n); }
         if (juce::MessageManager::existsAndIsCurrentThread()) handleAsyncUpdate(); else triggerAsyncUpdate(); // los plugins solo se pueden crear en el hilo de la ventana
     }
@@ -469,9 +520,10 @@ public:
         int s = 0; const juce::ScopedLock l (datos); cadaUnidad ([&] (Unidad& u) { if (u.p != nullptr) s = s * 31 + u.p->getLatencySamples(); }); if (s != latencias) { latencias = s; if (! ocupado) { motor.publicar (c); ajustarLatencia(); } }
     }
 
-    Cancion c; Motor motor; Cargador cargador; Catalogo catalogo; Render render; String aviso, nombre, tarea; std::vector<Exportado> exportados; int revision = 0, cambioCancion = 0, sinGuardar = 0, autoGuardado = 0; std::unique_ptr<Carpeta> carpeta; juce::File proyecto, abriendo; bool micSimulado = false; // las pruebas no tienen microfono
+    std::array<juce::AudioParameterFloat*, kToques> mandos {}; Toques toques; juce::ValueTree previo; Cancion c; Motor motor; Cargador cargador; Catalogo catalogo; Render render; String aviso, nombre, tarea; std::vector<Exportado> exportados; int revision = 0, cambioCancion = 0, sinGuardar = 0, autoGuardado = 0; std::unique_ptr<Carpeta> carpeta; juce::File proyecto, abriendo; bool micSimulado = false; // las pruebas no tienen microfono
 
 private:
+    void leerToques (const juce::ValueTree& v) { const auto x = juce::StringArray::fromTokens (v["toques"].toString(), " ", {}); for (int i = 0; i < kToques; ++i) { const float n = x.size() == kToques ? juce::jlimit (0.f, 1.f, x[i].getFloatValue()) : toque (i).parte; if (std::abs (mandos[(size_t) i]->get() - n) > 1.0e-5f) *mandos[(size_t) i] = n; } }
     using StringArrayUnico = juce::StringArray; using Foto = std::vector<std::pair<juce::Uuid, std::vector<Clip>>>;
     Foto foto() const { Foto f; for (auto& p : c.pistas) f.push_back ({ p->id, p->clips }); return f; }
     void handleAsyncUpdate() override
