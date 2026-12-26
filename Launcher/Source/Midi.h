@@ -30,10 +30,10 @@ inline int golpeHefesto (int n)
 }
 inline bool escribirMidi (const juce::File& f, const Cancion& c, const PistaPtr& una)
 {
-    juce::MidiFile m; m.setTicksPerQuarterNote (960); juce::MidiMessageSequence t; t.addEvent (juce::MidiMessage::tempoMetaEvent ((int) (60000000.0 / c.tempo)), 0); t.addEvent (juce::MidiMessage::timeSignatureMetaEvent (4, 4), 0); m.addTrack (t); int canal = 0, hay = 0;
+    juce::MidiFile m; m.setTicksPerQuarterNote (960); juce::MidiMessageSequence t; t.addEvent (juce::MidiMessage::tempoMetaEvent ((int) (60000000.0 / c.tempo)), 0); t.addEvent (juce::MidiMessage::timeSignatureMetaEvent (c.compas.num, c.compas.den), 0); m.addTrack (t); int canal = 0, hay = 0;
     for (auto& p : c.pistas)
     {
-        if (p->audio || (una != nullptr && p != una)) continue; juce::MidiMessageSequence s; s.addEvent (juce::MidiMessage::textMetaEvent (3, p->nombre), 0); int n = 0; if (++canal == 10) ++canal; const int ch = (canal - 1) % 16 + 1;
+        if (p->audio || p->automatica || (una != nullptr && p != una)) continue; juce::MidiMessageSequence s; s.addEvent (juce::MidiMessage::textMetaEvent (3, p->nombre), 0); int n = 0; if (++canal == 10) ++canal; const int ch = (canal - 1) % 16 + 1;
         for (auto& k : p->clips) for (auto& o : k.notas) if (o.inicio >= 0 && o.inicio < k.largo) { const double a = (k.inicio + o.inicio) * 960, z = (k.inicio + juce::jmin (k.largo, o.inicio + o.largo)) * 960; s.addEvent (juce::MidiMessage::noteOn (ch, o.tono, o.vel), a); s.addEvent (juce::MidiMessage::noteOff (ch, o.tono), juce::jmax (a + 1, z)); ++n; }
         if (n == 0) continue; hay += n; s.sort(); s.updateMatchedPairs(); m.addTrack (s);
     }

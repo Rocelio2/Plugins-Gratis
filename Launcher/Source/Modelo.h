@@ -1,7 +1,8 @@
 #pragma once
+#include <numeric>
 #include "../../Comun/Notas.h"
 #include "Instalador.h"
-#include "../../Hefesto/Source/Editor.h"
+#include "../../Hefesto/Source/Completo.h"
 #include "Carpeta.h"
 #include "Polytheist.h"
 #include "SoundFont.h"
@@ -34,6 +35,16 @@ inline AudioPtr leerAudio (const juce::File& f)
     if (r->numChannels == 1) a->datos.copyFrom (1, 0, a->datos, 0, 0, n);
     a->dibujar(); return a;
 }
+// Pasa un audio a la frecuencia del proyecto con un filtro largo, para que no pierda brillo ni ensucie los agudos
+inline void igualarFrecuencia (Audio& a, double sr)
+{
+    const int de = juce::roundToInt (a.sr), hacia = juce::roundToInt (sr); if (de == hacia || de < 1000 || hacia < 1000) return; const int m = std::gcd (de, hacia), L = hacia / m, M = de / m; if (L > 1280) return; // frecuencias raras: las ajusta el motor al sonar
+    const double corte = juce::jmin (1.0, (double) hacia / de) * 0.97; const int medio = (int) std::ceil (24 / corte), taps = 2 * medio; std::vector<float> h ((size_t) (L * taps));
+    for (int f = 0; f < L; ++f) { double suma = 0; for (int k = 0; k < taps; ++k) { const double x = k - medio + 1 - (double) f / L, w = x / medio, p = juce::MathConstants<double>::pi * x * corte, v = std::abs (w) >= 1 ? 0 : (std::abs (p) < 1e-9 ? 1.0 : std::sin (p) / p) * (0.42 + 0.5 * std::cos (juce::MathConstants<double>::pi * w) + 0.08 * std::cos (2 * juce::MathConstants<double>::pi * w)); h[(size_t) (f * taps + k)] = (float) v; suma += v; } for (int k = 0; k < taps; ++k) h[(size_t) (f * taps + k)] /= (float) suma; }
+    const int n = a.datos.getNumSamples(), o = (int) ((juce::int64) n * L / M); juce::AudioBuffer<float> b (2, juce::jmax (2, o)); b.clear();
+    for (int c = 0; c < 2; ++c) { std::vector<float> x ((size_t) (n + 2 * taps), 0.f); std::copy_n (a.datos.getReadPointer (c), n, x.data() + taps); auto* y = b.getWritePointer (c); for (int i = 0; i < o; ++i) { const auto t = (juce::int64) i * M; const float* s = x.data() + taps + (int) (t / L) - medio + 1; const float* q = h.data() + (size_t) (t % L) * (size_t) taps; float v = 0; for (int k = 0; k < taps; ++k) v += s[k] * q[k]; y[i] = v; } }
+    a.datos = std::move (b); a.sr = sr; a.dibujar();
+}
 inline bool escribirWav (const juce::File& f, const juce::AudioBuffer<float>& b, double sr, int bits)
 {
     f.getParentDirectory().createDirectory(); juce::TemporaryFile t (f);
@@ -46,12 +57,15 @@ inline bool escribirWav (const juce::File& f, const juce::AudioBuffer<float>& b,
 struct Clip
 {
     double inicio = 0, largo = 4; std::vector<Nota> notas; AudioPtr audio; float ganancia = 1; double salto = 0; // salto: segundos recortados al principio del audio
-    String nombre;
+    String nombre; std::vector<Punto> puntos; // puntos: solo en las pistas de automatizacion
 };
 
 // Un plugin cargado (instrumento o efecto). Los que vienen dentro de Olimpo no necesitan descarga
 struct Unidad
 {
+    // Recuerda el ultimo mando que se movio, para automatizarlo
+    struct Oido : juce::AudioProcessorListener { std::atomic<int> cual { -1 }; std::atomic<juce::int64> cuando { 0 }; void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override {} void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails&) override {} void audioProcessorParameterChangeGestureBegin (juce::AudioProcessor*, int i) override { cual = i; cuando = juce::Time::getHighResolutionTicks(); } } oido;
+    juce::Uuid id; std::atomic<int> ventanas { 0 }; int callado = 0; // callado: muestras seguidas en silencio, solo lo usa el sonido
     std::unique_ptr<juce::AudioProcessor> p; String tipo, nombre; std::atomic<bool> activa { true };
     int bajo = 0, alto = 127, sube = 0; std::atomic<float> vol { 0.f }, pan { 0.f }; // reparto por notas (solo instrumentos)
     juce::MemoryBlock estado; // sonido guardado mientras el plugin no esta cargado (pista congelada o plugin sin instalar)
@@ -63,9 +77,29 @@ using UnidadPtr = std::shared_ptr<Unidad>;
 inline float ladoPan (float pan, int canal) { return juce::jmin (1.f, canal == 0 ? 1.f - pan : 1.f + pan); }
 struct Mandos { std::atomic<float> vol { 0.f }, pan { 0.f }, picoI { 0.f }, picoD { 0.f }; std::atomic<bool> mudo { false }, solo { false }; };
 
+// A que mueve una automatizacion. Un mando de un plugin, o el volumen o el paneo de una pista, un canal o el master
+struct Destino
+{
+    enum Que { mando, volPista, panPista, volCanal, panCanal, volMaster, kQue }; int que = mando; juce::Uuid de; int canal = 0, indice = -1; String clave, nombre; float min = 0, max = 1; // de: la unidad o la pista
+    bool igual (const Destino& o) const { return que == o.que && de == o.de && canal == o.canal && (que != mando || (indice == o.indice && clave == o.clave)); }
+};
+inline const char* nombreQue (int q) { static const char* n[] { "Mando", "Volumen", "Paneo", "Volumen", "Paneo", "Volumen general" }; return n[juce::jlimit (0, 5, q)]; }
+inline String claveDe (juce::AudioProcessorParameter* p) { if (auto* h = dynamic_cast<juce::HostedAudioProcessorParameter*> (p)) return h->getParameterID(); return {}; }
+inline juce::AudioProcessorParameter* mandoDe (juce::AudioProcessor& p, const Destino& d)
+{
+    const auto& l = p.getParameters(); if (d.indice >= 0 && d.indice < l.size() && (d.clave.isEmpty() || claveDe (l[d.indice]) == d.clave)) return l[d.indice]; if (d.clave.isNotEmpty()) for (auto* x : l) if (claveDe (x) == d.clave) return x; return nullptr;
+}
+// El recorrido de un fader, igual que en una mesa: arriba se afina mas
+inline float dbDeFader (float v) { return v <= 0.022f ? -60.f : juce::jlimit (-60.f, 6.f, 6.f + 40.f * std::log10 (v)); } inline float faderDeDb (float db) { return db <= -59.f ? 0.f : juce::jlimit (0.f, 1.f, std::pow (10.f, (db - 6.f) / 40.f)); }
+
+// Un canal de la mixer. salida: 0 el master, o el numero de otro canal
+constexpr int kCanales = 40;
+struct Canal { String nombre; std::vector<UnidadPtr> efectos; std::shared_ptr<Mandos> mandos = std::make_shared<Mandos>(); int salida = 0; };
+using CanalPtr = std::shared_ptr<Canal>;
+
 struct Pista
 {
-    juce::Uuid id; String nombre; juce::Colour color; bool audio = false;
+    juce::Uuid id; String nombre; juce::Colour color; bool audio = false, automatica = false; int canal = 0; std::vector<Destino> destinos; // automatica: sus clips son curvas que mueven los destinos
     std::vector<UnidadPtr> instrumentos, efectos; std::vector<Clip> clips; std::shared_ptr<Mandos> mandos = std::make_shared<Mandos>();
     AudioPtr congelada; // si existe, suena esto en vez de los instrumentos y efectos
     int fuente = -1, genero = -1; bool mujer = false; // lo que se eligio al grabar
@@ -75,11 +109,14 @@ using PistaPtr = std::shared_ptr<Pista>;
 
 struct Cancion
 {
-    std::vector<PistaPtr> pistas; std::vector<UnidadPtr> master; double tempo = 120; int raiz = 0, escala = 0;
+    std::vector<PistaPtr> pistas; std::vector<UnidadPtr> master; std::vector<CanalPtr> canales = [] { std::vector<CanalPtr> v; for (int i = 0; i < kCanales; ++i) v.push_back (std::make_shared<Canal>()); return v; }(); Compas compas; double tempo = 120; int raiz = 0, escala = 0;
     bool bucle = false; double bucleDesde = 0, bucleHasta = 16;
+    Canal* canal (int n) const { return n >= 1 && n <= (int) canales.size() ? canales[(size_t) n - 1].get() : nullptr; }
+    bool llega (int de, int a) const { for (int v = 0; de > 0 && v <= kCanales; ++v) { if (de == a) return true; de = canal (de)->salida; } return de == a; } // si "de" acaba pasando por "a"
+    int canalLibre() const { for (int i = 1; i <= kCanales; ++i) { bool usado = ! canal (i)->efectos.empty(); for (auto& p : pistas) usado = usado || (! p->automatica && p->canal == i); for (auto& k : canales) usado = usado || k->salida == i; if (! usado) return i; } return kCanales; }
     double final_() const
     {
-        double f = 0; for (auto& p : pistas) for (auto& c : p->clips) f = juce::jmax (f, c.inicio + c.largo); return f;
+        double f = 0; for (auto& p : pistas) if (! p->automatica) for (auto& c : p->clips) f = juce::jmax (f, c.inicio + c.largo); return f;
     }
 };
 
@@ -91,16 +128,17 @@ struct Cargador
     juce::AudioPluginFormatManager formatos; juce::File carpeta = instalador::carpetaVst3();
     Cargador() { formatos.addFormat (new juce::VST3PluginFormat()); }
 
-    static bool incluido (const String& tipo) { return tipo == "hefesto" || tipo == "polytheist" || tipo == "hermes"; }
+    static bool incluido (const String& tipo) { return tipo == "hefesto" || tipo == "polytheist" || tipo == "hermes" || tipo == "dioniso"; }
     bool disponible (const Producto& p) const { return p.propio ? ! p.malo : incluido (p.id) || instalador::mirar (carpeta, p).version.isNotEmpty(); }
 
     // Devuelve siempre una unidad; si no se pudo cargar queda vacia y "error" dice por que
     UnidadPtr crear (const Producto& prod, double sr, int bloque, String& error)
     {
         auto u = std::make_shared<Unidad>(); u->tipo = prod.id; u->nombre = prod.nombre;
-        if (prod.id == "hefesto") u->p = std::make_unique<hefesto::Procesador>();
+        if (prod.id == "hefesto") u->p = std::make_unique<hefesto::Completo>();
         else if (prod.id == "polytheist") u->p = polytheist::crear();
         else if (prod.id == "hermes") u->p = crearHermes();
+        else if (prod.id == "dioniso") u->p = crearDioniso();
         else if (prod.propio)
         {
             const auto f = propios::archivo (prod.id); if (! f.exists()) { error = prod.nombre + tx (prod.delPc() ? " ya no está instalado en este PC." : " ya no está en tu carpeta."); return u; }

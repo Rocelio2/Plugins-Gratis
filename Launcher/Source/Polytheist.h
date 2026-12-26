@@ -3,6 +3,8 @@
 #include <memory>
 
 std::unique_ptr<juce::AudioProcessor> crearHermes(); // Hermes entero, en Hermes.cpp
+std::unique_ptr<juce::AudioProcessor> crearDioniso(); // Dioniso con su piano roll, en Dioniso.cpp
+bool dionisoPonerAudio (juce::AudioProcessor&, const juce::File&); // para trocear un audio desde el explorador
 
 // Polytheist entero, dentro de Olimpo: los presets de grabacion funcionan sin descargar nada
 namespace polytheist

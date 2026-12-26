@@ -45,14 +45,14 @@ public:
     bool isBusesLayoutSupported (const BusesLayout& l) const override { return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo(); }
     void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& m) override { juce::ScopedNoDenormals s; motor.procesar (b, m, getPlayHead()); m.clear(); }
 
-    template <class F> void cadaUnidad (F f) { for (auto& p : c.pistas) { for (auto& u : p->instrumentos) f (*u); for (auto& u : p->efectos) f (*u); } for (auto& u : c.master) f (*u); }
+    template <class F> void cadaUnidad (F f) { for (auto& p : c.pistas) { for (auto& u : p->instrumentos) f (*u); for (auto& u : p->efectos) f (*u); } for (auto& k : c.canales) for (auto& u : k->efectos) f (*u); for (auto& u : c.master) f (*u); }
 
     //==== Cambios. Todos pasan por aqui y ocurren en el hilo de la ventana
     template <class F> void cambiar (F f, bool deshacible = true)
     {
         if (render.isThreadRunning()) return;
         { const juce::ScopedLock l (datos); if (deshacible) recordar(); f(); motor.publicar (c); }
-        ajustarLatencia(); ++revision; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+        ajustarLatencia(); ++revision; ++sinGuardar; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
     void recordar() { atras.push_back (foto()); if (atras.size() > 100) atras.erase (atras.begin()); adelante.clear(); }
     void deshacer (bool rehacer = false)
@@ -83,11 +83,11 @@ public:
 
     //==== En el escritorio cada cancion tiene su carpeta en Exportaciones, con todo lo suyo dentro
     static bool deEscritorio() { return propios::raiz() != juce::File(); }
-    static juce::File exportaciones() { return propios::raiz().getChildFile ("Exportaciones"); }
+    static juce::File exportaciones() { return propios::raiz().getChildFile ("Exportaciones"); } static juce::File proyectos() { return propios::raiz().getChildFile ("Proyectos"); }
     juce::File carpetaCancion()
     {
         if (! deEscritorio()) return carpetaOlimpo();
-        if (proyecto == juce::File()) proyecto = exportaciones().getChildFile (juce::File::createLegalFileName (nombre.isEmpty() ? tx ("Canción ") + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") : nombre)).getNonexistentSibling();
+        if (proyecto == juce::File()) proyecto = proyectos().getChildFile (juce::File::createLegalFileName (nombre.isEmpty() ? tx ("Canción ") + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") : nombre)).getNonexistentSibling();
         proyecto.createDirectory(); return proyecto;
     }
     void soltarCarpeta() { if (deEscritorio() && proyecto.isDirectory() && proyecto.getNumberOfChildFiles (juce::File::findFilesAndDirectories) == 0) { proyecto.deleteFile(); proyecto = juce::File(); } } // si al final no se uso
@@ -95,17 +95,33 @@ public:
     void guardarProyecto()
     {
         if (! deEscritorio()) return; const auto d = carpetaCancion(), f = d.getChildFile (juce::File::createLegalFileName (nombre.isEmpty() ? d.getFileName() : nombre) + ".olimpo");
-        if (f.existsAsFile()) { const auto v = d.getChildFile ("Versiones anteriores"); v.createDirectory(); f.copyFileTo (v.getChildFile (f.getFileNameWithoutExtension() + " " + f.getLastModificationTime().formatted ("%Y-%m-%d %H-%M-%S") + ".olimpo")); } guardar (f);
+        if (f.existsAsFile()) { const auto v = d.getChildFile ("Versiones anteriores"); v.createDirectory(); f.copyFileTo (v.getChildFile (f.getFileNameWithoutExtension() + " " + f.getLastModificationTime().formatted ("%Y-%m-%d %H-%M-%S") + ".olimpo")); } if (guardar (f)) { sinGuardar = 0; proyecto.getChildFile ("Autoguardado.olimpo").deleteFile(); }
     }
+    // Ponerle nombre lleva sus archivos a la carpeta con ese nombre. Con otro nombre se hace una copia y la anterior queda igual
+    bool guardarComo (const String& n)
+    {
+        const auto legal = juce::File::createLegalFileName (n).trim(); if (legal.isEmpty() || ! deEscritorio()) return false; const auto antes = proyecto; if (antes == juce::File() || antes.getFileName() != legal)
+        {
+            const auto d = proyectos().getChildFile (legal).getNonexistentSibling(); if (antes.isDirectory()) { if (! (nombre.isEmpty() && antes.isAChildOf (proyectos()) ? antes.moveFileTo (d) : antes.copyDirectoryTo (d))) { aviso = tx ("No se pudo guardar con ese nombre."); return false; } auto muda = [&] (const AudioPtr& a) { if (a != nullptr && a->archivo.isAChildOf (antes)) a->archivo = d.getChildFile (a->archivo.getRelativePathFrom (antes)); }; for (auto& p : c.pistas) { muda (p->congelada); for (auto& k : p->clips) muda (k.audio); } } proyecto = d;
+        }
+        nombre = n.trim(); guardarProyecto(); const bool ok = sinGuardar == 0; aviso = ok ? "Proyecto guardado en " + proyecto.getFileName() + "." : tx ("No se pudo guardar ahí."); ++revision; return ok;
+    }
+    // Cada pocos minutos, por si se va la luz. No toca lo que el usuario guardo
+    void autoguardar() { if (! deEscritorio() || sinGuardar == 0 || sinGuardar == autoGuardado || ocupado || escritor != nullptr || motor.tocando || (c.pistas.empty() && proyecto == juce::File())) return; autoGuardado = sinGuardar; guardar (carpetaCancion().getChildFile ("Autoguardado.olimpo")); }
     // Si la carpeta de la cancion se movio, sus archivos se buscan dentro de ella
     juce::File hallar (const String& ruta) const
     {
         if (! juce::File::isAbsolutePath (ruta)) return {}; const juce::File f (ruta); if (f.existsAsFile() || proyecto == juce::File()) return f; for (auto* s : { "Grabaciones", "Samples", "Congeladas" }) if (const auto g = proyecto.getChildFile (s).getChildFile (f.getFileName()); g.existsAsFile()) return g; return f;
     }
 
+    // Pone un instrumento o un efecto en una lista. cambiarlo: ocupa el sitio de los que hubiera
+    bool sumarUnidad (std::vector<UnidadPtr>& v, const String& tipo, bool cambiarlo = false)
+    {
+        auto u = nuevaUnidad (tipo); if (u->falta()) { if (aviso.isEmpty()) aviso = tx ("No se pudo abrir ese plugin."); return false; } if (auto* h = dynamic_cast<hefesto::Procesador*> (u->p.get())) h->poner ("modo", 1); cambiar ([&] { if (cambiarlo) v.clear(); v.push_back (u); }, false); return true;
+    }
     PistaPtr nuevaPista (const String& tipo) // vacio: pista de audio
     {
-        auto p = std::make_shared<Pista>(); p->color = juce::Colour (colorDe ((int) c.pistas.size())); p->audio = tipo.isEmpty(); p->nombre = p->audio ? String ("Audio") : String();
+        auto p = std::make_shared<Pista>(); p->color = juce::Colour (colorDe ((int) c.pistas.size())); p->audio = tipo.isEmpty(); p->canal = c.canalLibre(); p->nombre = p->audio ? String ("Audio") : String();
         if (! p->audio)
         {
             auto u = nuevaUnidad (tipo); if (u->falta()) return nullptr;
@@ -113,18 +129,40 @@ public:
             if (auto* h = dynamic_cast<hefesto::Procesador*> (u->p.get()))
             {
                 h->poner ("modo", 1); if (c.pistas.empty()) ponerTempo (h->gen (hefesto::gTempo));
-                Clip k; k.largo = 16; k.nombre = "Ritmo A"; k.notas.push_back ({ 0, 16, hefesto::kNotaPatron, 0.8f }); p->clips.push_back (k); // suena el patron A
+                Clip k; k.largo = 4 * c.compas.negras(); k.nombre = "Ritmo A"; k.notas.push_back ({ 0, k.largo, hefesto::kNotaPatron, 0.8f }); p->clips.push_back (k); // suena el patron A
             }
             p->instrumentos.push_back (u);
         }
         int igual = 1; const auto base = p->nombre; for (bool otra = true; otra;) { otra = false; for (auto& q : c.pistas) if (q->nombre == p->nombre) { p->nombre = base + " " + String (++igual); otra = true; } }
         cambiar ([&] { c.pistas.push_back (p); }); return p;
     }
+    // Una pista vacia con su nombre y su color, para las plantillas
+    PistaPtr pistaVacia (const String& n, juce::Colour color, bool audio) { auto p = std::make_shared<Pista>(); p->nombre = n; p->color = color; p->audio = audio; p->canal = c.canalLibre(); c.pistas.push_back (p); return p; }
+
+    //==== Automatizaciones: una pista aparte cuyos clips son curvas
+    String nombreDestino (const Destino& d) const
+    {
+        if (d.que == Destino::volMaster) return "Volumen general"; const auto n = d.que == Destino::mando ? d.nombre : tx (nombreQue (d.que)); String de = d.que == Destino::volCanal || d.que == Destino::panCanal ? "Canal " + String (d.canal) : String ("(ya no existe)");
+        for (auto& p : c.pistas) { if (p->id == d.de) de = p->nombre; for (auto* l : { &p->instrumentos, &p->efectos }) for (auto& u : *l) if (u->id == d.de) de = p->nombre + (u->nombre == p->nombre ? String() : ", " + u->nombre); } for (int i = 1; i <= kCanales; ++i) for (auto& u : c.canal (i)->efectos) if (u->id == d.de) de = nombreCanal (i) + ", " + u->nombre; for (auto& u : c.master) if (u->id == d.de) de = "Master, " + u->nombre; return de + ": " + n;
+    }
+    String nombreCanal (int i) const { if (i < 1) return "Master"; if (auto* k = c.canal (i); k != nullptr && k->nombre.isNotEmpty()) return k->nombre; String s; for (auto& p : c.pistas) if (! p->automatica && p->canal == i) s << (s.isEmpty() ? "" : ", ") << p->nombre; return s.isEmpty() ? "Canal " + String (i) : s; }
+    juce::Colour colorCanal (int i) const { for (auto& p : c.pistas) if (! p->automatica && p->canal == i) return p->color; return col::tenue; }
+    float valorDe (const Destino& d) { if (d.que == Destino::mando) { float v = 0.5f; cadaUnidad ([&] (Unidad& u) { if (u.id == d.de && u.p != nullptr) if (auto* m = mandoDe (*u.p, d)) v = m->getValue(); }); return v; } if (d.que == Destino::volMaster) return faderDeDb (motor.volumen.load()); std::shared_ptr<Mandos> m; for (auto& p : c.pistas) if (p->id == d.de) m = p->mandos; if (d.canal > 0) m = c.canal (d.canal)->mandos; if (m == nullptr) return 0.5f; return d.que == Destino::volPista || d.que == Destino::volCanal ? faderDeDb (m->vol.load()) : m->pan.load() * 0.5f + 0.5f; }
+    PistaPtr nuevaAutomatizacion (const Destino& d)
+    {
+        auto p = std::make_shared<Pista>(); p->automatica = true; p->color = juce::Colour (0xffb8862b); p->nombre = d.que == Destino::mando ? d.nombre : nombreDestino (d); p->destinos.push_back (d); const float v = valorDe (d); Clip k; k.nombre = p->nombre; const double cp = c.compas.negras(); k.inicio = std::floor (juce::jmax (0.0, motor.posicion.load()) / cp + 1e-6) * cp; k.largo = 4 * cp; k.puntos = { { 0, v, 0 }, { k.largo, v, 0 } }; p->clips.push_back (k); cambiar ([&] { c.pistas.push_back (p); }, false); return p;
+    }
+    void sumarDestino (PistaPtr p, const Destino& d) { for (auto& x : p->destinos) if (x.igual (d)) { aviso = tx ("Esa automatización ya mueve ese mando."); return; } cambiar ([&] { p->destinos.push_back (d); }, false); }
+    // El ultimo mando que se movio en cualquier plugin
+    bool ultimoMando (Destino& d) { juce::int64 t = 0; cadaUnidad ([&] (Unidad& u) { if (u.p == nullptr || u.oido.cual.load() < 0 || u.oido.cuando.load() <= t) return; const auto& l = u.p->getParameters(); const int i = u.oido.cual.load(); if (i >= l.size()) return; t = u.oido.cuando.load(); d = {}; d.de = u.id; d.indice = i; d.clave = claveDe (l[i]); d.nombre = l[i]->getName (60); }); return t > 0; }
+    void ponerSalida (int de, int a) { auto* k = c.canal (de); if (k == nullptr || a == k->salida) return; if (a > 0 && c.llega (a, de)) { aviso = tx ("Así el sonido daría vueltas sin salir. Elige otro canal."); return; } cambiar ([&] { k->salida = juce::jlimit (0, kCanales, a); }, false); }
+    void ponerCompas (Compas x) { if (x != c.compas) cambiar ([&] { c.compas = x; }, false); }
+
     bool congelada (const PistaPtr& p) { if (p->congelada == nullptr) return false; aviso = tx ("Esta pista está congelada. Descongélala para cambiarla."); return true; }
 
     bool ponerSample (const juce::File& f, PistaPtr p, double beat)
     {
-        auto a = leerAudio (f); if (a == nullptr) { aviso = "No se pudo leer " + f.getFileName(); return false; }
+        auto a = leerAudio (f); if (a != nullptr) igualarFrecuencia (*a, motor.frecuencia()); if (a == nullptr) { aviso = "No se pudo leer " + f.getFileName(); return false; }
         if (! f.isAChildOf (carpetaCancion())) // copia propia, para que la cancion no se quede sin el si se mueve el original
         {
             const auto dir = carpetaCancion().getChildFile ("Samples"); dir.createDirectory(); auto d = dir.getChildFile (f.getFileName());
@@ -149,7 +187,7 @@ public:
     void guardarGrabar() const { archivoGrabar().getParentDirectory().createDirectory(); archivoGrabar().replaceWithText (microfono + "\n" + String (ajuste) + "\n" + (motor.metronomo ? "1" : "0") + "\n" + (motor.escuchar ? "1" : "0") + "\n" + (conCuenta ? "1" : "0") + "\n"); }
 
     // Se deja sonar la cancion un compas antes para entrar a tiempo
-    void arrancar() { const bool daw = motor.sigueDaw; const double d = juce::jmax (0.0, motor.posicion.load()); motor.grabaDesde = daw ? Motor::kNada : d; if (! daw) { motor.saltar = conCuenta ? d - 4 : d; motor.tocando = true; } }
+    void arrancar() { const bool daw = motor.sigueDaw; const double d = juce::jmax (0.0, motor.posicion.load()); motor.grabaDesde = daw ? Motor::kNada : d; if (! daw) { motor.saltar = conCuenta ? d - c.compas.negras() : d; motor.tocando = true; } }
     void grabarMidi() { arrancar(); motor.grabando = true; }
     bool grabarMicro (PistaPtr p, bool mono, String& error)
     {
@@ -195,9 +233,15 @@ public:
         for (auto& x : partes)
         {
             auto p = nuevaPista (x.bateria ? String ("hefesto") : instrumento); if (p == nullptr) continue; double fin = 1; Clip k; k.inicio = beat; k.nombre = x.nombre; k.notas = x.notas; for (auto& n : k.notas) { if (x.bateria) n.tono = golpeHefesto (n.tono); fin = juce::jmax (fin, n.inicio + n.largo); }
-            k.largo = std::ceil (fin / 4 - 1e-6) * 4; cambiar ([&] { p->clips.clear(); p->clips.push_back (k); p->nombre = x.nombre; }, false); algo = true;
+            k.largo = std::ceil (fin / c.compas.negras() - 1e-6) * c.compas.negras(); cambiar ([&] { p->clips.clear(); p->clips.push_back (k); p->nombre = x.nombre; }, false); algo = true;
         }
         if (algo && vacia && t >= 40 && t <= 240) ponerTempo (t); if (algo) aviso = f.getFileName() + tx (" abierto en ") + String (partes.size()) + (partes.size() == 1 ? " pista." : " pistas."); return algo;
+    }
+    // Un .mid soltado encima de una pista con instrumento: sus notas entran ahi, sin preguntar
+    bool ponerMidiEn (const juce::File& f, PistaPtr p, double beat)
+    {
+        if (p == nullptr || p->audio || p->automatica || congelada (p)) return false; double t = 0; const auto partes = leerMidi (f, t); if (partes.empty()) { aviso = tx ("Ese archivo MIDI no tiene notas."); return false; } Clip k; k.inicio = beat; k.nombre = partes[0].nombre.startsWith ("MIDI ") ? f.getFileNameWithoutExtension() : partes[0].nombre; double fin = 0.25; const bool pads = p->soloRitmo(); for (auto& x : partes) for (auto n : x.notas) { if (pads && x.bateria) n.tono = golpeHefesto (n.tono); fin = juce::jmax (fin, n.inicio + n.largo); k.notas.push_back (n); }
+        const double cp = c.compas.negras(); k.largo = juce::jmax (1.0, std::ceil (fin / cp - 1e-3)) * cp; cambiar ([&] { p->clips.push_back (k); }); return true;
     }
     bool exportarMidi (const juce::File& f, PistaPtr p) { if (! escribirMidi (f, c, p)) { aviso = tx ("No hay notas que guardar o no se pudo escribir ahí."); return false; } exportados = { { f, f.getFileName() } }; guardarProyecto(); aviso = tx ("MIDI listo. Arrástralo a tu DAW o abre su carpeta."); ++revision; return true; }
 
@@ -219,7 +263,7 @@ public:
     }
     static UnidadPtr dormida (Unidad& u)
     {
-        auto n = std::make_shared<Unidad>(); n->tipo = u.tipo; n->nombre = u.nombre; n->activa = u.activa.load(); n->bajo = u.bajo; n->alto = u.alto; n->sube = u.sube; n->vol = u.vol.load(); n->pan = u.pan.load();
+        auto n = std::make_shared<Unidad>(); n->id = u.id; n->tipo = u.tipo; n->nombre = u.nombre; n->activa = u.activa.load(); n->bajo = u.bajo; n->alto = u.alto; n->sube = u.sube; n->vol = u.vol.load(); n->pan = u.pan.load();
         if (u.p != nullptr) u.p->getStateInformation (n->estado); else n->estado = u.estado; return n;
     }
     void descongelar (PistaPtr p)
@@ -227,13 +271,37 @@ public:
         std::vector<UnidadPtr> a, b; for (auto& u : p->instrumentos) a.push_back (despertar (*u)); for (auto& u : p->efectos) b.push_back (despertar (*u));
         cambiar ([&] { p->instrumentos = a; p->efectos = b; p->congelada = nullptr; }, false);
     }
-    UnidadPtr despertar (Unidad& u) { auto n = nuevaUnidad (u.tipo, u.estado); n->activa = u.activa.load(); n->bajo = u.bajo; n->alto = u.alto; n->sube = u.sube; n->vol = u.vol.load(); n->pan = u.pan.load(); return n; }
+    UnidadPtr despertar (Unidad& u) { auto n = nuevaUnidad (u.tipo, u.estado); n->id = u.id; n->activa = u.activa.load(); n->bajo = u.bajo; n->alto = u.alto; n->sube = u.sube; n->vol = u.vol.load(); n->pan = u.pan.load(); return n; }
 
     //==== Exportar a WAV
+    // Todo lo que se puede elegir en la ventana de exportar
+    struct Pedido { bool mezcla = true, pistas = false, canales = false, midi = false; enum Rango { todo, bucle, trozo }; int rango = todo; double desde = 0, hasta = 16; String tipo = "wav"; ::exportar::Calidad calidad; double frecuencia = 0; bool porMaster = false, normalizar = false; double cola = 8; juce::File carpeta; String nombre; };
+    struct Parte { int cual = -1, modo = Motor::cruda; String nombre; };
+    std::vector<Parte> partesDe (const Pedido& q) const
+    {
+        std::vector<Parte> l; const auto b = q.nombre.isNotEmpty() ? q.nombre : nombre.isEmpty() ? tx ("Canción") : nombre; if (q.mezcla) l.push_back ({ -1, Motor::cruda, b });
+        if (q.pistas) for (int i = 0; i < (int) c.pistas.size(); ++i) if (auto& p = *c.pistas[(size_t) i]; ! p.automatica && ! p.clips.empty()) l.push_back ({ i, Motor::conCanal, b + " - " + p.nombre });
+        if (q.canales) for (int i = 1; i <= kCanales; ++i) { bool suena = false; for (auto& p : c.pistas) suena = suena || (! p->automatica && ! p->clips.empty() && c.llega (p->canal, i) && p->canal > 0); if (suena) l.push_back ({ i, Motor::delCanal, b + " - Canal " + String (i) + " " + nombreCanal (i) }); } return l;
+    }
+    void exportar (const Pedido& q, std::function<void()> alTerminar = {})
+    {
+        const double a = q.rango == Pedido::bucle ? c.bucleDesde : q.rango == Pedido::trozo ? q.desde : 0, z = q.rango == Pedido::bucle ? c.bucleHasta : q.rango == Pedido::trozo ? q.hasta : c.final_(); if (z <= a) { aviso = tx ("No hay nada que exportar en ese trozo."); return; }
+        const auto lista = partesDe (q); if (lista.empty() && ! q.midi) { aviso = tx ("Elige qué quieres exportar."); return; } const auto dir = q.carpeta != juce::File() ? q.carpeta : carpetaExportar(); if (! dir.createDirectory().wasOk()) { aviso = tx ("No se pudo guardar ahí. Prueba con otra carpeta."); return; }
+        auto hechos = std::make_shared<std::vector<Exportado>>(); auto error = std::make_shared<String>(); auto falta = std::make_shared<bool> (false); const double sr = q.frecuencia > 0 ? q.frecuencia : motor.frecuencia(); if (q.midi) { const auto f = dir.getChildFile (juce::File::createLegalFileName (q.nombre.isNotEmpty() ? q.nombre : nombre.isEmpty() ? tx ("Canción") : nombre) + ".mid").getNonexistentSibling(); if (escribirMidi (f, c, nullptr)) hechos->push_back ({ f, f.getFileName() }); }
+        empezar ("Exportando", [this, lista, hechos, error, falta, dir, a, z, q, sr] (Render& r)
+        {
+            float hecho = 0; for (auto& u : lista)
+            {
+                juce::AudioBuffer<float> b; *falta = true; if (! motor.renderizar (c, u.cual, a, z, q.cola, b, [&] (float v) { r.avance = (hecho + v) / (float) lista.size(); return ! r.threadShouldExit(); }, u.modo, q.porMaster)) return; ++hecho; const float pico = b.getMagnitude (0, b.getNumSamples());
+                if (pico > 0.999f || (q.normalizar && pico > 1.0e-4f)) b.applyGain (0.999f / pico); const auto f = dir.getChildFile (juce::File::createLegalFileName (u.nombre) + "." + q.tipo).getNonexistentSibling(); if (! ::exportar::guardar (f, b, sr, *error, q.calidad)) return; hechos->push_back ({ f, u.nombre }); *falta = false;
+            }
+        }, [this, hechos, error, falta, alTerminar] { exportados = *hechos; if (! hechos->empty()) guardarProyecto(); aviso = ! *falta && ! hechos->empty() ? (hechos->size() == 1 ? tx ("Archivo listo. Arrástralo a tu pista o abre su carpeta.") : String (hechos->size()) + " archivos listos.") : error->isNotEmpty() ? *error : tx ("La exportación no se completó."); ++revision; if (alTerminar) alTerminar(); }, sr);
+    }
+
     enum Que { todaLaCancion, soloBucle, unaPista, cadaPista };
     // La ultima carpeta elegida se recuerda para la proxima vez
     static juce::File archivoDestino() { return archivoCatalogo().getSiblingFile ("exportar.txt"); }
-    juce::File carpetaExportar() { if (deEscritorio()) return carpetaCancion(); const auto s = archivoDestino().loadFileAsString().trim(); if (juce::File::isAbsolutePath (s) && juce::File (s).isDirectory()) return juce::File (s); return carpetaOlimpo().getChildFile ("Exportados"); }
+    juce::File carpetaExportar() { if (deEscritorio()) return exportaciones().getChildFile (juce::File::createLegalFileName (nombre.isEmpty() ? tx ("Canción") : nombre)); const auto s = archivoDestino().loadFileAsString().trim(); if (juce::File::isAbsolutePath (s) && juce::File (s).isDirectory()) return juce::File (s); return carpetaOlimpo().getChildFile ("Exportados"); }
     static void recordarCarpeta (const juce::File& d) { archivoDestino().getParentDirectory().createDirectory(); archivoDestino().replaceWithText (d.getFullPathName()); }
     String nombreExportar (Que que, PistaPtr p) const { const auto b = nombre.isEmpty() ? tx ("Canción") : nombre; return juce::File::createLegalFileName (que == unaPista && p != nullptr ? b + " - " + p->nombre : que == soloBucle ? b + " (bucle)" : b); }
 
@@ -242,15 +310,14 @@ public:
     {
         const double a = que == soloBucle ? c.bucleDesde : 0, z = que == soloBucle ? c.bucleHasta : c.final_(); if (z <= a) { aviso = tx ("La canción está vacía: añade algo antes de exportar."); return; }
         struct Uno { int via; String nombre; }; std::vector<Uno> lista; const auto base = nombre.isEmpty() ? tx ("Canción") : nombre;
-        if (que == unaPista || que == cadaPista) { for (int i = 0; i < (int) c.pistas.size(); ++i) if ((que == cadaPista || c.pistas[(size_t) i] == p) && ! c.pistas[(size_t) i]->clips.empty()) lista.push_back ({ i, base + " - " + c.pistas[(size_t) i]->nombre }); }
+        if (que == unaPista || que == cadaPista) { for (int i = 0; i < (int) c.pistas.size(); ++i) if ((que == cadaPista || c.pistas[(size_t) i] == p) && ! c.pistas[(size_t) i]->automatica && ! c.pistas[(size_t) i]->clips.empty()) lista.push_back ({ i, base + " - " + c.pistas[(size_t) i]->nombre }); }
         else lista.push_back ({ -1, base + (que == soloBucle ? " (bucle)" : "") });
         if (lista.empty()) { aviso = tx ("Esa pista está vacía."); return; }
         auto hechos = std::make_shared<std::vector<Exportado>>(); auto error = std::make_shared<String>(); empezar ("Exportando", [this, lista, hechos, destino, que, a, z, tipo, error] (Render& r)
         {
             float hecho = 0; for (auto& u : lista)
             {
-                juce::AudioBuffer<float> b; if (! motor.renderizar (c, u.via, a, z, 8, b, [&] (float v) { r.avance = (hecho + v) / (float) lista.size(); return ! r.threadShouldExit(); })) return; ++hecho;
-                if (u.via >= 0) { const auto& m = *c.pistas[(size_t) u.via]->mandos; const float g = juce::Decibels::decibelsToGain (m.vol.load(), -59.f); for (int k = 0; k < juce::jmin (2, b.getNumChannels()); ++k) b.applyGain (k, 0, b.getNumSamples(), g * ladoPan (m.pan.load(), k)); } // cada pista sale con su volumen y su paneo
+                juce::AudioBuffer<float> b; if (! motor.renderizar (c, u.via, a, z, 8, b, [&] (float v) { r.avance = (hecho + v) / (float) lista.size(); return ! r.threadShouldExit(); }, Motor::conCanal)) return; ++hecho; // cada pista sale con su volumen, su paneo y su canal
                 if (const float pico = b.getMagnitude (0, b.getNumSamples()); pico > 0.999f) b.applyGain (0.999f / pico); // nunca se satura el archivo
                 const auto f = que == cadaPista ? destino.getChildFile (juce::File::createLegalFileName (u.nombre) + "." + tipo).getNonexistentSibling() : destino; if (::exportar::guardar (f, b, motor.frecuencia(), *error)) hechos->push_back ({ f, u.nombre });
             }
@@ -262,65 +329,85 @@ public:
     juce::ValueTree arbol()
     {
         const juce::ScopedLock l (datos); juce::ValueTree v ("Olimpo"); auto pon = [] (juce::ValueTree& t, const char* k, const juce::var& x) { t.setProperty (k, x, nullptr); };
-        pon (v, "formato", 1); if (proyecto != juce::File()) pon (v, "proyecto", proyecto.getFileName()); pon (v, "nombre", nombre); pon (v, "tempo", c.tempo); pon (v, "raiz", c.raiz); pon (v, "escala", c.escala); pon (v, "bucle", c.bucle); pon (v, "desde", c.bucleDesde); pon (v, "hasta", c.bucleHasta); pon (v, "vol", motor.volumen.load());
-        auto unidad = [&] (const char* clase, Unidad& u) { juce::ValueTree t (clase); pon (t, "tipo", u.tipo); pon (t, "nombre", u.nombre); pon (t, "activa", u.activa.load()); pon (t, "bajo", u.bajo); pon (t, "alto", u.alto); pon (t, "sube", u.sube); pon (t, "vol", u.vol.load()); pon (t, "pan", u.pan.load());
+        pon (v, "formato", 2); pon (v, "compas", c.compas.texto()); if (proyecto != juce::File()) pon (v, "proyecto", proyecto.getFileName()); pon (v, "nombre", nombre); pon (v, "tempo", c.tempo); pon (v, "raiz", c.raiz); pon (v, "escala", c.escala); pon (v, "bucle", c.bucle); pon (v, "desde", c.bucleDesde); pon (v, "hasta", c.bucleHasta); pon (v, "vol", motor.volumen.load());
+        auto unidad = [&] (const char* clase, Unidad& u) { juce::ValueTree t (clase); pon (t, "uid", u.id.toString()); pon (t, "tipo", u.tipo); pon (t, "nombre", u.nombre); pon (t, "activa", u.activa.load()); pon (t, "bajo", u.bajo); pon (t, "alto", u.alto); pon (t, "sube", u.sube); pon (t, "vol", u.vol.load()); pon (t, "pan", u.pan.load());
             juce::MemoryBlock m; if (u.p != nullptr) u.p->getStateInformation (m); else m = u.estado; pon (t, "estado", m); return t; };
         for (auto& p : c.pistas)
         {
-            juce::ValueTree t ("Pista"); pon (t, "id", p->id.toString()); pon (t, "nombre", p->nombre); pon (t, "color", p->color.toString()); pon (t, "audio", p->audio); pon (t, "vol", p->mandos->vol.load()); pon (t, "pan", p->mandos->pan.load()); pon (t, "mudo", p->mandos->mudo.load()); pon (t, "solo", p->mandos->solo.load()); pon (t, "fuente", p->fuente); pon (t, "genero", p->genero); pon (t, "mujer", p->mujer);
+            juce::ValueTree t ("Pista"); pon (t, "id", p->id.toString()); pon (t, "nombre", p->nombre); pon (t, "color", p->color.toString()); pon (t, "audio", p->audio); pon (t, "vol", p->mandos->vol.load()); pon (t, "pan", p->mandos->pan.load()); pon (t, "mudo", p->mandos->mudo.load()); pon (t, "solo", p->mandos->solo.load()); pon (t, "canal", p->canal); if (p->automatica) pon (t, "automatica", true); pon (t, "fuente", p->fuente); pon (t, "genero", p->genero); pon (t, "mujer", p->mujer);
             if (p->congelada != nullptr) pon (t, "congelada", p->congelada->archivo.getFullPathName());
             for (auto& u : p->instrumentos) t.appendChild (unidad ("Instrumento", *u), nullptr); for (auto& u : p->efectos) t.appendChild (unidad ("Efecto", *u), nullptr);
+            for (auto& d : p->destinos) { juce::ValueTree q ("Destino"); pon (q, "que", d.que); pon (q, "de", d.de.toString()); pon (q, "canal", d.canal); pon (q, "indice", d.indice); pon (q, "clave", d.clave); pon (q, "nombre", d.nombre); pon (q, "min", d.min); pon (q, "max", d.max); t.appendChild (q, nullptr); }
             for (auto& k : p->clips)
             {
-                juce::ValueTree q ("Clip"); pon (q, "inicio", k.inicio); pon (q, "largo", k.largo); pon (q, "nombre", k.nombre); if (k.audio != nullptr) { pon (q, "sample", k.audio->archivo.getFullPathName()); pon (q, "ganancia", k.ganancia); pon (q, "salto", k.salto); }
+                juce::ValueTree q ("Clip"); if (! k.puntos.empty()) { String s; for (auto& x : k.puntos) s << x.t << " " << x.v << " " << x.curva << ";"; pon (q, "puntos", s); } pon (q, "inicio", k.inicio); pon (q, "largo", k.largo); pon (q, "nombre", k.nombre); if (k.audio != nullptr) { pon (q, "sample", k.audio->archivo.getFullPathName()); pon (q, "ganancia", k.ganancia); pon (q, "salto", k.salto); }
                 String s; for (auto& n : k.notas) s << n.inicio << " " << n.largo << " " << n.tono << " " << n.vel << ";"; if (s.isNotEmpty()) pon (q, "notas", s); t.appendChild (q, nullptr);
             }
             v.appendChild (t, nullptr);
         }
+        for (int i = 1; i <= kCanales; ++i) if (auto& k = *c.canal (i); k.nombre.isNotEmpty() || ! k.efectos.empty() || k.salida > 0 || k.mandos->vol.load() != 0 || k.mandos->pan.load() != 0 || k.mandos->mudo.load() || k.mandos->solo.load()) { juce::ValueTree t ("Canal"); pon (t, "n", i); pon (t, "nombre", k.nombre); pon (t, "salida", k.salida); pon (t, "vol", k.mandos->vol.load()); pon (t, "pan", k.mandos->pan.load()); pon (t, "mudo", k.mandos->mudo.load()); pon (t, "solo", k.mandos->solo.load()); for (auto& u : k.efectos) t.appendChild (unidad ("Efecto", *u), nullptr); v.appendChild (t, nullptr); }
         for (auto& u : c.master) v.appendChild (unidad ("Master", *u), nullptr); return v;
     }
     bool ponerArbol (const juce::ValueTree& v)
     {
         if (! v.hasType ("Olimpo") || ocupado) return false; terminarToma();
-        Cancion n; n.tempo = juce::jlimit (40.0, 240.0, (double) v.getProperty ("tempo", 120.0)); n.raiz = juce::jlimit (0, 11, (int) v["raiz"]); n.escala = juce::jmax (0, (int) v["escala"]); n.bucle = v["bucle"]; n.bucleDesde = juce::jmax (0.0, (double) v["desde"]); n.bucleHasta = juce::jmax (n.bucleDesde + 0.25, (double) v.getProperty ("hasta", 16.0));
-        StringArrayUnico perdidos; proyecto = juce::File(); if (deEscritorio()) { if (abriendo.isDirectory()) proyecto = abriendo; else if (const auto s = v["proyecto"].toString(); s.isNotEmpty() && ! s.containsAnyOf ("\\/:")) if (const auto d = exportaciones().getChildFile (s); d.isDirectory() && d.isAChildOf (exportaciones())) proyecto = d; }
+        Cancion n; if (v.hasProperty ("compas")) n.compas = Compas::leer (v["compas"].toString()); n.tempo = juce::jlimit (40.0, 240.0, (double) v.getProperty ("tempo", 120.0)); n.raiz = juce::jlimit (0, 11, (int) v["raiz"]); n.escala = juce::jmax (0, (int) v["escala"]); n.bucle = v["bucle"]; n.bucleDesde = juce::jmax (0.0, (double) v["desde"]); n.bucleHasta = juce::jmax (n.bucleDesde + 0.25, (double) v.getProperty ("hasta", 16.0));
+        StringArrayUnico perdidos; proyecto = juce::File(); if (deEscritorio()) { if (abriendo.isDirectory()) proyecto = abriendo; else if (const auto s = v["proyecto"].toString(); s.isNotEmpty() && ! s.containsAnyOf ("\\/:")) for (auto& base : { proyectos(), exportaciones() }) if (const auto d = base.getChildFile (s); proyecto == juce::File() && d.isDirectory() && d.isAChildOf (base)) proyecto = d; }
         auto unidad = [&] (const juce::ValueTree& t, bool dormir)
         {
             juce::MemoryBlock m; if (auto* b = t["estado"].getBinaryData()) m = *b; UnidadPtr u;
             if (dormir) { u = std::make_shared<Unidad>(); u->tipo = t["tipo"].toString(); u->estado = m; } else { u = nuevaUnidad (t["tipo"].toString(), m); if (u->falta()) perdidos.addIfNotAlreadyThere (t["nombre"].toString()); }
-            u->nombre = t["nombre"].toString(); u->activa = (bool) t.getProperty ("activa", true); u->bajo = juce::jlimit (0, 127, (int) t.getProperty ("bajo", 0)); u->alto = juce::jlimit (0, 127, (int) t.getProperty ("alto", 127)); u->sube = juce::jlimit (-48, 48, (int) t["sube"]); u->vol = (float) t["vol"]; u->pan = juce::jlimit (-1.f, 1.f, (float) t["pan"]); return u;
+            if (const auto s = t["uid"].toString(); s.isNotEmpty()) u->id = juce::Uuid (s); u->nombre = t["nombre"].toString(); u->activa = (bool) t.getProperty ("activa", true); u->bajo = juce::jlimit (0, 127, (int) t.getProperty ("bajo", 0)); u->alto = juce::jlimit (0, 127, (int) t.getProperty ("alto", 127)); u->sube = juce::jlimit (-48, 48, (int) t["sube"]); u->vol = (float) t["vol"]; u->pan = juce::jlimit (-1.f, 1.f, (float) t["pan"]); return u;
         };
         for (const auto& t : v)
         {
             if (t.hasType ("Master")) { n.master.push_back (unidad (t, false)); continue; }
+            if (t.hasType ("Canal")) { if (auto* k = n.canal ((int) t["n"])) { k->nombre = t["nombre"].toString(); k->salida = juce::jlimit (0, kCanales, (int) t["salida"]); k->mandos->vol = (float) t["vol"]; k->mandos->pan = juce::jlimit (-1.f, 1.f, (float) t["pan"]); k->mandos->mudo = (bool) t["mudo"]; k->mandos->solo = (bool) t["solo"]; for (const auto& q : t) if (q.hasType ("Efecto")) k->efectos.push_back (unidad (q, false)); } continue; }
             if (! t.hasType ("Pista")) continue;
-            auto p = std::make_shared<Pista>(); p->id = juce::Uuid (t["id"].toString()); p->nombre = t["nombre"].toString(); p->color = juce::Colour::fromString (t["color"].toString()); p->audio = t["audio"];
+            auto p = std::make_shared<Pista>(); p->id = juce::Uuid (t["id"].toString()); p->nombre = t["nombre"].toString(); p->color = juce::Colour::fromString (t["color"].toString()); p->audio = t["audio"]; p->automatica = (bool) t["automatica"]; p->canal = juce::jlimit (0, kCanales, (int) t.getProperty ("canal", -1)); if (! t.hasProperty ("canal")) p->canal = juce::jmin (kCanales, (int) n.pistas.size() + 1); // las canciones de antes no tenian mixer
             p->mandos->vol = (float) t["vol"]; p->mandos->pan = juce::jlimit (-1.f, 1.f, (float) t["pan"]); p->mandos->mudo = (bool) t["mudo"]; p->mandos->solo = (bool) t["solo"]; p->fuente = juce::jlimit (-1, (int) kFuentes - 1, (int) t.getProperty ("fuente", -1)); p->genero = juce::jlimit (-1, kGeneros - 1, (int) t.getProperty ("genero", -1)); p->mujer = (bool) t["mujer"];
             if (const auto f = t["congelada"].toString(); juce::File::isAbsolutePath (f)) p->congelada = leerAudio (hallar (f));
             for (const auto& q : t)
             {
                 if (q.hasType ("Instrumento")) p->instrumentos.push_back (unidad (q, p->congelada != nullptr)); else if (q.hasType ("Efecto")) p->efectos.push_back (unidad (q, p->congelada != nullptr));
+                else if (q.hasType ("Destino")) { Destino d; d.que = juce::jlimit (0, Destino::kQue - 1, (int) q["que"]); d.de = juce::Uuid (q["de"].toString()); d.canal = juce::jlimit (0, kCanales, (int) q["canal"]); d.indice = (int) q["indice"]; d.clave = q["clave"].toString(); d.nombre = q["nombre"].toString(); d.min = juce::jlimit (0.f, 1.f, (float) q["min"]); d.max = juce::jlimit (0.f, 1.f, (float) q.getProperty ("max", 1.f)); p->destinos.push_back (d); }
                 else if (q.hasType ("Clip"))
                 {
                     Clip k; k.inicio = juce::jmax (0.0, (double) q["inicio"]); k.largo = juce::jmax (0.05, (double) q["largo"]); k.nombre = q["nombre"].toString(); k.ganancia = (float) q.getProperty ("ganancia", 1.f); k.salto = juce::jmax (0.0, (double) q["salto"]);
-                    if (const auto f = q["sample"].toString(); f.isNotEmpty()) { if (juce::File::isAbsolutePath (f)) k.audio = leerAudio (hallar (f)); if (k.audio == nullptr) { perdidos.addIfNotAlreadyThere ("sample " + k.nombre); k.audio = std::make_shared<Audio>(); k.audio->datos.setSize (2, 2); k.audio->datos.clear(); k.audio->archivo = juce::File::isAbsolutePath (f) ? juce::File (f) : juce::File(); k.audio->nombre = k.nombre; } }
+                    if (const auto f = q["sample"].toString(); f.isNotEmpty()) { if (juce::File::isAbsolutePath (f)) k.audio = leerAudio (hallar (f)); if (k.audio != nullptr) igualarFrecuencia (*k.audio, motor.frecuencia()); if (k.audio == nullptr) { perdidos.addIfNotAlreadyThere ("sample " + k.nombre); k.audio = std::make_shared<Audio>(); k.audio->datos.setSize (2, 2); k.audio->datos.clear(); k.audio->archivo = juce::File::isAbsolutePath (f) ? juce::File (f) : juce::File(); k.audio->nombre = k.nombre; } }
                     juce::StringArray notas; notas.addTokens (q["notas"].toString(), ";", ""); for (auto& s : notas) { const auto x = juce::StringArray::fromTokens (s, " ", ""); if (x.size() == 4) k.notas.push_back ({ x[0].getDoubleValue(), juce::jmax (0.01, x[1].getDoubleValue()), juce::jlimit (0, 127, x[2].getIntValue()), juce::jlimit (0.01f, 1.f, x[3].getFloatValue()) }); }
+                    juce::StringArray curva; curva.addTokens (q["puntos"].toString(), ";", ""); for (auto& s : curva) { const auto x = juce::StringArray::fromTokens (s, " ", ""); if (x.size() == 3) k.puntos.push_back ({ juce::jmax (0.0, x[0].getDoubleValue()), juce::jlimit (0.f, 1.f, x[1].getFloatValue()), juce::jlimit (-1.f, 1.f, x[2].getFloatValue()) }); } std::stable_sort (k.puntos.begin(), k.puntos.end(), [] (auto& x, auto& y) { return x.t < y.t; });
                     p->clips.push_back (std::move (k));
                 }
             }
             n.pistas.push_back (p);
         }
+        for (int i = 1; i <= kCanales; ++i) if (n.llega (n.canal (i)->salida, i) && n.canal (i)->salida > 0) n.canal (i)->salida = 0; // nunca en circulo
         atras.clear(); adelante.clear(); nombre = v["nombre"].toString(); motor.volumen = (float) v["vol"]; motor.armada = n.pistas.empty() ? -1 : 0; ++cambioCancion;
-        cambiar ([&] { std::swap (c, n); }, false); if (perdidos.size() > 0) aviso = tx ("Falta: ") + perdidos.joinIntoString (", ") + tx (". Lo demás sí se abrió."); return true;
+        cambiar ([&] { std::swap (c, n); }, false); if (perdidos.size() > 0) aviso = tx ("Falta: ") + perdidos.joinIntoString (", ") + tx (". Lo demás sí se abrió."); sinGuardar = autoGuardado = 0; return true;
     }
+    //==== Varios proyectos abiertos. Solo el que se ve ocupa memoria con sus plugins; los demas esperan guardados aqui
+    struct Abierto { String nombre; juce::MemoryBlock estado; juce::File proyecto; int sinGuardar = 0; }; std::vector<Abierto> abiertos { Abierto() }; int proyectoActual = 0;
+    String nombreAbierto (int i) const { const auto n = i == proyectoActual ? nombre : abiertos[(size_t) i].nombre; return n.isEmpty() ? tx ("Sin nombre") : n; }
+    bool irAProyecto (int i)
+    {
+        if (ocupado || i < 0 || i >= (int) abiertos.size() || i == proyectoActual) return false; terminarToma(); motor.tocando = false; motor.grabando = false; guardarEnEspera(); return traer (i);
+    }
+    bool nuevoProyecto() { if (ocupado) return false; terminarToma(); motor.tocando = false; motor.grabando = false; guardarEnEspera(); abiertos.push_back ({}); return traer ((int) abiertos.size() - 1); }
+    bool cerrarProyecto (int i)
+    {
+        if (ocupado || i < 0 || i >= (int) abiertos.size()) return false; if (abiertos.size() == 1) { motor.tocando = false; vaciar(); return true; } if (i != proyectoActual) { abiertos.erase (abiertos.begin() + i); if (i < proyectoActual) --proyectoActual; ++revision; return true; } terminarToma(); motor.tocando = false; abiertos.erase (abiertos.begin() + i); return traer (juce::jmin (i, (int) abiertos.size() - 1));
+    }
+    void guardarEnEspera() { auto& a = abiertos[(size_t) proyectoActual]; a.nombre = nombre; a.proyecto = proyecto; a.sinGuardar = sinGuardar; a.estado.reset(); juce::MemoryOutputStream o (a.estado, false); arbol().writeToStream (o); }
+    bool traer (int i) { proyectoActual = i; auto a = abiertos[(size_t) i]; abiertos[(size_t) i].estado.reset(); abriendo = a.proyecto; const bool ok = ponerArbol (a.estado.getSize() > 0 ? juce::ValueTree::readFromData (a.estado.getData(), a.estado.getSize()) : juce::ValueTree ("Olimpo")); abriendo = juce::File(); nombre = a.nombre; proyecto = a.proyecto; sinGuardar = a.sinGuardar; motor.posicion = 0; ++revision; return ok; }
     void vaciar() { juce::ValueTree v ("Olimpo"); ponerArbol (v); }
     bool guardar (const juce::File& f) { juce::MemoryBlock m; { juce::MemoryOutputStream o (m, false); juce::GZIPCompressorOutputStream z (o); arbol().writeToStream (z); } return f.replaceWithData (m.getData(), m.getSize()); }
-    bool abrir (const juce::File& f) { juce::MemoryBlock m; if (! f.loadFileAsData (m)) return false; const auto d = f.getParentDirectory(); abriendo = deEscritorio() && d.isAChildOf (exportaciones()) ? d : juce::File(); const bool ok = ponerArbol (juce::ValueTree::readFromGZIPData (m.getData(), m.getSize())); abriendo = juce::File(); return ok; }
+    bool abrir (const juce::File& f) { juce::MemoryBlock m; if (! f.loadFileAsData (m)) return false; const auto d = f.getParentDirectory(); abriendo = deEscritorio() && (d.isAChildOf (proyectos()) || d.isAChildOf (exportaciones())) ? d : juce::File(); const bool ok = ponerArbol (juce::ValueTree::readFromGZIPData (m.getData(), m.getSize())); abriendo = juce::File(); return ok; }
 
     void getStateInformation (juce::MemoryBlock& d) override
     {
         { const juce::ScopedLock l (esperaLock); if (enEspera.getSize() > 0) { d = enEspera; return; } }
-        juce::MemoryOutputStream o (d, false); arbol().writeToStream (o);
+        juce::MemoryOutputStream o (d, false); auto v = arbol(); if (abiertos.size() > 1) for (int i = 0; i < (int) abiertos.size(); ++i) { juce::ValueTree t ("Abierto"); auto& a = abiertos[(size_t) i]; t.setProperty ("nombre", a.nombre, nullptr); t.setProperty ("proyecto", a.proyecto.getFullPathName(), nullptr); t.setProperty ("este", i == proyectoActual, nullptr); t.setProperty ("sin", a.sinGuardar, nullptr); if (i != proyectoActual) t.setProperty ("estado", a.estado, nullptr); v.appendChild (t, nullptr); } v.writeToStream (o);
     }
     void setStateInformation (const void* x, int n) override
     {
@@ -339,7 +426,7 @@ public:
         int s = 0; const juce::ScopedLock l (datos); cadaUnidad ([&] (Unidad& u) { if (u.p != nullptr) s = s * 31 + u.p->getLatencySamples(); }); if (s != latencias) { latencias = s; if (! ocupado) { motor.publicar (c); ajustarLatencia(); } }
     }
 
-    Cancion c; Motor motor; Cargador cargador; Catalogo catalogo; Render render; String aviso, nombre, tarea; std::vector<Exportado> exportados; int revision = 0, cambioCancion = 0; std::unique_ptr<Carpeta> carpeta; juce::File proyecto, abriendo; bool micSimulado = false; // las pruebas no tienen microfono
+    Cancion c; Motor motor; Cargador cargador; Catalogo catalogo; Render render; String aviso, nombre, tarea; std::vector<Exportado> exportados; int revision = 0, cambioCancion = 0, sinGuardar = 0, autoGuardado = 0; std::unique_ptr<Carpeta> carpeta; juce::File proyecto, abriendo; bool micSimulado = false; // las pruebas no tienen microfono
 
 private:
     using StringArrayUnico = juce::StringArray; using Foto = std::vector<std::pair<juce::Uuid, std::vector<Clip>>>;
@@ -348,14 +435,15 @@ private:
     {
         juce::MemoryBlock m; { const juce::ScopedLock l (esperaLock); m = enEspera; } if (m.getSize() == 0) return;
         if (ocupado) { juce::Timer::callAfterDelay (500, [this, v = vivo] { if (*v) triggerAsyncUpdate(); }); return; }
-        ponerArbol (juce::ValueTree::readFromData (m.getData(), m.getSize())); const juce::ScopedLock l (esperaLock); enEspera.reset();
+        const auto v = juce::ValueTree::readFromData (m.getData(), m.getSize()); std::vector<Abierto> l; int este = 0; for (const auto& t : v) if (t.hasType ("Abierto")) { Abierto a; a.nombre = t["nombre"].toString(); if (const auto r = t["proyecto"].toString(); juce::File::isAbsolutePath (r)) a.proyecto = juce::File (r); a.sinGuardar = (int) t["sin"]; if (auto* b = t["estado"].getBinaryData()) a.estado = *b; if ((bool) t["este"]) este = (int) l.size(); l.push_back (a); }
+        if (l.empty()) l.push_back ({}); abiertos = l; proyectoActual = este; ponerArbol (v); const juce::ScopedLock l (esperaLock); enEspera.reset();
     }
-    void empezar (const String& que, std::function<void (Render&)> f, std::function<void()> fin)
+    void empezar (const String& que, std::function<void (Render&)> f, std::function<void()> fin, double sr = 0)
     {
-        if (ocupado) return; terminarToma(); ocupado = true; tarea = que; motor.tocando = false; motor.grabando = false; motor.esperarQuieto(); cadaUnidad ([this] (Unidad& u) { motor.prepararUnidad (u, true); }); render.avance = 0;
-        render.trabajo = [this, f, fin, v = vivo] (Render& r) { f (r); juce::MessageManager::callAsync ([this, fin, v]
+        if (ocupado) return; const double antes = motor.frecuencia(); if (sr <= 0) sr = antes; terminarToma(); ocupado = true; tarea = que; motor.tocando = false; motor.grabando = false; motor.esperarQuieto(); if (sr != antes) motor.preparar (sr, motor.tamano()); cadaUnidad ([this] (Unidad& u) { motor.prepararUnidad (u, true); }); render.avance = 0;
+        render.trabajo = [this, f, fin, sr, antes, v = vivo] (Render& r) { f (r); juce::MessageManager::callAsync ([this, fin, sr, antes, v]
         {
-            if (! *v) return; render.stopThread (5000); cadaUnidad ([this] (Unidad& u) { motor.prepararUnidad (u); }); motor.publicar (c); motor.pausa = false; ocupado = false; tarea = {}; fin(); ++revision;
+            if (! *v) return; render.stopThread (5000); if (sr != antes) motor.preparar (antes, motor.tamano()); cadaUnidad ([this] (Unidad& u) { motor.prepararUnidad (u); }); motor.publicar (c); motor.pausa = false; ocupado = false; tarea = {}; fin(); ++revision;
         }); };
         render.startThread();
     }

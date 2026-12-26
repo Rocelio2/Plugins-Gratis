@@ -12,7 +12,7 @@ inline juce::File carpeta() // junto a Olimpo.exe; si Windows no deja escribir a
 {
     static const juce::File f = []
     {
-        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory(); auto hacer = [] (const juce::File& b) { bool ok = true; for (auto* n : { "Plugins", "SoundFonts", "Audios", "Exportaciones" }) ok = b.getChildFile (n).createDirectory().wasOk() && ok; return ok; }; if (hacer (exe)) return exe;
+        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory(); auto hacer = [] (const juce::File& b) { bool ok = true; for (auto* n : { "Plugins", "SoundFonts", "Audios", "Exportaciones", "Proyectos" }) ok = b.getChildFile (n).createDirectory().wasOk() && ok; return ok; }; if (hacer (exe)) return exe;
         const auto d = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Olimpo"); hacer (d); return d;
     }();
     return f;

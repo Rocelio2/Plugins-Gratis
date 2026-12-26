@@ -35,10 +35,10 @@ public:
     // Un acorde por compas en la pista elegida, detras de lo ultimo que haya
     void ponerAcordes (std::vector<std::vector<int>> a)
     {
-        auto p = sel.pista; if (p == nullptr || p->audio || p->soloRitmo()) { p = nullptr; for (auto& q : e.c.pistas) if (! q->audio && ! q->soloRitmo()) { p = q; break; } }
+        auto p = sel.pista; if (p == nullptr || p->audio || p->automatica || p->soloRitmo()) { p = nullptr; for (auto& q : e.c.pistas) if (! q->audio && ! q->automatica && ! q->soloRitmo()) { p = q; break; } }
         if (p == nullptr) { e.aviso = tx ("Primero añade un instrumento en la pestaña Canción."); return; } if (e.congelada (p)) return;
-        Clip k; for (auto& o : p->clips) k.inicio = juce::jmax (k.inicio, std::ceil ((o.inicio + o.largo) / 4) * 4); k.largo = 4.0 * (double) a.size(); k.nombre = "Acordes"; std::vector<int> antes; double t = 0; for (auto n : a) { n = acercar (n, antes); antes = n; for (int x : n) k.notas.push_back ({ t, 3.9, juce::jlimit (0, 127, x + 12), 0.7f }); t += 4; }
-        e.cambiar ([&] { p->clips.push_back (k); }); sel.pista = p; sel.clip = (int) p->clips.size() - 1; sel.cambio(); e.aviso = "Acordes puestos en " + p->nombre + tx (", compás ") + String ((int) (k.inicio / 4) + 1) + ".";
+        Clip k; const double cp = e.c.compas.negras(); for (auto& o : p->clips) k.inicio = juce::jmax (k.inicio, std::ceil ((o.inicio + o.largo) / cp - 1e-6) * cp); k.largo = cp * (double) a.size(); k.nombre = "Acordes"; std::vector<int> antes; double t = 0; for (auto n : a) { n = acercar (n, antes); antes = n; for (int x : n) k.notas.push_back ({ t, cp - 0.1, juce::jlimit (0, 127, x + 12), 0.7f }); t += cp; }
+        e.cambiar ([&] { p->clips.push_back (k); }); sel.pista = p; sel.clip = (int) p->clips.size() - 1; sel.cambio(); e.aviso = "Acordes puestos en " + p->nombre + tx (", compás ") + String ((int) (k.inicio / cp + 1e-6) + 1) + ".";
     }
     void mostrar()
     {

@@ -1,0 +1,128 @@
+#pragma once
+#include "VistaNotas.h"
+
+namespace olimpo
+{
+// Listas de favoritos que se recuerdan siempre, una linea por cada uno
+struct Favoritos
+{
+    explicit Favoritos (const char* n) : f (Estudio::archivoCatalogo().getSiblingFile (n)) { lista.addLines (f.loadFileAsString()); lista.removeEmptyStrings(); }
+    bool tiene (const String& s) const { return lista.contains (s); }
+    void cambiar (const String& s) { if (! lista.contains (s)) lista.add (s); else lista.removeString (s); f.getParentDirectory().createDirectory(); f.replaceWithText (lista.joinIntoString ("\n")); }
+    juce::StringArray lista; juce::File f;
+};
+
+inline void estrella (juce::Graphics& g, juce::Rectangle<float> r, bool llena) { juce::Path p; p.addStar (r.getCentre(), 5, r.getWidth() * 0.21f, r.getWidth() * 0.5f); g.setColour (llena ? col::luz : col::tenue); if (llena) g.fillPath (p); else g.strokePath (p, juce::PathStrokeType (1.f)); }
+
+// Los instrumentos y efectos, para elegirlos o arrastrarlos a la cancion o a la mixer
+class PanelPlugins : public juce::Component, private juce::ListBoxModel
+{
+public:
+    PanelPlugins (Estudio& x, Seleccion& s) : e (x), sel (s), favoritos ("favoritos-plugins.txt")
+    {
+        lista.setModel (this); lista.setRowHeight (27); lista.setColour (juce::ListBox::backgroundColourId, col::panel); addAndMakeVisible (lista); filtro.setTextToShowWhenEmpty ("Buscar", col::tenue); filtro.onTextChange = [this] { rehacer(); }; filtro.onEscapeKey = [this] { filtro.clear(); lista.grabKeyboardFocus(); }; addAndMakeVisible (filtro);
+        const char* t[] { "Instrumentos", "Efectos" }; for (int i = 0; i < 2; ++i) { tipos[i].setButtonText (t[i]); tipos[i].onClick = [this, i] { tipo = i; rehacer(); }; tipos[i].setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86)); addAndMakeVisible (tipos[i]); } rehacer();
+    }
+    ~PanelPlugins() override { lista.setModel (nullptr); }
+    void rehacer()
+    {
+        filas.clear(); const auto q = filtro.getText().trim(); auto pone = [&] (const Producto& p) { return p.efecto == (tipo == 1) && e.cargador.disponible (p) && (q.isEmpty() || p.nombre.containsIgnoreCase (q)); }; const auto todos = e.todos(); auto titulo = [&] (const String& s) { filas.push_back ({ {}, s, 0 }); };
+        bool hay = false; for (auto& p : todos) if (pone (p) && favoritos.tiene (p.id)) { if (! hay) titulo ("Favoritos"); hay = true; filas.push_back ({ p.id, p.nombre, p.color }); }
+        for (int g = 0; g < 3; ++g) { hay = false; for (auto& p : todos) if (pone (p) && (! p.propio ? 0 : p.delPc() ? 2 : 1) == g) { if (! hay) titulo (g == 0 ? "De Olimpo" : g == 1 ? "De tu carpeta" : "Instalados en tu PC"); hay = true; filas.push_back ({ p.id, p.nombre, p.color }); } }
+        for (int i = 0; i < 2; ++i) tipos[i].setToggleState (i == tipo, juce::dontSendNotification); lista.updateContent(); lista.repaint(); repaint();
+    }
+    void usar (const String& id)
+    {
+        if (tipo == 0) { if (auto p = e.nuevaPista (id)) { sel.pista = p; sel.clip = p->clips.empty() ? -1 : 0; } sel.cambio(); return; }
+        auto p = sel.pista; if (p == nullptr || p->automatica) { e.aviso = tx ("Elige primero la pista que llevará el efecto."); return; } if (e.congelada (p)) return; Cabecera::soltar (e, sel, p, "fx:" + id, this);
+    }
+    void paint (juce::Graphics& g) override { g.fillAll (col::panel); rotulo (g, tipo == 0 ? "Doble clic: pista nueva" : "Doble clic: en la pista elegida", getLocalBounds().removeFromBottom (18).reduced (8, 0), 11.5f, col::tenue); }
+    void resized() override { auto r = getLocalBounds().reduced (6); r.removeFromBottom (12); auto a = r.removeFromTop (24); tipos[0].setBounds (a.removeFromLeft (a.getWidth() / 2).withTrimmedRight (2)); tipos[1].setBounds (a.withTrimmedLeft (2)); r.removeFromTop (5); filtro.setBounds (r.removeFromTop (24)); r.removeFromTop (5); lista.setBounds (r); }
+    int tipo = 0; int cuantos() const { int n = 0; for (auto& f : filas) n += f.id.isNotEmpty(); return n; }
+private:
+    struct Fila { String id, texto; juce::uint32 color; };
+    int getNumRows() override { return (int) filas.size(); }
+    void paintListBoxItem (int i, juce::Graphics& g, int w, int h, bool el) override
+    {
+        if (i < 0 || i >= (int) filas.size()) return; const auto& f = filas[(size_t) i]; if (f.id.isEmpty()) { rotulo (g, f.texto, { 6, 4, w - 10, h - 4 }, 12.f, juce::Colour (0xff5fc4b0), true); return; }
+        g.setColour (el ? col::panel.brighter (0.25f) : col::panel.brighter (0.07f)); g.fillRoundedRectangle (1.f, 1.f, (float) w - 2.f, (float) h - 2.f, 4.f); g.setColour (juce::Colour (f.color)); g.fillRoundedRectangle (1.f, 1.f, 5.f, (float) h - 2.f, 2.f); rotulo (g, f.texto, { 13, 0, w - 38, h }, 13.f, col::crema); estrella (g, { (float) w - 21.f, (float) h * 0.5f - 7.f, 14.f, 14.f }, favoritos.tiene (f.id));
+    }
+    void listBoxItemClicked (int i, const juce::MouseEvent& m) override { if (i < 0 || i >= (int) filas.size() || filas[(size_t) i].id.isEmpty()) return; if (m.x > lista.getVisibleRowWidth() - 26) { favoritos.cambiar (filas[(size_t) i].id); rehacer(); } }
+    void listBoxItemDoubleClicked (int i, const juce::MouseEvent& m) override { if (i >= 0 && i < (int) filas.size() && filas[(size_t) i].id.isNotEmpty() && m.x <= lista.getVisibleRowWidth() - 26) usar (filas[(size_t) i].id); }
+    juce::var getDragSourceDescription (const juce::SparseSet<int>& s) override { const int i = s.isEmpty() ? -1 : s[0]; if (i < 0 || i >= (int) filas.size() || filas[(size_t) i].id.isEmpty()) return {}; return (tipo == 0 ? "inst:" : "fx:") + filas[(size_t) i].id; }
+    String getTooltipForRow (int i) override { if (i < 0 || i >= (int) filas.size() || filas[(size_t) i].id.isEmpty()) return {}; return tx (tipo == 0 ? "Arrástralo a la canción" : "Arrástralo a una pista o a un canal de la mixer"); }
+    Estudio& e; Seleccion& sel; Favoritos favoritos; std::vector<Fila> filas; juce::ListBox lista; juce::TextEditor filtro; Boton tipos[2];
+};
+
+// Las carpetas de audios del PC: favoritas, escuchar antes de usar y arrastrar a la cancion o al DAW
+class PanelAudios : public juce::Component, private juce::ListBoxModel, private juce::Thread, private juce::Timer
+{
+public:
+    explicit PanelAudios (Estudio& x) : Thread ("Olimpo audios"), e (x), favoritos ("favoritos.txt")
+    {
+        lista.setModel (this); lista.setRowHeight (23); lista.setColour (juce::ListBox::backgroundColourId, col::panel); addAndMakeVisible (lista); filtro.setTextToShowWhenEmpty (tx ("Buscar en esta carpeta y en las de dentro"), col::tenue); filtro.onTextChange = [this] { pedir(); }; filtro.onEscapeKey = [this] { filtro.clear(); lista.grabKeyboardFocus(); }; addAndMakeVisible (filtro);
+        auto boton = [this] (Boton& b, const char* t, const char* ayuda, std::function<void()> f) { b.setButtonText (tx (t)); b.setTooltip (tx (ayuda)); b.onClick = std::move (f); addAndMakeVisible (b); }; boton (casa, "Mis carpetas", "Volver a tus carpetas favoritas", [this] { ir ({}); }); boton (nueva, "+ Carpeta", "Añade una carpeta a tus favoritas", [this] { elegir(); });
+        boton (oir, "Oír", "Escuchar o parar", [this] { if (e.motor.oyendo()) e.motor.oir (nullptr); else if (puesto != nullptr) e.motor.oir (puesto); }); boton (sola, "Al tocar", "Suena en cuanto eliges un audio", [this] { alTocar = ! alTocar; sola.setToggleState (alTocar, juce::dontSendNotification); }); sola.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86)); sola.setToggleState (true, juce::dontSendNotification);
+        { SafePointer<PanelAudios> primero (this); } if (Estudio::deEscritorio()) base = propios::raiz().getChildFile ("Audios"); startThread (juce::Thread::Priority::low); ir ({}); startTimerHz (20);
+    }
+    ~PanelAudios() override { stopTimer(); lista.setModel (nullptr); signalThreadShouldExit(); notify(); stopThread (8000); }
+    void ir (const juce::File& d) { donde = d; filtro.setText ({}, juce::dontSendNotification); pedir(); }
+    static bool sirve (const juce::File& f) { return f.hasFileExtension ("wav;mp3;flac;ogg;aif;aiff;mid;midi"); }
+    void elegir() { selector = std::make_unique<juce::FileChooser> ("Elige una carpeta con audios", juce::File::getSpecialLocation (juce::File::userMusicDirectory)); selector->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [this] (const juce::FileChooser& c) { const auto d = c.getResult(); if (! d.isDirectory()) return; if (! favoritos.tiene (d.getFullPathName())) favoritos.cambiar (d.getFullPathName()); ir (d); }); }
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (col::panel); if (donde != juce::File()) rotulo (g, donde.getFileName(), titulo, 12.5f, col::luz, true); if (filas.empty() && ! leyendo.load()) { g.setColour (col::tenue); g.setFont (juce::FontOptions (13.f)); g.drawFittedText (donde == juce::File() ? tx ("Añade tus carpetas de sonidos con + Carpeta. Se quedan aquí siempre.") : tx ("Aquí no hay audios."), lista.getBounds().reduced (12), juce::Justification::centred, 4); }
+        g.setColour (col::fondo); g.fillRoundedRectangle (zona.toFloat(), 5.f); if (puesto != nullptr && ! puesto->dibujo.empty()) { const auto z = zona.reduced (4, 3).toFloat(); const auto& w = puesto->dibujo; g.setColour (juce::Colour (0xff3f9c86)); for (float x = 0; x < z.getWidth(); x += 2) { const float v = juce::jmin (1.f, w[(size_t) (x / z.getWidth() * (float) w.size())]) * z.getHeight(); g.fillRect (z.getX() + x, z.getCentreY() - v * 0.5f, 1.4f, juce::jmax (1.f, v)); } if (e.motor.oyendo()) { g.setColour (col::luz); g.fillRect (z.getX() + z.getWidth() * (float) (e.motor.oirEn.load() / juce::jmax (1, puesto->datos.getNumSamples())), z.getY(), 1.5f, z.getHeight()); } rotulo (g, puesto->nombre + "   " + String (puesto->segundos(), 1) + " s", pie, 11.5f, col::crema); }
+        else rotulo (g, "Elige un audio para verlo y escucharlo", zona, 12.f, col::tenue, false, juce::Justification::centred);
+    }
+    void resized() override
+    {
+        auto r = getLocalBounds().reduced (6); auto a = r.removeFromTop (24); nueva.setBounds (a.removeFromRight (86)); a.removeFromRight (4); casa.setBounds (a); r.removeFromTop (5); filtro.setBounds (r.removeFromTop (24)); titulo = r.removeFromTop (20).reduced (4, 0); auto b = r.removeFromBottom (24); oir.setBounds (b.removeFromLeft (b.getWidth() / 2 - 2)); b.removeFromLeft (4); sola.setBounds (b); r.removeFromBottom (4); pie = r.removeFromBottom (16); zona = r.removeFromBottom (52); r.removeFromBottom (5); lista.setBounds (r);
+    }
+    void mouseDown (const juce::MouseEvent& m) override { if (zona.contains (m.getPosition()) && puesto != nullptr) { e.motor.oir (puesto); e.motor.oirEn = juce::jlimit (0.0, 1.0, (m.x - zona.getX() - 4) / juce::jmax (1.0, zona.getWidth() - 8.0)) * puesto->datos.getNumSamples(); } }
+    void mouseDrag (const juce::MouseEvent& m) override { if (m.getDistanceFromDragStart() > 6 && puesto != nullptr && zona.contains (m.getMouseDownPosition())) if (auto* d = juce::DragAndDropContainer::findParentDragContainerFor (this); d != nullptr && ! d->isDragAndDropActive()) d->startDragging ("audio:" + puesto->archivo.getFullPathName(), this, juce::ScaledImage(), true); }
+    int cuantos() const { return (int) filas.size(); } bool listo() const { return ! leyendo.load(); } void tocarFila (int i) { elegida (i); } AudioPtr elegido() const { return puesto; }
+private:
+    struct Fila { juce::File f; bool carpeta; String texto; };
+    void pedir() { { const juce::ScopedLock l (cerrojo); pideDonde = donde; pideFiltro = filtro.getText().trim(); ++pedido; } leyendo = true; notify(); repaint(); }
+    void elegida (int i) { if (i < 0 || i >= (int) filas.size()) return; const auto f = filas[(size_t) i]; if (f.carpeta) { ir (f.f); return; } { const juce::ScopedLock l (cerrojo); pideAudio = f.f; } notify(); }
+    // Leer carpetas y audios nunca frena la ventana ni el sonido
+    void run() override
+    {
+        int hecho = 0; while (! threadShouldExit())
+        {
+            juce::File d, a; String q; int n; { const juce::ScopedLock l (cerrojo); d = pideDonde; q = pideFiltro; n = pedido; a = pideAudio; pideAudio = juce::File(); } SafePointer<PanelAudios> yo (this);
+            if (n != hecho)
+            {
+                hecho = n; std::vector<Fila> v; auto cambio = [&] { const juce::ScopedLock l (cerrojo); return threadShouldExit() || pedido != n || pideAudio != juce::File(); };
+                if (d == juce::File() && q.isEmpty()) { if (base.isDirectory()) v.push_back ({ base, true, "Audios de Olimpo" }); for (auto& s : favoritosAhora()) if (juce::File::isAbsolutePath (s)) v.push_back ({ juce::File (s), true, juce::File (s).getFileName() }); }
+                else if (q.isEmpty())
+                {
+                    std::vector<Fila> f; for (const auto& x : juce::RangedDirectoryIterator (d, false, "*", juce::File::findFilesAndDirectories | juce::File::ignoreHiddenFiles)) { if (threadShouldExit()) return; if (x.isDirectory()) v.push_back ({ x.getFile(), true, x.getFile().getFileName() }); else if (sirve (x.getFile())) f.push_back ({ x.getFile(), false, x.getFile().getFileName() }); if (v.size() + f.size() > 8000) break; } auto orden = [] (auto& x, auto& y) { return x.texto.compareNatural (y.texto) < 0; }; std::sort (v.begin(), v.end(), orden); std::sort (f.begin(), f.end(), orden); if (d.getParentDirectory() != d) v.insert (v.begin(), Fila { d.getParentDirectory(), true, tx ("..  Subir") }); v.insert (v.end(), f.begin(), f.end());
+                }
+                else { juce::StringArray donde_; if (d != juce::File()) donde_.add (d.getFullPathName()); else { donde_ = favoritosAhora(); if (base.isDirectory()) donde_.insert (0, base.getFullPathName()); } for (auto& s : donde_) if (juce::File::isAbsolutePath (s)) for (const auto& x : juce::RangedDirectoryIterator (juce::File (s), true, "*", juce::File::findFiles | juce::File::ignoreHiddenFiles)) { if (cambio()) break; if (sirve (x.getFile()) && x.getFile().getFileName().containsIgnoreCase (q)) v.push_back ({ x.getFile(), false, x.getFile().getFileName() }); if (v.size() >= 800) break; } }
+                juce::MessageManager::callAsync ([yo, v, n] { if (yo == nullptr || yo->pedido != n) return; yo->filas = v; yo->leyendo = false; yo->lista.deselectAllRows(); yo->lista.updateContent(); yo->lista.scrollToEnsureRowIsOnscreen (0); yo->repaint(); });
+            }
+            if (a != juce::File() && ! a.hasFileExtension ("mid;midi")) { auto x = leerAudio (a); juce::MessageManager::callAsync ([yo, x, a] { if (yo == nullptr) return; if (x == nullptr) { yo->e.aviso = "No se pudo leer " + a.getFileName(); return; } yo->puesto = x; if (yo->alTocar) yo->e.motor.oir (x); yo->repaint(); }); }
+            { const juce::ScopedLock l (cerrojo); if (pedido != hecho || pideAudio != juce::File()) continue; } wait (-1);
+        }
+    }
+    juce::StringArray favoritosAhora() { return juce::StringArray::fromLines (favoritos.f.loadFileAsString()); }
+    void timerCallback() override { const bool o = e.motor.oyendo(); if (o || o != oia) { oia = o; oir.setButtonText (o ? "Parar" : tx ("Oír")); repaint (zona); } }
+    int getNumRows() override { return (int) filas.size(); }
+    void paintListBoxItem (int i, juce::Graphics& g, int w, int h, bool el) override
+    {
+        if (i < 0 || i >= (int) filas.size()) return; const auto& f = filas[(size_t) i]; if (el) { g.setColour (col::crema); g.fillRoundedRectangle (1.f, 1.f, (float) w - 2.f, (float) h - 2.f, 4.f); } const auto c = el ? col::tinta : col::crema;
+        if (f.carpeta) { g.setColour (juce::Colour (0xffc9861c)); g.fillRoundedRectangle (7.f, 7.f, 13.f, 10.f, 2.f); g.fillRect (7.f, 5.f, 6.f, 4.f); estrella (g, { (float) w - 20.f, (float) h * 0.5f - 7.f, 14.f, 14.f }, favoritos.tiene (f.f.getFullPathName())); } else { g.setColour (juce::Colour (0xff3f9c86)); for (int k = 0; k < 4; ++k) { const float a = 4.f + 3.f * (float) ((k * 5) % 3); g.fillRect (8.f + (float) k * 3.f, (float) h * 0.5f - a * 0.5f, 2.f, a); } } rotulo (g, f.texto, { 27, 0, w - (f.carpeta ? 50 : 32), h }, 13.f, c, f.carpeta);
+    }
+    void selectedRowsChanged (int i) override { if (i >= 0 && i < (int) filas.size() && ! filas[(size_t) i].carpeta) elegida (i); }
+    void listBoxItemClicked (int i, const juce::MouseEvent& m) override { if (i < 0 || i >= (int) filas.size() || ! filas[(size_t) i].carpeta) return; if (m.mods.isPopupMenu() || m.x > lista.getVisibleRowWidth() - 24) { if (filas[(size_t) i].f != base) favoritos.cambiar (filas[(size_t) i].f.getFullPathName()); if (donde == juce::File()) pedir(); else lista.repaint(); return; } elegida (i); }
+    void listBoxItemDoubleClicked (int i, const juce::MouseEvent&) override { if (i >= 0 && i < (int) filas.size() && ! filas[(size_t) i].carpeta && alUsar) alUsar (filas[(size_t) i].f); }
+    juce::var getDragSourceDescription (const juce::SparseSet<int>& s) override { const int i = s.isEmpty() ? -1 : s[0]; if (i < 0 || i >= (int) filas.size() || filas[(size_t) i].carpeta) return {}; return "audio:" + filas[(size_t) i].f.getFullPathName(); }
+    String getTooltipForRow (int i) override { return i >= 0 && i < (int) filas.size() ? (filas[(size_t) i].carpeta ? tx ("La estrella la deja siempre en Mis carpetas") : filas[(size_t) i].texto + tx (". Arrástralo a la canción o a tu DAW")) : String(); }
+    bool mayDragToExternalWindows() const override { return true; }
+    Estudio& e; Favoritos favoritos; juce::File base, donde, pideDonde, pideAudio; String pideFiltro; std::atomic<int> pedido { 0 }; std::atomic<bool> leyendo { false }; bool alTocar = true, oia = false; juce::CriticalSection cerrojo; std::vector<Fila> filas; AudioPtr puesto; juce::ListBox lista; juce::TextEditor filtro; Boton casa, nueva, oir, sola; juce::Rectangle<int> zona, pie, titulo; std::unique_ptr<juce::FileChooser> selector;
+public:
+    std::function<void (juce::File)> alUsar;
+};
+}
