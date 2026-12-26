@@ -344,7 +344,7 @@ inline const std::vector<ModulePreset>& getModulePresets()
         { 'K', "Caja gorda", "cmod=1 call=1 comp=65 catk=8 crel=50 cpdry=100 cpar=25 cmake=-8", "Compresi\xc3\xb3n paralela" },
         { 'K', "Voz siempre presente", "cmod=2 comp=65 cpdry=100 cpar=35 cmake=-5", "Compresi\xc3\xb3n paralela" },
         { 'K', "Bajo firme", "cmod=1 cratio=4 comp=60 catk=8 crel=120 cpdry=100 cpar=35 cmake=-5", "Compresi\xc3\xb3n paralela" },
-        { 'K', "Mezcla entera, suave", "cmod=9 cratio=4 comp=55 catk=3 crel=150 cside=60 cpdry=100 cpar=22 cmake=-6", "Compresi\xc3\xb3n paralela" },
+        { 'K', "Mezcla entera, suave", "cmod=9 cratio=4 comp=55 catk=1 crel=50 cpdry=100 cpar=25 cmake=-6", "Compresi\xc3\xb3n paralela" },
     };
     return presets;
 }

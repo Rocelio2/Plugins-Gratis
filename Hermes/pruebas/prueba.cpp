@@ -1,9 +1,12 @@
 // Mide la voz cambiada, el vocoder, el talk box, los presets y la exportacion, y guarda capturas de la ventana
 #include "../Source/Plugin.cpp"
 #include <cstdio>
+#include <future>
+#include <thread>
 using namespace hermes; using juce::String;
 static int fallos = 0;
-static void ver (bool ok, const String& que) { if (! ok) ++fallos; std::printf ("%s %s\n", ok ? "bien " : "FALLA", que.toRawUTF8()); }
+static void ver (bool ok, const String& que) { if (! ok) ++fallos; static const double t0 = juce::Time::getMillisecondCounterHiRes(); std::printf ("%s %s  [%.0f s]\n", ok ? "bien " : "FALLA", que.toRawUTF8(), (juce::Time::getMillisecondCounterHiRes() - t0) / 1000); std::fflush (stdout); }
+static std::atomic<bool> acabado { false };
 static void girar (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); }
 static void captura (juce::Component& c, const juce::File& f) { f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat().writeImageToStream (c.createComponentSnapshot (c.getLocalBounds()), o); }
 
@@ -36,6 +39,8 @@ struct Cabezal : juce::AudioPlayHead { double t = 0; bool toca = true; juce::Opt
 
 int main (int, char** argv)
 {
+    // Si algo se queda atascado, se corta y se ve por donde iba
+    std::thread ([] { for (int i = 0; i < 4800 && ! acabado; ++i) std::this_thread::sleep_for (std::chrono::milliseconds (100)); if (! acabado) { std::printf ("FALLA atascado despues de la linea anterior\n"); std::fflush (stdout); std::_Exit (3); } }).detach();
     juce::ScopedJuceInitialiser_GUI gui; const auto dir = juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]); dir.createDirectory(); const double fs = 48000; auto hp = std::make_unique<Procesador>(); auto& p = *hp; p.prepareToPlay (fs, 480);
     const auto fija = vozFalsa (fs, 2, 130, false), habla = vozFalsa (fs, 4.2, 125, true); auto limpiar = [&] { for (int i = 0; i < kParams; ++i) p.poner (i, kDefs[i].def); };
     for (double hz : { 80.0, 130.0, 220.0, 440.0 }) { const double m = medirTono (vozFalsa (fs, 1.2, hz, false), fs, 0.3, 1.0); ver (std::abs (cents (m, hz)) < 15, "mide el tono de " + String (hz) + ": " + String (m, 2)); }
@@ -62,9 +67,11 @@ int main (int, char** argv)
     { limpiar(); p.poner (iLVoz, -60); p.poner (iLVoc, 0); p.poner (iNModo, 0); const auto callado = sacar (p); ver (rms (callado, 0.5, 3.8) < rms (habla, 0.5, 3.8) * 0.5f, "vocoder sin teclas no canta"); p.tocar (true); p.grabaNotas = true; juce::AudioBuffer<float> b (2, 480); for (int i = 0; i < 300; ++i) { juce::MidiBuffer m; if (i == 30) m.addEvent (juce::MidiMessage::noteOn (1, 57, 0.8f), 0); if (i == 250) m.addEvent (juce::MidiMessage::noteOff (1, 57), 0); b.clear(); p.processBlock (b, m); } p.grabaNotas = false; p.tocar (false); { juce::MidiBuffer m; p.processBlock (b, m); } ver (p.notasGrabadas().size() == 2, "se guardan las notas tocadas"); const auto o = sacar (p); ver (rms (o, 0.5, 2.3) > rms (callado, 0.5, 2.3) * 1.5f, "las notas salen al exportar"); }
 
     // Todos los presets: sanos, a buen volumen y sin quedarse sonando
-    String niveles; juce::StringArray raros; p.borrarNotas(); for (int k = 0; k < (int) presets().size(); ++k)
+    String niveles; juce::StringArray raros; p.borrarNotas(); std::vector<std::unique_ptr<Procesador>> cs; for (int k = 0; k < (int) presets().size(); ++k) { p.ponerPreset (k); cs.push_back (p.copia()); cs.back()->tecladoFijo (57); }
+    std::vector<juce::AudioBuffer<float>> os (cs.size()); { std::atomic<size_t> turno { 0 }; std::vector<std::thread> h; for (int t = 0; t < 4; ++t) h.emplace_back ([&] { for (size_t k; (k = turno++) < cs.size();) cs[k]->rendir (os[k], {}); }); for (auto& t : h) t.join(); }
+    for (int k = 0; k < (int) presets().size(); ++k)
     {
-        const auto& q = presets()[(size_t) k]; p.ponerPreset (k); auto c = p.copia(); juce::AudioBuffer<float> o; c->tecladoFijo (57); c->rendir (o, {}); const float r = juce::Decibels::gainToDecibels (o.getRMSLevel (0, 0, (int) (fs * 4)) / habla.getRMSLevel (0, 0, (int) (fs * 4))), pico = o.getMagnitude (0, o.getNumSamples()); niveles << tx (q.nombre) << " " << String (r, 1) << "/" << String (pico, 2) << ", "; if (! std::isfinite (r) || r < -9 || r > 12 || pico > 1.f) raros.add (tx (q.nombre) + " " + String (r, 1));
+        const auto& q = presets()[(size_t) k]; auto& o = os[(size_t) k]; const float r = juce::Decibels::gainToDecibels (o.getRMSLevel (0, 0, (int) (fs * 4)) / habla.getRMSLevel (0, 0, (int) (fs * 4))), pico = o.getMagnitude (0, o.getNumSamples()); niveles << tx (q.nombre) << " " << String (r, 1) << "/" << String (pico, 2) << ", "; if (! std::isfinite (r) || r < -9 || r > 12 || pico > 1.f) raros.add (tx (q.nombre) + " " + String (r, 1));
     }
     std::printf ("niveles %s\n", niveles.toRawUTF8()); ver (raros.isEmpty(), "los " + String ((int) presets().size()) + " presets suenan bien de volumen: " + raros.joinIntoString (", "));
 
@@ -84,5 +91,5 @@ int main (int, char** argv)
       const auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("hermes-ventana.mp3"); f.deleteFile(); v.probarExportar (f); for (int i = 0; i < 400 && v.exportando(); ++i) girar (50); ver (f.existsAsFile() && ! v.exportando(), "exportar desde la ventana"); v.ver (0); girar (100); captura (v, dir.getChildFile ("6_exportado.png")); f.deleteFile(); esPrograma() = false; }
     { // Cuanto trabaja el procesador con todo encendido
       limpiar(); p.poner (iLVoc, 0); p.poner (iLTalk, 0); p.poner (iCNivel, 80); p.poner (iCVoces, 8); p.poner (iDoble, 50); p.poner (iAbajo, 50); p.poner (iRMix, 40); p.poner (iVUnison, 7); p.poner (iVBandas, 40); auto c = p.copia(); juce::AudioBuffer<float> o; const auto t = juce::Time::getMillisecondCounterHiRes(); c->rendir (o, {}); const double s = (juce::Time::getMillisecondCounterHiRes() - t) / 1000; ver (s < o.getNumSamples() / fs * 0.5, "todo encendido usa el " + String (100 * s / (o.getNumSamples() / fs), 1) + " % de un nucleo"); }
-    std::printf ("%s (%d fallos)\n", fallos ? "HAY FALLOS" : "TODO BIEN", fallos); return fallos ? 1 : 0;
+    acabado = true; std::printf ("%s (%d fallos)\n", fallos ? "HAY FALLOS" : "TODO BIEN", fallos); return fallos ? 1 : 0;
 }

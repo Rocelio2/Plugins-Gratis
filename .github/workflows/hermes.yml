@@ -29,9 +29,8 @@ jobs:
         shell: pwsh
         run: |
           $exe = (Get-ChildItem build -Recurse -Filter Prueba.exe | Select-Object -First 1).FullName
-          $r = & $exe capturas
+          & $exe capturas | Tee-Object -Variable r
           $code = $LASTEXITCODE
-          $r
           Write-Output "::notice title=prueba::codigo $code%0A$($r -join '%0A')"
           exit $code
       - name: Publicar capturas
