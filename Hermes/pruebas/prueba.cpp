@@ -53,7 +53,7 @@ int main (int, char** argv)
     p.ponerGrabacion (hacer (habla, fs));
     auto dura = [&] (const juce::AudioBuffer<float>& o) { int z = o.getNumSamples() - 1; while (z > 0 && std::abs (o.getSample (0, z)) < 0.004f) --z; return z / fs; }; limpiar(); const double base = dura (sacar (p)); const double tonoBase = medirTono (sacar (p), fs, 0.2, 3.9);
     for (float v : { 50.f, 75.f, 150.f, 250.f }) { limpiar(); p.poner (iVeloc, v); const auto o = sacar (p); const double d = dura (o), m = medirTono (o, fs, 0.1, d); ver (std::abs (d / (base * 100 / v) - 1) < 0.05 && std::abs (cents (m, tonoBase)) < 60, "velocidad " + String (v) + " %: dura " + String (d, 2) + " s, tono " + String (m, 1) + " de " + String (tonoBase, 1)); }
-    { limpiar(); p.poner (iCinta, 150); const auto o = sacar (p); const double d = dura (o), m = medirTono (o, fs, 0.1, d); ver (std::abs (d / (base / 1.5) - 1) < 0.05 && std::abs (cents (m, tonoBase * 1.5)) < 60, "cinta 150 %: dura " + String (d, 2) + " s, tono " + String (m, 1)); }
+    { limpiar(); p.poner (iCinta, 150); const double d = dura (sacar (p)); p.ponerGrabacion (hacer (fija, fs)); const double m = medirTono (sacar (p), fs, 0.2, 1.2); p.ponerGrabacion (hacer (habla, fs)); ver (std::abs (d / (base / 1.5) - 1) < 0.05 && std::abs (cents (m, 195)) < 25, "cinta 150 %: dura " + String (d, 2) + " s, tono " + String (m, 1) + " de 195"); }
     { limpiar(); p.poner (iModo, 1); p.poner (iRobotNota, 48); const double m = medirTono (sacar (p), fs, 0.2, 3.9); ver (std::abs (cents (m, aHz (48))) < 25, "robot en una sola nota: " + String (m, 1)); }
 
     // Vocoder y talk box: afinan donde se les pide y siguen las silabas
