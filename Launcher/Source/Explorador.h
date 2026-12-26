@@ -21,23 +21,29 @@ public:
     PanelPlugins (Estudio& x, Seleccion& s) : e (x), sel (s), favoritos ("favoritos-plugins.txt")
     {
         lista.setModel (this); lista.setRowHeight (27); lista.setColour (juce::ListBox::backgroundColourId, col::panel); addAndMakeVisible (lista); filtro.setTextToShowWhenEmpty ("Buscar", col::tenue); filtro.onTextChange = [this] { rehacer(); }; filtro.onEscapeKey = [this] { filtro.clear(); lista.grabKeyboardFocus(); }; addAndMakeVisible (filtro);
-        const char* t[] { "Instrumentos", "Efectos" }; for (int i = 0; i < 2; ++i) { tipos[i].setButtonText (t[i]); tipos[i].onClick = [this, i] { tipo = i; rehacer(); }; tipos[i].setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86)); addAndMakeVisible (tipos[i]); } rehacer();
+        const char* t[] { "Instrumentos", "Efectos" }; for (int i = 0; i < 2; ++i) { tipos[i].setButtonText (t[i]); tipos[i].onClick = [this, i] { tipo = i; rehacer(); }; tipos[i].setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86)); addAndMakeVisible (tipos[i]); }
+        anadir.setButtonText (tx ("+ Añadir VST")); anadir.setTooltip (tx ("De dónde salen los plugins de esta lista")); anadir.onClick = [this] { menuAnadir(); }; addAndMakeVisible (anadir); rehacer();
     }
     ~PanelPlugins() override { lista.setModel (nullptr); }
     void rehacer()
     {
         filas.clear(); const auto q = filtro.getText().trim(); auto pone = [&] (const Producto& p) { return p.efecto == (tipo == 1) && e.cargador.disponible (p) && (q.isEmpty() || p.nombre.containsIgnoreCase (q)); }; const auto todos = e.todos(); auto titulo = [&] (const String& s) { filas.push_back ({ {}, s, 0 }); };
         bool hay = false; for (auto& p : todos) if (pone (p) && favoritos.tiene (p.id)) { if (! hay) titulo ("Favoritos"); hay = true; filas.push_back ({ p.id, p.nombre, p.color }); }
-        for (int g = 0; g < 3; ++g) { hay = false; for (auto& p : todos) if (pone (p) && (! p.propio ? 0 : p.delPc() ? 2 : 1) == g) { if (! hay) titulo (g == 0 ? "De Olimpo" : g == 1 ? "De tu carpeta" : "Instalados en tu PC"); hay = true; filas.push_back ({ p.id, p.nombre, p.color }); } }
+        for (int g = 0; g < 3; ++g) { hay = false; for (auto& p : todos) if (pone (p) && (! p.propio ? 0 : p.delPc() ? 1 : 2) == g) { if (! hay) titulo (g == 0 ? "De Olimpo" : g == 1 ? "Instalados en tu PC" : "De tu carpeta"); hay = true; filas.push_back ({ p.id, p.nombre, p.color }); } }
         for (int i = 0; i < 2; ++i) tipos[i].setToggleState (i == tipo, juce::dontSendNotification); lista.updateContent(); lista.repaint(); repaint();
     }
     void usar (const String& id)
     {
-        if (tipo == 0) { if (auto p = e.nuevaPista (id)) { sel.pista = p; sel.clip = p->clips.empty() ? -1 : 0; } sel.cambio(); return; }
+        if (tipo == 0) { if (auto q = sel.pista; q != nullptr && ! q->audio && ! q->automatica && q->congelada == nullptr && q->instrumentos.empty()) { Cabecera::soltar (e, sel, q, "inst:" + id, this); return; } if (auto p = e.nuevaPista (id)) sel.llega (p, true); else sel.cambio(); return; }
         auto p = sel.pista; if (p == nullptr || p->automatica) { e.aviso = tx ("Elige primero la pista que llevará el efecto."); return; } if (e.congelada (p)) return; Cabecera::soltar (e, sel, p, "fx:" + id, this);
     }
-    void paint (juce::Graphics& g) override { g.fillAll (col::panel); rotulo (g, tipo == 0 ? "Doble clic: pista nueva" : "Doble clic: en la pista elegida", getLocalBounds().removeFromBottom (18).reduced (8, 0), 11.5f, col::tenue); }
-    void resized() override { auto r = getLocalBounds().reduced (6); r.removeFromBottom (12); auto a = r.removeFromTop (24); tipos[0].setBounds (a.removeFromLeft (a.getWidth() / 2).withTrimmedRight (2)); tipos[1].setBounds (a.withTrimmedLeft (2)); r.removeFromTop (5); filtro.setBounds (r.removeFromTop (24)); r.removeFromTop (5); lista.setBounds (r); }
+    void menuAnadir()
+    {
+        juce::PopupMenu m; if (Estudio::deEscritorio()) { m.addSectionHeader (tx ("Los VST3 instalados en tu PC salen aquí solos")); m.addItem (tx ("Abrir la carpeta Plugins, para poner ahí otros VST3"), [] { propios::raiz().getChildFile ("Plugins").startAsProcess(); }); m.addItem ("Abrir la carpeta SoundFonts", [] { propios::raiz().getChildFile ("SoundFonts").startAsProcess(); }); } m.addItem ("Descargar los plugins de Olimpo", [this] { if (irAPlugins) irAPlugins(); }); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (anadir));
+    }
+    std::function<void()> irAPlugins;
+    void paint (juce::Graphics& g) override { g.fillAll (col::panel); rotulo (g, tx (tipo == 0 ? "Arrástralo a la canción" : "Arrástralo a una pista"), getLocalBounds().removeFromBottom (18).reduced (8, 0), 11.5f, col::tenue); }
+    void resized() override { auto r = getLocalBounds().reduced (6); r.removeFromBottom (12); anadir.setBounds (r.removeFromBottom (24)); r.removeFromBottom (5); auto a = r.removeFromTop (24); tipos[0].setBounds (a.removeFromLeft (a.getWidth() / 2).withTrimmedRight (2)); tipos[1].setBounds (a.withTrimmedLeft (2)); r.removeFromTop (5); filtro.setBounds (r.removeFromTop (24)); r.removeFromTop (5); lista.setBounds (r); }
     int tipo = 0; int cuantos() const { int n = 0; for (auto& f : filas) n += f.id.isNotEmpty(); return n; }
 private:
     struct Fila { String id, texto; juce::uint32 color; };
@@ -51,7 +57,7 @@ private:
     void listBoxItemDoubleClicked (int i, const juce::MouseEvent& m) override { if (i >= 0 && i < (int) filas.size() && filas[(size_t) i].id.isNotEmpty() && m.x <= lista.getVisibleRowWidth() - 26) usar (filas[(size_t) i].id); }
     juce::var getDragSourceDescription (const juce::SparseSet<int>& s) override { const int i = s.isEmpty() ? -1 : s[0]; if (i < 0 || i >= (int) filas.size() || filas[(size_t) i].id.isEmpty()) return {}; return (tipo == 0 ? "inst:" : "fx:") + filas[(size_t) i].id; }
     String getTooltipForRow (int i) override { if (i < 0 || i >= (int) filas.size() || filas[(size_t) i].id.isEmpty()) return {}; return tx (tipo == 0 ? "Arrástralo a la canción" : "Arrástralo a una pista o a un canal de la mixer"); }
-    Estudio& e; Seleccion& sel; Favoritos favoritos; std::vector<Fila> filas; juce::ListBox lista; juce::TextEditor filtro; Boton tipos[2];
+    Estudio& e; Seleccion& sel; Favoritos favoritos; std::vector<Fila> filas; juce::ListBox lista; juce::TextEditor filtro; Boton tipos[2], anadir;
 };
 
 // Las carpetas de audios del PC: favoritas, escuchar antes de usar y arrastrar a la cancion o al DAW

@@ -42,7 +42,7 @@ public:
         {
             const auto r = getLocalBounds().reduced (2, 2); g.setColour (mix.elegido == n ? col::panel.brighter (0.16f) : usado ? col::panel.brighter (0.05f) : col::panel.withAlpha (0.55f)); g.fillRoundedRectangle (r.toFloat(), 5.f); g.setColour (usado ? color : col::tenue.withAlpha (0.3f)); g.fillRoundedRectangle (r.withHeight (5).toFloat(), 2.f);
             rotulo (g, n == 0 ? String ("Master") : nombre, { 6, 8, getWidth() - 12, 17 }, 13.f, usado ? col::crema : col::tenue, true, juce::Justification::centred); if (n > 0) rotulo (g, String (n), { 6, 24, getWidth() - 12, 12 }, 10.5f, col::tenue, false, juce::Justification::centred);
-            const auto z = ranuras(); const int caben = z.getHeight() / 18, t = total(); for (int i = 0; i < juce::jmin (caben, t); ++i) { const auto f = juce::Rectangle<int> (z.getX(), z.getY() + i * 18, z.getWidth(), 17); if (i == caben - 1 && t > caben) { rotulo (g, "y " + String (t - i) + tx (" más"), f, 11.f, col::tenue, false, juce::Justification::centred); break; } const bool pista = i < (int) pistas.size(); auto u = unidadEn (i); g.setColour (pista ? color.withMultipliedBrightness (0.45f) : col::fondo); g.fillRoundedRectangle (f.toFloat(), 3.f); rotulo (g, u->nombre, f.reduced (5, 0), 11.f, u->activa ? col::crema : col::tenue); }
+            const auto z = ranuras(); const int caben = z.getHeight() / 18, t = total(); for (int i = 0; i < juce::jmin (caben, t); ++i) { const auto f = juce::Rectangle<int> (z.getX(), z.getY() + i * 18, z.getWidth(), 17); if (i == caben - 1 && t > caben) { rotulo (g, "y " + String (t - i) + tx (" más"), f, 11.f, col::tenue, false, juce::Justification::centred); break; } const bool pista = i < (int) pistas.size(); auto u = unidadEn (i); g.setColour (pista ? color.withMultipliedBrightness (0.45f) : col::fondo); g.fillRoundedRectangle (f.toFloat(), 3.f); rotulo (g, u->nombre, f.withTrimmedLeft (5).withTrimmedRight (16), 11.f, u->activa ? col::crema : col::tenue); rotulo (g, "x", f.withTrimmedLeft (f.getWidth() - 15), 11.5f, col::cremaOscura, true, juce::Justification::centred); }
             if (encima) { g.setColour (col::luz); g.drawRoundedRectangle (r.toFloat(), 5.f, 2.f); }
             const auto m = medidor().toFloat(); g.setColour (col::fondo); g.fillRoundedRectangle (m, 2.f); const float v = juce::jlimit (0.f, 1.f, faderDeDb (juce::Decibels::gainToDecibels (nivel, -60.f))); g.setColour (nivel > 1.f ? juce::Colour (0xffb23a3a) : nivel > 0.7f ? juce::Colour (0xffc9861c) : juce::Colour (0xff3f9c86)); g.fillRoundedRectangle (m.withTop (m.getBottom() - m.getHeight() * v), 2.f); const float d = n == 0 ? e.motor.volumen.load() : mandos().vol.load(); rotulo (g, d <= -59.f ? String ("Mudo") : String (d, 1), { 4, getHeight() - 20, getWidth() - 8, 15 }, 11.f, col::cremaOscura, false, juce::Justification::centred);
         }
@@ -51,8 +51,8 @@ public:
         void mouseDown (const juce::MouseEvent& m) override
         {
             mix.elegido = n; mix.refrescar(); if (n > 0) for (auto& p : e.c.pistas) if (! p->automatica && p->canal == n && p != mix.sel.pista) { mix.sel.pista = p; mix.sel.clip = p->clips.empty() ? -1 : 0; mix.sel.cambio(); break; }
-            const int i = ranura (m.getPosition()); if (i == -2) { juce::PopupMenu t; for (int q = 0; q < total(); ++q) if (auto u = unidadEn (q)) t.addItem (u->nombre, [this, u] { mix.sel.abrir (u); }); t.showMenuAsync ({}); return; } if (i < 0) { if (m.mods.isPopupMenu()) menu(); return; } auto u = unidadEn (i); if (! m.mods.isPopupMenu()) { mix.sel.abrir (u); return; }
-            juce::PopupMenu t; t.addSectionHeader (u->nombre + (i < (int) pistas.size() ? " (de la pista)" : "")); t.addItem ("Abrir", ! u->falta(), false, [this, u] { mix.sel.abrir (u); }); t.addItem ("Encendido", true, u->activa.load(), [this, u] { u->activa = ! u->activa.load(); repaint(); }); if (i >= (int) pistas.size()) { const int q = i - (int) pistas.size(); t.addItem ("Subir", q > 0, false, [this, q] { e.cambiar ([&] { std::swap (efectos()[(size_t) q], efectos()[(size_t) q - 1]); }, false); }); t.addItem ("Quitar", [this, u] { e.cambiar ([&] { auto& v = efectos(); v.erase (std::remove (v.begin(), v.end(), u), v.end()); }, false); }); } t.showMenuAsync ({});
+            const int i = ranura (m.getPosition()); if (i == -2) { juce::PopupMenu t; for (int q = 0; q < total(); ++q) if (auto u = unidadEn (q)) t.addItem (u->nombre, [this, u] { mix.sel.abrir (u); }); t.showMenuAsync ({}); return; } if (i < 0) { if (m.mods.isPopupMenu()) menu(); return; } auto u = unidadEn (i); if (! m.mods.isPopupMenu()) { if (m.x > ranuras().getRight() - 16) { auto& x = e; juce::MessageManager::callAsync ([&x, u, v = e.vivoSiempre()] { if (*v) x.quitarUnidad (u); }); } else mix.sel.abrir (u); return; }
+            juce::PopupMenu t; t.addSectionHeader (u->nombre + (i < (int) pistas.size() ? " (de la pista)" : "")); t.addItem ("Abrir", ! u->falta(), false, [this, u] { mix.sel.abrir (u); }); t.addItem ("Encendido", true, u->activa.load(), [this, u] { u->activa = ! u->activa.load(); repaint(); }); if (i >= (int) pistas.size()) { const int q = i - (int) pistas.size(); t.addItem ("Subir", q > 0, false, [this, q] { e.cambiar ([&] { std::swap (efectos()[(size_t) q], efectos()[(size_t) q - 1]); }, false); }); } t.addItem ("Quitar", [this, u] { e.quitarUnidad (u); }); t.showMenuAsync ({});
         }
         void mouseDoubleClick (const juce::MouseEvent& m) override { if (n > 0 && m.y < 38) renombrar(); }
         void menu()
@@ -63,7 +63,7 @@ public:
         {
             auto* t = new juce::TextEditor(); editor.reset (t); addAndMakeVisible (t); t->setBounds (4, 6, getWidth() - 8, 20); t->setText (e.c.canal (n)->nombre, false); t->grabKeyboardFocus(); SafePointer<Tira> yo (this); auto listo = [this, yo] { if (editor == nullptr) return; const auto s = editor->getText().trim(); if (s != e.c.canal (n)->nombre) e.cambiar ([&] { e.c.canal (n)->nombre = s; }, false); juce::MessageManager::callAsync ([yo] { if (yo != nullptr) yo->editor.reset(); }); }; t->onReturnKey = listo; t->onFocusLost = listo;
         }
-        void menuNuevo() { juce::PopupMenu m; for (auto& p : e.todos()) if (p.efecto && e.cargador.disponible (p)) m.addItem (p.nombre, [this, id = p.id] { nuevo (id); }); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (mas)); }
+        void menuNuevo() { juce::PopupMenu m; llenarPlugins (m, e, true, [this] (String id) { nuevo (id); }); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (mas)); }
         void nuevo (const String& id) { if (e.sumarUnidad (efectos(), id)) mix.sel.abrir (efectos().back()); }
         bool isInterestedInDragSource (const SourceDetails& d) override { const auto s = d.description.toString(); return s.startsWith ("fx:") || s.startsWith ("salida:"); }
         void itemDragEnter (const SourceDetails&) override { encima = true; repaint(); } void itemDragExit (const SourceDetails&) override { encima = false; repaint(); }
@@ -103,13 +103,21 @@ private:
     Estudio& e; Seleccion& sel; juce::Viewport vista; std::unique_ptr<Tira> master; juce::OwnedArray<Tira> tiras; Cuerpo cuerpo; // cuerpo se borra antes que sus tiras
 };
 
+// Un boton con el dibujo de la forma que pone
+struct BotonForma : juce::Button
+{
+    explicit BotonForma (int q) : Button (tx (nombreForma (q))), f (q) { setTooltip (getName()); setWantsKeyboardFocus (false); }
+    void paintButton (juce::Graphics& g, bool encima, bool) override { const auto r = getLocalBounds().toFloat(); g.setColour (encima ? col::crema : col::cremaOscura); g.fillRoundedRectangle (r, 4.f); const auto z = r.reduced (5.f, 5.f); juce::Path l; const auto p = puntosDe (f, 4, f == foSube || f == foBaja ? 4 : f == foTriangulo ? 2 : 1); for (int i = 0; i <= 60; ++i) { const float x = (float) i / 60.f, y = z.getBottom() - z.getHeight() * valorEn (p, x * 4.0); if (i == 0) l.startNewSubPath (z.getX(), y); else l.lineTo (z.getX() + x * z.getWidth(), y); } g.setColour (col::tinta); g.strokePath (l, juce::PathStrokeType (1.7f)); }
+    int f;
+};
+
 // La curva elegida, en grande
 class PanelCurva : public juce::Component
 {
 public:
     PanelCurva (Estudio& x, Seleccion& s) : e (x), sel (s), curva { x, true }
     {
-        for (int i = 0; i < (int) divisiones().size(); ++i) paso.addItem (divisiones()[(size_t) i].nombre, i + 1); paso.setSelectedId (divisionDe (0.5) + 1, juce::dontSendNotification); paso.setTooltip (tx ("A qué división se pegan los puntos. Con Alt se mueven libres")); addAndMakeVisible (paso); formas.onClick = [this] { if (auto* k = clip()) { juce::ignoreUnused (k); juce::PopupMenu m; Curva::formas (m, e, sel.pista, sel.clip); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (formas)); } }; formas.setTooltip (tx ("Formas ya hechas para empezar")); addAndMakeVisible (formas);
+        for (int i = 0; i < (int) divisiones().size(); ++i) paso.addItem (divisiones()[(size_t) i].nombre, i + 1); paso.setSelectedId (divisionDe (0.5) + 1, juce::dontSendNotification); paso.setTooltip (tx ("A qué división se pegan los puntos. Con Alt se mueven libres")); addAndMakeVisible (paso); for (int f = 0; f < kFormas; ++f) { auto* b = formas.add (new BotonForma (f)); b->onClick = [this, f] { if (clip() != nullptr) Curva::ponerForma (e, sel.pista, sel.clip, f); }; addAndMakeVisible (b); }
         destino.onClick = [this] { if (clip() == nullptr) return; automatizar::menu (e, destino, [this, p = sel.pista] (Destino d) { e.sumarDestino (p, d); }); }; destino.setTooltip (tx ("La misma curva puede mover varios mandos")); addAndMakeVisible (destino);
     }
     Clip* clip() const { return sel.pista != nullptr && sel.pista->automatica && sel.clip >= 0 && sel.clip < (int) sel.pista->clips.size() ? &sel.pista->clips[(size_t) sel.clip] : nullptr; }
@@ -118,7 +126,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         g.fillAll (col::fondo); auto* k = clip(); if (k == nullptr) { rotulo (g, tx ("Elige una automatización en la canción, o crea una con + Pista"), getLocalBounds(), 16.f, col::tenue, true, juce::Justification::centred); return; }
-        String mueve; for (auto& d : sel.pista->destinos) mueve << (mueve.isEmpty() ? "" : "   +   ") << e.nombreDestino (d); rotulo (g, mueve.isEmpty() ? tx ("Sin destino: elige qué mueve esta curva") : mueve, { 372, 4, getWidth() - 384, 26 }, 13.f, mueve.isEmpty() ? col::luz : col::crema, true);
+        String mueve; for (auto& d : sel.pista->destinos) mueve << (mueve.isEmpty() ? "" : "   +   ") << e.nombreDestino (d); rotulo (g, mueve.isEmpty() ? tx ("Sin destino: elige qué mueve esta curva") : mueve, { 524, 4, getWidth() - 534, 26 }, 13.f, mueve.isEmpty() ? col::luz : col::crema, true);
         const auto r = zona(); g.setColour (col::panel); g.fillRect (r); const double z = zoom(), cp = e.c.compas.negras(); const double q = rejilla(); if (q * z > 7) for (double b = 0; b < k->largo; b += q) { g.setColour (col::tenue.withAlpha (0.12f)); g.drawVerticalLine ((int) Curva::px (r, z, b), r.getY(), r.getBottom()); } for (double b = std::ceil (k->inicio / cp - 1e-6) * cp; b < k->inicio + k->largo; b += cp) { g.setColour (col::tenue.withAlpha (0.45f)); const float x = Curva::px (r, z, b - k->inicio); g.drawVerticalLine ((int) x, r.getY(), r.getBottom()); rotulo (g, String ((int) (b / cp + 1e-6) + 1), { (int) x + 3, (int) r.getY() - 12, 40, 12 }, 10.5f, col::tenue); }
         for (int i = 0; i <= 4; ++i) { const float v = (float) i / 4.f, y = Curva::py (r, v); g.setColour (col::tenue.withAlpha (0.16f)); g.drawHorizontalLine ((int) y, r.getX(), r.getRight()); rotulo (g, Curva::texto (e, sel.pista, v), { 4, (int) y - 8, 60, 16 }, 10.5f, col::cremaOscura, false, juce::Justification::centredRight); }
         Curva::pintar (g, k->puntos, r, z, sel.pista->color.brighter (0.3f), true, curva.agarrado); const double p = e.motor.posicion.load() - k->inicio; if (p >= 0 && p <= k->largo) { g.setColour (col::luz); g.fillRect (Curva::px (r, z, p) - 0.75f, r.getY(), 1.5f, r.getHeight()); }
@@ -126,8 +134,8 @@ public:
     void mouseDown (const juce::MouseEvent& m) override { auto* k = clip(); if (k == nullptr || ! zona().expanded (10).contains (m.position)) return; curva.bajar (*k, zona(), zoom(), m.position, m.mods, m.mods.isAltDown() ? 0 : rejilla()); repaint(); }
     void mouseDrag (const juce::MouseEvent& m) override { if (auto* k = clip()) { curva.mover (*k, zona(), zoom(), m.position, m.mods.isAltDown(), rejilla()); repaint(); } }
     void mouseUp (const juce::MouseEvent&) override { curva.soltar(); repaint(); }
-    void resized() override { paso.setBounds (12, 5, 116, 24); formas.setBounds (134, 5, 80, 24); destino.setBounds (220, 5, 140, 24); }
+    void resized() override { for (int i = 0; i < formas.size(); ++i) formas[i]->setBounds (12 + i * 38, 5, 34, 24); paso.setBounds (286, 5, 104, 24); destino.setBounds (396, 5, 120, 24); }
 private:
-    Estudio& e; Seleccion& sel; Curva curva; juce::ComboBox paso; Boton formas { "Formas" }, destino { "+ Otro mando" };
+    Estudio& e; Seleccion& sel; Curva curva; juce::ComboBox paso; juce::OwnedArray<BotonForma> formas; Boton destino { "+ Otro mando" };
 };
 }

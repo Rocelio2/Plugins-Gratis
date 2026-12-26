@@ -120,6 +120,20 @@ struct Cancion
     }
 };
 
+// Las notas del piano roll que cada instrumento de Olimpo lleva dentro. Los instalados aparte las guardan en su estado.
+// callar: ademas las deja en silencio, para que no suenen dos veces al pasarlas a la pista
+inline bool notasPropias (Unidad& u, Pauta& s, bool callar)
+{
+    if (u.p == nullptr) return false; if (auto* c = dynamic_cast<Cuaderno*> (u.p.get())) { s = c->p; if (s.notas.empty() && c->deFabrica) s.notas = c->deFabrica (s.largo); if (callar) c->cambiar ([&] { c->p.conDaw = false; }, false); return true; }
+    juce::MemoryBlock m, b; u.p->getStateInformation (m); auto x = juce::AudioProcessor::getXmlFromBinary (m.getData(), (int) m.getSize()); auto* k = x != nullptr ? x->getChildByName ("IComponent") : nullptr; if (k == nullptr || ! b.fromBase64Encoding (k->getAllSubText().trim())) return false;
+    const auto* d = static_cast<const char*> (b.getData()); const int n = (int) b.getSize(); for (int i = 0; i + 8 < juce::jmin (n, 4096); ++i) if (std::memcmp (d + i, "OlC1", 4) == 0)
+    {
+        const int t = (int) juce::ByteOrder::littleEndianInt (d + i + 4), en = i + 8 + t; if (t < 0 || t > n - i - 8 || en >= n) return false; juce::MemoryInputStream e (d + en, (size_t) (n - en), false); auto v = juce::ValueTree::readFromStream (e); const int fin = en + (int) e.getPosition(); if (! v.hasType ("Pauta")) return false; Cuaderno c; c.ponerArbol (v); s = c.p; if (! callar || ! s.conDaw) return true;
+        v.setProperty ("conDaw", false, nullptr); juce::MemoryBlock nuevo; { juce::MemoryOutputStream o (nuevo, false); o.write (d, (size_t) en); v.writeToStream (o); o.write (d + fin, (size_t) juce::jmax (0, n - fin)); } k->deleteAllChildElements(); k->addTextElement (nuevo.toBase64Encoding()); juce::MemoryBlock y; juce::AudioProcessor::copyXmlToBinary (*x, y); u.p->setStateInformation (y.getData(), (int) y.getSize()); return true;
+    }
+    return false;
+}
+
 inline juce::File carpetaOlimpo() { return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Olimpo"); }
 
 // Lista de plugins que se pueden usar: los de dentro y los instalados

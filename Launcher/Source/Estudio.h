@@ -17,7 +17,7 @@ public:
 };
 
 // Lo que solo tiene el programa de escritorio
-struct Sistema { std::function<void()> ajustes; std::function<double()> latenciaSalida; };
+struct Sistema { std::function<void()> ajustes, pantalla; std::function<double()> latenciaSalida; };
 inline Sistema sistema;
 
 struct Exportado { juce::File archivo; String nombre; };
@@ -52,11 +52,20 @@ public:
     {
         if (render.isThreadRunning()) return;
         { const juce::ScopedLock l (datos); if (deshacible) recordar(); f(); motor.publicar (c); }
-        ajustarLatencia(); ++revision; ++sinGuardar; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+        ajustarLatencia(); ++revision; ++sinGuardar; ++cuantosCambios; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
     void recordar() { atras.push_back (foto()); if (atras.size() > 100) atras.erase (atras.begin()); adelante.clear(); }
+    // Quita un instrumento o un efecto, este donde este. Deshacer lo devuelve con sus mandos como estaban
+    struct Quitada { UnidadPtr u; PistaPtr p; int canal = 0, cancion = 0, en = -1; bool inst = false; size_t i = 0; } quitada; int cuantosCambios = 0;
+    std::vector<UnidadPtr>* listaDe (const PistaPtr& p, int canal, bool inst) { if (p != nullptr) return std::find (c.pistas.begin(), c.pistas.end(), p) == c.pistas.end() ? nullptr : inst ? &p->instrumentos : &p->efectos; if (canal == 0) return &c.master; auto* k = c.canal (canal); return k != nullptr ? &k->efectos : nullptr; }
+    bool quitarUnidad (UnidadPtr u)
+    {
+        auto prueba = [&] (PistaPtr p, int canal, bool inst) { auto* l = listaDe (p, canal, inst); if (l == nullptr) return false; const auto it = std::find (l->begin(), l->end(), u); if (it == l->end()) return false; if (p != nullptr && congelada (p)) return true; Quitada q; q.u = u; q.p = p; q.canal = canal; q.inst = inst; q.i = (size_t) (it - l->begin()); q.cancion = cambioCancion; cambiar ([&] { l->erase (it); }, false); q.en = cuantosCambios; quitada = q; aviso = u->nombre + tx (" quitado. Ctrl+Z lo devuelve."); return true; };
+        const auto pistas = c.pistas; for (auto& p : pistas) if (prueba (p, 0, true) || prueba (p, 0, false)) return true; for (int i = 0; i <= kCanales; ++i) if (prueba (nullptr, i, false)) return true; return false;
+    }
     void deshacer (bool rehacer = false)
     {
+        if (! rehacer && quitada.u != nullptr && quitada.en == cuantosCambios && quitada.cancion == cambioCancion) { const auto q = quitada; quitada = {}; if (auto* l = listaDe (q.p, q.canal, q.inst)) { cambiar ([&] { l->insert (l->begin() + (int) juce::jmin (q.i, l->size()), q.u); }, false); aviso = q.u->nombre + " ha vuelto."; return; } }
         auto& de = rehacer ? adelante : atras; auto& a = rehacer ? atras : adelante; if (de.empty() || render.isThreadRunning()) return;
         const auto f = de.back(); de.pop_back(); a.push_back (foto());
         cambiar ([&] { for (auto& p : c.pistas) if (p->congelada == nullptr) for (auto& x : f) if (x.first == p->id) p->clips = x.second; }, false);
@@ -136,6 +145,8 @@ public:
         int igual = 1; const auto base = p->nombre; for (bool otra = true; otra;) { otra = false; for (auto& q : c.pistas) if (q->nombre == p->nombre) { p->nombre = base + " " + String (++igual); otra = true; } }
         cambiar ([&] { c.pistas.push_back (p); }); return p;
     }
+    // Donde escribir las primeras notas de una pista. Devuelve cual es
+    int clipInicial (PistaPtr p, double en) { Clip k; k.inicio = juce::jmax (0.0, en); k.largo = 4 * c.compas.negras(); if (p->soloRitmo()) { k.nombre = "Ritmo A"; k.notas.push_back ({ 0, k.largo, hefesto::kNotaPatron, 0.8f }); } cambiar ([&] { p->clips.push_back (k); }, false); return (int) p->clips.size() - 1; }
     // Una pista vacia con su nombre y su color, para las plantillas
     PistaPtr pistaVacia (const String& n, juce::Colour color, bool audio) { auto p = std::make_shared<Pista>(); p->nombre = n; p->color = color; p->audio = audio; p->canal = c.canalLibre(); c.pistas.push_back (p); return p; }
 
@@ -410,13 +421,24 @@ public:
     bool guardar (const juce::File& f) { juce::MemoryBlock m; { juce::MemoryOutputStream o (m, false); juce::GZIPCompressorOutputStream z (o); arbol().writeToStream (z); } return f.replaceWithData (m.getData(), m.getSize()); }
     bool abrir (const juce::File& f) { juce::MemoryBlock m; if (! f.loadFileAsData (m)) return false; const auto d = f.getParentDirectory(); abriendo = deEscritorio() && (d.isAChildOf (proyectos()) || d.isAChildOf (exportaciones())) ? d : juce::File(); const bool ok = ponerArbol (juce::ValueTree::readFromGZIPData (m.getData(), m.getSize())); abriendo = juce::File(); return ok; }
 
+    //==== El programa empieza siempre en blanco. Lo de la ultima vez se guarda aparte y vuelve solo si se pide
+    juce::MemoryBlock anterior; bool arrancado = false;
+    void seguir() { if (anterior.getSize() == 0) return; const auto m = anterior; anterior.reset(); arrancado = true; setStateInformation (m.getData(), (int) m.getSize()); }
+    // Al cerrar no se pierde nada: lo que no se guardo queda como autoguardado en su carpeta
+    void guardarAlCerrar()
+    {
+        if (! deEscritorio() || ocupado) return; terminarToma(); if (sinGuardar > 0 && ! c.pistas.empty()) guardar (carpetaCancion().getChildFile ("Autoguardado.olimpo"));
+        for (int i = 0; i < (int) abiertos.size(); ++i) { auto& a = abiertos[(size_t) i]; if (i == proyectoActual || a.sinGuardar == 0 || a.estado.getSize() == 0) continue; if (a.proyecto == juce::File()) a.proyecto = proyectos().getChildFile (juce::File::createLegalFileName (a.nombre.isEmpty() ? tx ("Canción ") + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") : a.nombre)).getNonexistentSibling(); a.proyecto.createDirectory(); juce::MemoryBlock m; { juce::MemoryOutputStream o (m, false); juce::GZIPCompressorOutputStream z (o); z.write (a.estado.getData(), a.estado.getSize()); } a.proyecto.getChildFile ("Autoguardado.olimpo").replaceWithData (m.getData(), m.getSize()); }
+    }
     void getStateInformation (juce::MemoryBlock& d) override
     {
+        if (anterior.getSize() > 0 && c.pistas.empty() && abiertos.size() == 1) { d = anterior; return; }
         { const juce::ScopedLock l (esperaLock); if (enEspera.getSize() > 0) { d = enEspera; return; } }
         juce::MemoryOutputStream o (d, false); auto v = arbol(); if (abiertos.size() > 1) for (int i = 0; i < (int) abiertos.size(); ++i) { juce::ValueTree t ("Abierto"); auto& a = abiertos[(size_t) i]; t.setProperty ("nombre", a.nombre, nullptr); t.setProperty ("proyecto", a.proyecto.getFullPathName(), nullptr); t.setProperty ("este", i == proyectoActual, nullptr); t.setProperty ("sin", a.sinGuardar, nullptr); if (i != proyectoActual) t.setProperty ("estado", a.estado, nullptr); v.appendChild (t, nullptr); } v.writeToStream (o);
     }
     void setStateInformation (const void* x, int n) override
     {
+        if (esPrograma() && ! arrancado) { arrancado = true; const auto v = juce::ValueTree::readFromData (x, (size_t) n); if (v.getNumChildren() > 0) anterior.replaceAll (x, (size_t) n); return; }
         { const juce::ScopedLock l (esperaLock); enEspera.replaceAll (x, (size_t) n); }
         if (juce::MessageManager::existsAndIsCurrentThread()) handleAsyncUpdate(); else triggerAsyncUpdate(); // los plugins solo se pueden crear en el hilo de la ventana
     }
@@ -426,6 +448,7 @@ public:
     int getNumPrograms() override { return 1; } int getCurrentProgram() override { return 0; } void setCurrentProgram (int) override {} const String getProgramName (int) override { return "Olimpo"; } void changeProgramName (int, const String&) override {}
     bool hasEditor() const override { return true; } juce::AudioProcessorEditor* createEditor() override;
 
+    std::shared_ptr<bool> vivoSiempre() const { return vivo; }
     void ajustarLatencia() { const int l = motor.latencia(); if (l != getLatencySamples()) setLatencySamples (l); }
     void vigilarLatencia() // un efecto puede cambiar la suya mientras suena
     {

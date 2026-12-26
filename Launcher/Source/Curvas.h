@@ -4,7 +4,14 @@
 namespace olimpo
 {
 // Lo que esta elegido en pantalla
-struct Seleccion { PistaPtr pista; int clip = -1; std::function<void()> cambio, abrirNotas, abrirCurva; std::function<void (PistaPtr)> exportar, grabar; std::function<void (UnidadPtr)> abrir; };
+struct Seleccion { PistaPtr pista; int clip = -1; std::function<void()> cambio, abrirNotas, abrirCurva, abrirPista; std::function<void (PistaPtr, UnidadPtr, bool)> puesto; // puesto: acaba de llegar un instrumento (true) o un efecto a la pista
+    void llega (PistaPtr p, bool inst) { const auto& v = inst ? p->instrumentos : p->efectos; if (puesto && ! v.empty()) puesto (p, v.back(), inst); else if (cambio) { pista = p; cambio(); } }  std::function<void (PistaPtr)> exportar, grabar; std::function<void (UnidadPtr)> abrir; };
+
+// Los instrumentos o los efectos, en grupos: los de Olimpo, los de la carpeta y los del PC
+inline void llenarPlugins (juce::PopupMenu& m, Estudio& e, bool efecto, std::function<void (String)> f)
+{
+    const auto todos = e.todos(); for (int g = 0; g < 3; ++g) { bool hay = false; for (auto& p : todos) if (p.efecto == efecto && e.cargador.disponible (p) && (! p.propio ? 0 : p.delPc() ? 1 : 2) == g) { if (! hay) m.addSectionHeader (g == 0 ? "De Olimpo" : g == 1 ? "Instalados en tu PC" : "De tu carpeta"); hay = true; m.addItem (p.nombre, [f, id = p.id] { f (id); }); } }
+}
 
 // Los menus para elegir que mando mueve una automatizacion
 namespace automatizar
@@ -63,7 +70,8 @@ struct Curva
         primera = false;
     }
     void soltar() { agarrado = tension = -1; }
-    static void formas (juce::PopupMenu& m, Estudio& e, PistaPtr p, int clip) { for (int f = 0; f < kFormas; ++f) m.addItem (tx (nombreForma (f)), [&e, p, clip, f] { if (clip < (int) p->clips.size()) e.cambiar ([&] { auto& k = p->clips[(size_t) clip]; k.puntos = puntosDe (f, k.largo, f == foBombeo || f == foEscalones ? e.c.compas.pulso() : f == foCortes ? 0.25 : e.c.compas.negras()); }); }); }
+    static void formas (juce::PopupMenu& m, Estudio& e, PistaPtr p, int clip) { for (int f = 0; f < kFormas; ++f) m.addItem (tx (nombreForma (f)), [&e, p, clip, f] { ponerForma (e, p, clip, f); }); }
+    static void ponerForma (Estudio& e, PistaPtr p, int clip, int f) { if (clip >= 0 && clip < (int) p->clips.size()) e.cambiar ([&] { auto& k = p->clips[(size_t) clip]; k.puntos = puntosDe (f, k.largo, f == foBombeo || f == foEscalones ? e.c.compas.pulso() : f == foCortes ? 0.25 : e.c.compas.negras()); }); }
     static String texto (Estudio& e, const PistaPtr& p, float v) // lo que marcaria el mando, no un numero sin sentido
     {
         if (p->destinos.empty()) return String (juce::roundToInt (v * 100)) + " %"; const auto& d = p->destinos[0]; const float x = d.min + (d.max - d.min) * v; if (d.que == Destino::volPista || d.que == Destino::volCanal || d.que == Destino::volMaster) { const float b = dbDeFader (x); return b <= -59.f ? String ("Mudo") : String (b, 1) + " dB"; } if (d.que != Destino::mando) { const int n = juce::roundToInt (std::abs (x * 2 - 1) * 100); return n == 0 ? String ("Centro") : (x < 0.5f ? "Izq " : "Der ") + String (n); }
