@@ -57,7 +57,7 @@ jobs:
           if [ "$nombre" = Olimpo ]; then cat > notas.md <<FIN
           **Olimpo $version** para Windows de 64 bits, gratis y de código abierto.
 
-          **Programa de escritorio:** descarga \`$pc\` (abajo, en *Assets*), extrae la carpeta y abre \`Olimpo.exe\`. No se instala nada. Dentro hay sitio para tus VST3, SoundFonts y audios. No está firmado, así que Windows puede mostrar un aviso la primera vez.
+          **Programa de escritorio:** descarga \`$pc\` (abajo, en *Assets*), extrae la carpeta y abre \`Olimpo.exe\`. No se instala nada. Dentro hay carpetas para tus plugins, SoundFonts, audios y exportaciones. Va firmado como SGOP con una firma propia, que Windows no reconoce: la primera vez puede mostrar un aviso.
 
           **Plugin para tu DAW:** descarga \`$zip\`, extráelo y copia la carpeta \`VST3/Olimpo.vst3\` completa a \`C:\\Program Files\\Common Files\\VST3\`. Después vuelve a escanear los plugins.
 

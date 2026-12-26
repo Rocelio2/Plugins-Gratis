@@ -235,7 +235,7 @@ private:
                         parte.addEvent (x, e.samplePosition);
                     }
                     if (! c.u->activa.load()) { if (salto) c.u->p->reset(); continue; }
-                    unidad (*c.u, capa, n, parte, true); const float g = juce::Decibels::decibelsToGain (c.u->vol.load(), -59.f); for (int k = 0; k < 2; ++k) via.addFrom (k, 0, capa, k, 0, n, g);
+                    unidad (*c.u, capa, n, parte, true); const float g = juce::Decibels::decibelsToGain (c.u->vol.load(), -59.f); const float lado = c.u->pan.load(); for (int k = 0; k < 2; ++k) via.addFrom (k, 0, capa, k, 0, n, g * ladoPan (lado, k));
                 }
                 if (conMic != nullptr && conMic == v.pista.get() && escuchar.load()) for (int k = 0; k < 2; ++k) via.addFrom (k, 0, entrada, k, en - enEntrada, n);
                 for (auto& e : v.efectos) if (e->activa.load()) { parte.clear(); unidad (*e, via, n, parte, false); }
@@ -248,7 +248,7 @@ private:
                 m.escribe = (m.escribe + n) & mascara;
             }
             const float g = soloVia >= 0 ? 1.f : calla ? 0.f : juce::Decibels::decibelsToGain (v.mandos->vol.load(), -59.f), pan = soloVia >= 0 ? 0.f : v.mandos->pan.load();
-            const float gi = g * juce::jmin (1.f, 1.f - pan), gd = g * juce::jmin (1.f, 1.f + pan);
+            const float gi = g * ladoPan (pan, 0), gd = g * ladoPan (pan, 1);
             suma.addFrom (0, 0, via, 0, 0, n, gi); suma.addFrom (1, 0, via, 1, 0, n, gd);
             pico (v.mandos->picoI, via.getMagnitude (0, 0, n) * gi); pico (v.mandos->picoD, via.getMagnitude (1, 0, n) * gd);
         }

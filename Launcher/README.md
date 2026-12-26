@@ -6,7 +6,7 @@ Un estudio para hacer canciones completas con los plugins de esta página. Funci
 
 ## Descarga
 
-- **Programa de escritorio:** descarga [Olimpo 1.0.0 para PC](../../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. No está firmado, así que Windows puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
+- **Programa de escritorio:** descarga [Olimpo 1.0.0 para PC](../../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
 - **Plugin para tu DAW:** descarga [Olimpo 1.0.0 VST3](../../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-VST3.zip), extráelo y copia la carpeta `VST3/Olimpo.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
 
 ## Cómo se usa
@@ -66,6 +66,7 @@ Olimpo prueba cada plugin aparte antes de usarlo, para que uno estropeado no lo 
 ### Instrumentos y efectos
 
 - Una pista puede tener varios instrumentos, incluso repetidos. **Todos juntos** los combina; **Repartir teclado** da a cada uno su parte, y con la barra de cada uno decides qué notas toca.
+- Cada pista y cada instrumento tienen su volumen y su paneo. Doble clic en el paneo lo devuelve al centro.
 - [Polytheist](../Polytheist) ya viene dentro y se puede poner en una pista o en toda la canción.
 - **Congelar** guarda el sonido de la pista y saca sus plugins de la memoria. Pulsa otra vez para volver a editarla.
 

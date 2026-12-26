@@ -56,12 +56,14 @@ struct Clip
 struct Unidad
 {
     std::unique_ptr<juce::AudioProcessor> p; String tipo, nombre; std::atomic<bool> activa { true };
-    int bajo = 0, alto = 127, sube = 0; std::atomic<float> vol { 0.f }; // reparto por notas (solo instrumentos)
+    int bajo = 0, alto = 127, sube = 0; std::atomic<float> vol { 0.f }, pan { 0.f }; // reparto por notas (solo instrumentos)
     juce::MemoryBlock estado; // sonido guardado mientras el plugin no esta cargado (pista congelada o plugin sin instalar)
     bool falta() const { return p == nullptr; }
 };
 using UnidadPtr = std::shared_ptr<Unidad>;
 
+// Paneo: -1 izquierda, 1 derecha. En el centro no cambia nada
+inline float ladoPan (float pan, int canal) { return juce::jmin (1.f, canal == 0 ? 1.f - pan : 1.f + pan); }
 struct Mandos { std::atomic<float> vol { 0.f }, pan { 0.f }, picoI { 0.f }, picoD { 0.f }; std::atomic<bool> mudo { false }, solo { false }; };
 
 struct Pista

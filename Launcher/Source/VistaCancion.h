@@ -11,6 +11,15 @@ inline void rotulo (juce::Graphics& g, const String& s, juce::Rectangle<int> r, 
 struct Boton : juce::TextButton { Boton (const String& t = {}, std::function<void()> f = {}) : TextButton (t) { onClick = std::move (f); setWantsKeyboardFocus (false); } };
 
 // Lo que esta elegido en pantalla
+struct BarraPan : public juce::Slider // La raya va del centro hacia el lado al que suena
+{
+    void poner (double v, const char* ayuda)
+    {
+        setSliderStyle (juce::Slider::LinearBar); setRange (-1, 1, 0.01); textFromValueFunction = [] (double x) { const int n = juce::roundToInt (std::abs (x) * 100); return n == 0 ? String ("Centro") : (x < 0 ? "Izq " : "Der ") + String (n); };
+        setValue (v, juce::dontSendNotification); setDoubleClickReturnValue (true, 0); setColour (juce::Slider::trackColourId, juce::Colours::transparentBlack); setTooltip (tx (ayuda)); updateText();
+    }
+    void paintOverChildren (juce::Graphics& g) override { const float m = (float) getWidth() * 0.5f, x = m + (float) getValue() * (m - 2.f), y = (float) getHeight() - 4.f; g.setColour (col::tenue); g.fillRect (m - 0.5f, y - 1.f, 1.f, 4.f); g.setColour (col::luz); g.fillRect (juce::jmin (m, x), y, std::abs (x - m), 2.f); }
+};
 struct Seleccion { PistaPtr pista; int clip = -1; std::function<void()> cambio, abrirNotas; std::function<void (PistaPtr)> exportar, grabar; std::function<void (UnidadPtr)> abrir; };
 
 class Cabecera : public juce::Component // Mandos de una pista, a la izquierda
@@ -24,8 +33,7 @@ public:
         pon (mas, "...", "Más opciones", [this] { menu(); });
         vol.setSliderStyle (juce::Slider::LinearBar); vol.setRange (-60, 6, 0.1); vol.setSkewFactorFromMidPoint (-12); vol.setValue (pista->mandos->vol.load(), juce::dontSendNotification); vol.setDoubleClickReturnValue (true, 0);
         vol.textFromValueFunction = [] (double v) { return v < -59 ? String ("Mudo") : String (v, 1) + " dB"; }; vol.updateText(); vol.onValueChange = [this] { pista->mandos->vol = (float) vol.getValue(); }; vol.setColour (juce::Slider::trackColourId, pista->color.withMultipliedBrightness (0.75f)); vol.setTooltip ("Volumen");
-        pan.setSliderStyle (juce::Slider::LinearBar); pan.setRange (-1, 1, 0.01); pan.setValue (pista->mandos->pan.load(), juce::dontSendNotification); pan.setDoubleClickReturnValue (true, 0); pan.textFromValueFunction = [] (double v) { return std::abs (v) < 0.01 ? String ("C") : String (juce::roundToInt (std::abs (v) * 100)) + (v < 0 ? " I" : " D"); }; pan.updateText();
-        pan.onValueChange = [this] { pista->mandos->pan = (float) pan.getValue(); }; pan.setColour (juce::Slider::trackColourId, juce::Colours::transparentBlack); pan.setTooltip ("Paneo"); addAndMakeVisible (vol); addAndMakeVisible (pan); refrescar();
+        pan.poner (pista->mandos->pan.load(), "Paneo de la pista. Doble clic: centro"); pan.onValueChange = [this] { pista->mandos->pan = (float) pan.getValue(); }; addAndMakeVisible (vol); addAndMakeVisible (pan); refrescar();
     }
     void refrescar()
     {
@@ -54,7 +62,7 @@ public:
     void resized() override { mas.setBounds (getWidth() - 44, 5, 30, 20); solo.setBounds (getWidth() - 72, 5, 24, 20); mudo.setBounds (getWidth() - 100, 5, 24, 20); vol.setBounds (14, 32, 92, 22); pan.setBounds (110, 32, 46, 22); hielo.setBounds (160, 32, getWidth() - 174, 22); }
     PistaPtr pista;
 private:
-    Estudio& e; Seleccion& sel; Boton mudo, solo, hielo, mas; juce::Slider vol, pan; std::unique_ptr<juce::TextEditor> editor; float nivel = 0;
+    Estudio& e; Seleccion& sel; Boton mudo, solo, hielo, mas; juce::Slider vol; BarraPan pan; std::unique_ptr<juce::TextEditor> editor; float nivel = 0;
 };
 
 class Lineas : public juce::Component, public juce::FileDragAndDropTarget // Los clips de todas las pistas sobre el tiempo

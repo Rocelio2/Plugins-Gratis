@@ -218,7 +218,7 @@ public:
     }
     static UnidadPtr dormida (Unidad& u)
     {
-        auto n = std::make_shared<Unidad>(); n->tipo = u.tipo; n->nombre = u.nombre; n->activa = u.activa.load(); n->bajo = u.bajo; n->alto = u.alto; n->sube = u.sube; n->vol = u.vol.load();
+        auto n = std::make_shared<Unidad>(); n->tipo = u.tipo; n->nombre = u.nombre; n->activa = u.activa.load(); n->bajo = u.bajo; n->alto = u.alto; n->sube = u.sube; n->vol = u.vol.load(); n->pan = u.pan.load();
         if (u.p != nullptr) u.p->getStateInformation (n->estado); else n->estado = u.estado; return n;
     }
     void descongelar (PistaPtr p)
@@ -226,7 +226,7 @@ public:
         std::vector<UnidadPtr> a, b; for (auto& u : p->instrumentos) a.push_back (despertar (*u)); for (auto& u : p->efectos) b.push_back (despertar (*u));
         cambiar ([&] { p->instrumentos = a; p->efectos = b; p->congelada = nullptr; }, false);
     }
-    UnidadPtr despertar (Unidad& u) { auto n = nuevaUnidad (u.tipo, u.estado); n->activa = u.activa.load(); n->bajo = u.bajo; n->alto = u.alto; n->sube = u.sube; n->vol = u.vol.load(); return n; }
+    UnidadPtr despertar (Unidad& u) { auto n = nuevaUnidad (u.tipo, u.estado); n->activa = u.activa.load(); n->bajo = u.bajo; n->alto = u.alto; n->sube = u.sube; n->vol = u.vol.load(); n->pan = u.pan.load(); return n; }
 
     //==== Exportar a WAV
     enum Que { todaLaCancion, soloBucle, unaPista, cadaPista };
@@ -249,6 +249,7 @@ public:
             float hecho = 0; for (auto& u : lista)
             {
                 juce::AudioBuffer<float> b; if (! motor.renderizar (c, u.via, a, z, 8, b, [&] (float v) { r.avance = (hecho + v) / (float) lista.size(); return ! r.threadShouldExit(); })) return; ++hecho;
+                if (u.via >= 0) { const auto& m = *c.pistas[(size_t) u.via]->mandos; const float g = juce::Decibels::decibelsToGain (m.vol.load(), -59.f); for (int k = 0; k < juce::jmin (2, b.getNumChannels()); ++k) b.applyGain (k, 0, b.getNumSamples(), g * ladoPan (m.pan.load(), k)); } // cada pista sale con su volumen y su paneo
                 if (const float pico = b.getMagnitude (0, b.getNumSamples()); pico > 0.999f) b.applyGain (0.999f / pico); // nunca se satura el archivo
                 const auto f = que == cadaPista ? destino.getChildFile (juce::File::createLegalFileName (u.nombre) + ".wav").getNonexistentSibling() : destino; if (escribirWav (f, b, motor.frecuencia(), 24)) hechos->push_back ({ f, u.nombre });
             }
@@ -261,7 +262,7 @@ public:
     {
         const juce::ScopedLock l (datos); juce::ValueTree v ("Olimpo"); auto pon = [] (juce::ValueTree& t, const char* k, const juce::var& x) { t.setProperty (k, x, nullptr); };
         pon (v, "formato", 1); if (proyecto != juce::File()) pon (v, "proyecto", proyecto.getFileName()); pon (v, "nombre", nombre); pon (v, "tempo", c.tempo); pon (v, "raiz", c.raiz); pon (v, "escala", c.escala); pon (v, "bucle", c.bucle); pon (v, "desde", c.bucleDesde); pon (v, "hasta", c.bucleHasta); pon (v, "vol", motor.volumen.load());
-        auto unidad = [&] (const char* clase, Unidad& u) { juce::ValueTree t (clase); pon (t, "tipo", u.tipo); pon (t, "nombre", u.nombre); pon (t, "activa", u.activa.load()); pon (t, "bajo", u.bajo); pon (t, "alto", u.alto); pon (t, "sube", u.sube); pon (t, "vol", u.vol.load());
+        auto unidad = [&] (const char* clase, Unidad& u) { juce::ValueTree t (clase); pon (t, "tipo", u.tipo); pon (t, "nombre", u.nombre); pon (t, "activa", u.activa.load()); pon (t, "bajo", u.bajo); pon (t, "alto", u.alto); pon (t, "sube", u.sube); pon (t, "vol", u.vol.load()); pon (t, "pan", u.pan.load());
             juce::MemoryBlock m; if (u.p != nullptr) u.p->getStateInformation (m); else m = u.estado; pon (t, "estado", m); return t; };
         for (auto& p : c.pistas)
         {
@@ -286,7 +287,7 @@ public:
         {
             juce::MemoryBlock m; if (auto* b = t["estado"].getBinaryData()) m = *b; UnidadPtr u;
             if (dormir) { u = std::make_shared<Unidad>(); u->tipo = t["tipo"].toString(); u->estado = m; } else { u = nuevaUnidad (t["tipo"].toString(), m); if (u->falta()) perdidos.addIfNotAlreadyThere (t["nombre"].toString()); }
-            u->nombre = t["nombre"].toString(); u->activa = (bool) t.getProperty ("activa", true); u->bajo = juce::jlimit (0, 127, (int) t.getProperty ("bajo", 0)); u->alto = juce::jlimit (0, 127, (int) t.getProperty ("alto", 127)); u->sube = juce::jlimit (-48, 48, (int) t["sube"]); u->vol = (float) t["vol"]; return u;
+            u->nombre = t["nombre"].toString(); u->activa = (bool) t.getProperty ("activa", true); u->bajo = juce::jlimit (0, 127, (int) t.getProperty ("bajo", 0)); u->alto = juce::jlimit (0, 127, (int) t.getProperty ("alto", 127)); u->sube = juce::jlimit (-48, 48, (int) t["sube"]); u->vol = (float) t["vol"]; u->pan = juce::jlimit (-1.f, 1.f, (float) t["pan"]); return u;
         };
         for (const auto& t : v)
         {
