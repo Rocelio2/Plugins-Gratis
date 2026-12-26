@@ -62,9 +62,10 @@ jobs:
           $exe = (Get-ChildItem build -Recurse -Filter Prueba.exe | Select-Object -First 1).FullName
           & $exe capturas 2>&1 | Tee-Object -Variable r
           $code = $LASTEXITCODE
-          $malo = $r | Select-String 'AddressSanitizer|^ *#[0-9]|captura|located|region|atascado' | Select-Object -First 45
+          $malo = $r | Select-String 'AddressSanitizer|^ *#[0-9]|captura|located|region|atascado|FALLA|TODO BIEN|nucleo' | Select-Object -First 45
           Write-Output "::notice title=memoria::codigo $code%0A$($malo -join '%0A')"
           if ($r | Select-String 'AddressSanitizer') { exit 1 }
+          exit $code
   windows:
     runs-on: windows-latest
     timeout-minutes: 45

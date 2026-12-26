@@ -90,6 +90,12 @@ int main (int, char** argv)
       esPrograma() = true; auto q = std::make_unique<Procesador>(); q->prepareToPlay (fs, 480); Contenido v (*q); girar (200); captura (v, dir.getChildFile ("5_vacio.png")); q->ponerGrabacion (hacer (habla, fs)); q->ponerPreset (0); q->irA (1.4); juce::AudioBuffer<float> b (2, 480); juce::MidiBuffer m; auto foto = [&] (const char* n) { std::printf ("captura %s\n", n); std::fflush (stdout); q->tocar (true); for (int i = 0; i < 40; ++i) { b.clear(); q->processBlock (b, m); } girar (120); captura (v, dir.getChildFile (n)); }; foto ("1_voz.png"); v.ver (1); foto ("2_vocoder.png"); v.ver (2); foto ("3_talkbox.png"); v.ver (3); foto ("4_efectos.png"); q->tocar (false);
       const auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("hermes-ventana.mp3"); f.deleteFile(); v.probarExportar (f); for (int i = 0; i < 400 && v.exportando(); ++i) girar (50); ver (f.existsAsFile() && ! v.exportando(), "exportar desde la ventana"); v.ver (0); girar (100); captura (v, dir.getChildFile ("6_exportado.png")); f.deleteFile(); esPrograma() = false; }
     { // Cuanto trabaja el procesador con todo encendido
-      limpiar(); p.poner (iLVoc, 0); p.poner (iLTalk, 0); p.poner (iCNivel, 80); p.poner (iCVoces, 8); p.poner (iDoble, 50); p.poner (iAbajo, 50); p.poner (iRMix, 40); p.poner (iVUnison, 7); p.poner (iVBandas, 40); auto c = p.copia(); juce::AudioBuffer<float> o; const auto t = juce::Time::getMillisecondCounterHiRes(); c->rendir (o, {}); const double s = (juce::Time::getMillisecondCounterHiRes() - t) / 1000; ver (s < o.getNumSamples() / fs * 0.5, "todo encendido usa el " + String (100 * s / (o.getNumSamples() / fs), 1) + " % de un nucleo"); }
+      limpiar(); p.poner (iLVoc, 0); p.poner (iLTalk, 0); p.poner (iCNivel, 80); p.poner (iCVoces, 8); p.poner (iDoble, 50); p.poner (iAbajo, 50); p.poner (iRMix, 40); p.poner (iVUnison, 7); p.poner (iVBandas, 40); auto c = p.copia(); juce::AudioBuffer<float> o; const auto t = juce::Time::getMillisecondCounterHiRes(); c->rendir (o, {}); const double s = (juce::Time::getMillisecondCounterHiRes() - t) / 1000; 
+#ifdef __SANITIZE_ADDRESS__
+      const double tope = 20; // aqui se busca memoria mal usada; este compilado va mucho mas lento y la velocidad se mide en la otra prueba
+#else
+      const double tope = 0.5;
+#endif
+      ver (s < o.getNumSamples() / fs * tope, "todo encendido usa el " + String (100 * s / (o.getNumSamples() / fs), 1) + " % de un nucleo"); }
     acabado = true; std::printf ("%s (%d fallos)\n", fallos ? "HAY FALLOS" : "TODO BIEN", fallos); return fallos ? 1 : 0;
 }
