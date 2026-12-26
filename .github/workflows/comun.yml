@@ -14,7 +14,9 @@ jobs:
       - name: Compilar
         shell: pwsh
         run: |
-          cmake -S Comun/pruebas -B build -A x64
+          $c = cmake -S Comun/pruebas -B build -A x64 2>&1
+          $c
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::$(($c | Select-String -Context 0,6 'CMake Error' | Out-String).Trim() -replace "`r?`n", '%0A')"; exit 1 }
           $log = cmake --build build --config Release --parallel
           $code = $LASTEXITCODE
           $log

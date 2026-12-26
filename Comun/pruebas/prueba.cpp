@@ -1,4 +1,7 @@
 // Prueba el piano roll dentro de un instrumento: que toca a tiempo, se congela, se guarda y no gasta de mas. uso: Prueba <capturas>
+#ifndef ES_Hefesto
+ #define ES_Hefesto 0
+#endif
 #include CABECERA
 #include "../Cuaderno.h"
 #include <cstdio>
