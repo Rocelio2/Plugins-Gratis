@@ -1,4 +1,5 @@
 #pragma once
+#include "../../Comun/Base.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <array>
 #include <atomic>
@@ -7,7 +8,7 @@
 // Percusion sintetizada y secuenciador de pasos. Tambien va dentro de Olimpo.
 namespace hefesto
 {
-inline juce::String tx (const char* s) { return juce::String::fromUTF8 (s); }
+using ::tx;
 
 constexpr int kPads = 8, kPatrones = 8, kPasos = 32;
 constexpr int kNotaPad = 36, kNotaPatron = 60; // C1 en adelante: sonidos. C3 en adelante: patrones
