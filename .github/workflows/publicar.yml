@@ -2,7 +2,7 @@
 name: Publicar
 on:
   push:
-    tags: ['polytheist-v*', 'zeus-v*', 'synth-atenea-v*', 'bajo-hades-v*', 'retro-loki-v*', 'hefesto-v*', 'hermes-v*', 'olimpo-v*']
+    tags: ['polytheist-v*', 'zeus-v*', 'synth-atenea-v*', 'bajo-hades-v*', 'retro-loki-v*', 'hefesto-v*', 'dioniso-v*', 'hermes-v*', 'olimpo-v*']
 permissions:
   contents: write
   actions: read
@@ -25,6 +25,7 @@ jobs:
             bajo-hades-v*) flujo=bajo-hades.yml; artefacto=BajoHades-Windows; nombre="Bajo Hades"; zip="BajoHades-$version-Windows.zip"; ultima=false ;;
             retro-loki-v*) flujo=retro-loki.yml; artefacto=RetroLoki-Windows; nombre="Retro Loki"; zip="RetroLoki-$version-Windows.zip"; ultima=false ;;
             hefesto-v*) flujo=hefesto.yml; artefacto=Hefesto-Windows; nombre="Hefesto"; zip="Hefesto-$version-Windows.zip"; ultima=false ;;
+            dioniso-v*) flujo=dioniso.yml; artefacto=Dioniso-Windows; nombre="Dioniso"; zip="Dioniso-$version-Windows.zip"; ultima=false ;;
             hermes-v*) flujo=hermes.yml; artefacto=Hermes-Windows; nombre="Hermes"; zip="Hermes-$version-VST3.zip"; ultima=false ;;
             olimpo-v*) flujo=olimpo.yml; artefacto=Olimpo-Windows; nombre="Olimpo"; zip="Olimpo-$version-VST3.zip"; ultima=true ;;
           esac
@@ -37,7 +38,7 @@ jobs:
           archivos=("$zip")
           # La version de escritorio de Olimpo es una carpeta: el programa y sitio para los plugins, SoundFonts y audios de cada uno
           if [ "$nombre" = Olimpo ]; then
-            pc="Olimpo-$version-PC.zip"; mkdir -p pc/Olimpo/Plugins pc/Olimpo/SoundFonts pc/Olimpo/Audios pc/Olimpo/Exportaciones
+            pc="Olimpo-$version-PC.zip"; mkdir -p pc/Olimpo/Plugins pc/Olimpo/SoundFonts pc/Olimpo/Audios pc/Olimpo/Proyectos pc/Olimpo/Exportaciones
             mv plugin/Standalone/Olimpo.exe pc/Olimpo/; rm -r plugin/Standalone; cp Launcher/escritorio/*.txt LICENSE pc/Olimpo/; mv pc/Olimpo/LICENSE pc/Olimpo/LICENSE.txt
             (cd pc && zip -qr "../$pc" Olimpo); archivos+=("$pc")
           fi
@@ -60,7 +61,7 @@ jobs:
           if [ "$nombre" = Olimpo ]; then cat > notas.md <<FIN
           **Olimpo $version** para Windows de 64 bits, gratis y de código abierto.
 
-          **Programa de escritorio:** descarga \`$pc\` (abajo, en *Assets*), extrae la carpeta y abre \`Olimpo.exe\`. No se instala nada. Dentro hay carpetas para tus plugins, SoundFonts, audios y exportaciones. Va firmado como SGOP con una firma propia, que Windows no reconoce: la primera vez puede mostrar un aviso.
+          **Programa de escritorio:** descarga \`$pc\` (abajo, en *Assets*), extrae la carpeta y abre \`Olimpo.exe\`. No se instala nada. Dentro hay carpetas para tus plugins, SoundFonts, audios, proyectos y exportaciones. Va firmado como SGOP con una firma propia, que Windows no reconoce: la primera vez puede mostrar un aviso.
 
           **Plugin para tu DAW:** descarga \`$zip\`, extráelo y copia la carpeta \`VST3/Olimpo.vst3\` completa a \`C:\\Program Files\\Common Files\\VST3\`. Después vuelve a escanear los plugins.
 
