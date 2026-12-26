@@ -71,7 +71,7 @@ int main (int, char** argv)
     std::vector<juce::AudioBuffer<float>> os (cs.size()); { std::atomic<size_t> turno { 0 }; std::vector<std::thread> h; for (int t = 0; t < 4; ++t) h.emplace_back ([&] { for (size_t k; (k = turno++) < cs.size();) cs[k]->rendir (os[k], {}); }); for (auto& t : h) t.join(); }
     for (int k = 0; k < (int) presets().size(); ++k)
     {
-        const auto& q = presets()[(size_t) k]; auto& o = os[(size_t) k]; const float r = juce::Decibels::gainToDecibels (o.getRMSLevel (0, 0, (int) (fs * 4)) / habla.getRMSLevel (0, 0, (int) (fs * 4))), pico = o.getMagnitude (0, o.getNumSamples()); niveles << tx (q.nombre) << " " << String (r, 1) << "/" << String (pico, 2) << ", "; if (! std::isfinite (r) || r < -9 || r > 12 || pico > 1.f) raros.add (tx (q.nombre) + " " + String (r, 1));
+        const auto& q = presets()[(size_t) k]; auto& o = os[(size_t) k]; const float r = juce::Decibels::gainToDecibels (o.getRMSLevel (0, 0, (int) (fs * 4)) / habla.getRMSLevel (0, 0, (int) (fs * 4))), pico = o.getMagnitude (0, o.getNumSamples()); niveles << hermes::tx (q.nombre) << " " << String (r, 1) << "/" << String (pico, 2) << ", "; if (! std::isfinite (r) || r < -9 || r > 12 || pico > 1.f) raros.add (hermes::tx (q.nombre) + " " + String (r, 1));
     }
     std::printf ("niveles %s\n", niveles.toRawUTF8()); ver (raros.isEmpty(), "los " + String ((int) presets().size()) + " presets suenan bien de volumen: " + raros.joinIntoString (", "));
 
