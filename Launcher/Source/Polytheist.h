@@ -2,6 +2,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <memory>
 
+std::unique_ptr<juce::AudioProcessor> crearHermes(); // Hermes entero, en Hermes.cpp
+
 // Polytheist entero, dentro de Olimpo: los presets de grabacion funcionan sin descargar nada
 namespace polytheist
 {

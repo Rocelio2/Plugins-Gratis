@@ -238,7 +238,7 @@ private:
                     unidad (*c.u, capa, n, parte, true); const float g = juce::Decibels::decibelsToGain (c.u->vol.load(), -59.f); const float lado = c.u->pan.load(); for (int k = 0; k < 2; ++k) via.addFrom (k, 0, capa, k, 0, n, g * ladoPan (lado, k));
                 }
                 if (conMic != nullptr && conMic == v.pista.get() && escuchar.load()) for (int k = 0; k < 2; ++k) via.addFrom (k, 0, entrada, k, en - enEntrada, n);
-                for (auto& e : v.efectos) if (e->activa.load()) { parte.clear(); unidad (*e, via, n, parte, false); }
+                for (auto& e : v.efectos) if (e->activa.load()) { parte.clear(); if (e->tipo == "hermes") parte.addEvents (eventos, 0, n, 0); unidad (*e, via, n, parte, false); } // el vocoder de Hermes canta las notas de la pista
             }
             // Todas las pistas esperan a la que mas tarda, para que no se desfasen
             if (const int espera_ = soloVia < 0 ? juce::jlimit (0, m.linea.getNumSamples() - 1, p.latencia - v.latencia) : 0; espera_ > 0 || soloVia < 0)

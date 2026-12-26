@@ -53,7 +53,7 @@ public:
     }
     void quitar (const Producto& p, void* ventana)
     {
-        if (p.propio) { mensaje = propios::archivo (p.id).moveToTrash() ? p.nombre + tx (" está en la papelera.") : tx ("Está en uso. Quítalo de la canción y vuelve a intentarlo."); return; }
+        if (p.delPc()) return; if (p.propio) { mensaje = propios::archivo (p.id).moveToTrash() ? p.nombre + tx (" está en la papelera.") : tx ("Está en uso. Quítalo de la canción y vuelve a intentarlo."); return; }
         if (isThreadRunning()) return; const auto programa = ayudante(); if (! programa.existsAsFile()) { mensaje = tx ("Falta el instalador de Olimpo. Vuelve a descargar Olimpo."); return; }
         trabajando = true; mensaje = tx ("Acepta el permiso de Windows para borrarlo."); const String orden = "--quitar \"" + p.nombre + "\" \"" + (p.antes.isEmpty() ? String ("-") : p.antes) + "\" " + p.codigo;
         trabajo = [this, orden, programa, ventana, nombre = p.nombre] { const int r = conPermiso (programa.getFullPathName().toWideCharPointer(), orden.toWideCharPointer(), ventana, cancelar); fin ([this, r, nombre] { mensaje = r == 0 ? nombre + " borrado." : instalador::explicar (r); }); }; startThread();

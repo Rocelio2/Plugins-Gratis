@@ -4,9 +4,9 @@ Plugins de audio gratuitos y de código abierto, en formato VST3 para Windows. C
 
 ## [Olimpo, el estudio](Launcher)
 
-Haz canciones completas con los plugins de esta página: pistas, piano roll, ritmos, grabación de voz e instrumentos con sonidos por género, escalas y acordes explicados, y exportación a WAV y MIDI. Funciona como programa de Windows, sin instalar nada, y como plugin dentro de tu DAW.
+Haz canciones completas con los plugins de esta página: pistas, piano roll, ritmos, grabación de voz e instrumentos con sonidos por género, escalas y acordes explicados, y exportación a MP3, WAV y MIDI. Funciona como programa de Windows, sin instalar nada, y como plugin dentro de tu DAW.
 
-**[Descargar Olimpo para PC](../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-PC.zip)** · [Descargar el plugin](../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-VST3.zip) · [Cómo se usa](Launcher#cómo-se-usa)
+**[Descargar Olimpo para PC](../../releases/download/olimpo-v1.1.0/Olimpo-1.1.0-PC.zip)** · [Descargar el plugin](../../releases/download/olimpo-v1.1.0/Olimpo-1.1.0-VST3.zip) · [Cómo se usa](Launcher#cómo-se-usa)
 
 [![Olimpo](Launcher/captura.png)](Launcher)
 
@@ -16,9 +16,9 @@ Haz canciones completas con los plugins de esta página: pistas, piano roll, rit
 
 ## [Polytheist](Polytheist)
 
-28 efectos en uno, que ordenas como quieras: reverb, delay, EQ, compresores, afinador de voz, distorsión, lo-fi y más. Incluye una sección de máster y cientos de presets. El Chorus trae los modos I y II de los 80.
+28 efectos en uno, que ordenas como quieras: reverb, delay, EQ, compresores, afinador de voz, distorsión, lo-fi y más. Incluye una sección de máster, baterías por estilo y cientos de presets. El Chorus trae los modos I y II de los 80.
 
-**[Descargar Polytheist 3.0.0](../../releases/download/polytheist-v3.0.0/Polytheist-3.0.0-Windows.zip)** · [Cómo se usa](Polytheist#cómo-se-usa)
+**[Descargar Polytheist 3.1.0](../../releases/download/polytheist-v3.1.0/Polytheist-3.1.0-Windows.zip)** · [Cómo se usa](Polytheist#cómo-se-usa)
 
 [![Polytheist](Polytheist/captura.png)](Polytheist)
 
@@ -29,6 +29,14 @@ Crea kicks, cajas, claps, hats y subidas, y móntalos en un secuenciador de paso
 **[Descargar Hefesto 1.0.0](../../releases/download/hefesto-v1.0.0/Hefesto-1.0.0-Windows.zip)** · [Cómo se usa](Hefesto#cómo-se-usa)
 
 [![Hefesto](Hefesto/captura.png)](Hefesto)
+
+## [Hermes](Hermes)
+
+Modulador de voz: tono, formante, velocidad, de hombre a mujer y al revés, vocoder, talk box, coros y voces de dios. Graba con tu micrófono y exporta en MP3.
+
+**[Descargar Hermes.exe](../../releases/download/hermes-v1.0.0/Hermes.exe)** · [Plugin VST3](../../releases/download/hermes-v1.0.0/Hermes-1.0.0-VST3.zip) · [Cómo se usa](Hermes#cómo-se-usa)
+
+[![Hermes](Hermes/captura.png)](Hermes)
 
 ## [Synth Atenea](SynthAtenea)
 

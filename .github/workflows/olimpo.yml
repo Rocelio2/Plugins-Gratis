@@ -1,7 +1,7 @@
 name: Olimpo
 on:
   push:
-    paths: ['Launcher/**', 'Hefesto/Source/**', 'Polytheist/Source/**', '.github/workflows/olimpo.yml']
+    paths: ['Launcher/**', 'Hefesto/Source/**', 'Hermes/Source/**', 'Polytheist/Source/**', '.github/workflows/olimpo.yml']
   workflow_dispatch:
 permissions:
   contents: read

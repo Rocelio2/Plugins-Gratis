@@ -6,8 +6,8 @@ Un estudio para hacer canciones completas con los plugins de esta página. Funci
 
 ## Descarga
 
-- **Programa de escritorio:** descarga [Olimpo 1.0.0 para PC](../../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
-- **Plugin para tu DAW:** descarga [Olimpo 1.0.0 VST3](../../../releases/download/olimpo-v1.0.0/Olimpo-1.0.0-VST3.zip), extráelo y copia la carpeta `VST3/Olimpo.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
+- **Programa de escritorio:** descarga [Olimpo 1.1.0 para PC](../../../releases/download/olimpo-v1.1.0/Olimpo-1.1.0-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
+- **Plugin para tu DAW:** descarga [Olimpo 1.1.0 VST3](../../../releases/download/olimpo-v1.1.0/Olimpo-1.1.0-VST3.zip), extráelo y copia la carpeta `VST3/Olimpo.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
 
 ## Cómo se usa
 
@@ -15,7 +15,7 @@ Un estudio para hacer canciones completas con los plugins de esta página. Funci
 2. En **Canción**, pulsa **+ Pista** y elige un instrumento, un ritmo o un sample. [Hefesto](../Hefesto), el de los ritmos, ya viene dentro.
 3. Haz doble clic en una pista para crear un clip y escribir sus notas.
 4. Pulsa la barra espaciadora para escuchar.
-5. Pulsa **Exportar WAV** y elige dónde guardarlo.
+5. Pulsa **Exportar**, elige el formato y dónde guardarlo.
 
 Dentro de un DAW, Olimpo sigue su tempo y su botón de reproducir.
 
@@ -43,16 +43,23 @@ Graba con un micrófono, con un cable o con un teclado MIDI. El sonido se guarda
 
 Suelta un `.mid` sobre la canción y elige con qué instrumento suena. Para guardar tus notas, usa **Exportar → Notas en MIDI**.
 
-### Tu carpeta (solo en el programa de escritorio)
+### Tus plugins y tu carpeta (solo en el programa de escritorio)
 
-Junto a `Olimpo.exe` hay cuatro carpetas. Lo que pongas en las tres primeras aparece solo en Olimpo, sin reiniciarlo:
+Olimpo lee solo los VST3 que ya tienes instalados, en las dos carpetas que usan todos los programas:
+
+- `C:\Program Files\Common Files\VST3`
+- `%LOCALAPPDATA%\Programs\Common\VST3`
+
+Solo los lee: no los mueve ni los borra. La primera vez puede tardar unos minutos si tienes muchos.
+
+Además, junto a `Olimpo.exe` hay cuatro carpetas. Lo que pongas en las tres primeras aparece solo en Olimpo, sin reiniciarlo:
 
 | Carpeta | Para qué |
 | --- | --- |
 | `Plugins` | Tus plugins VST3 de 64 bits |
 | `SoundFonts` | Tus archivos `.sf2` |
 | `Audios` | Tus sonidos: WAV, MP3, FLAC, OGG o AIFF |
-| `Exportaciones` | Una carpeta por canción, con el WAV, el proyecto, tus grabaciones y los sonidos que usa |
+| `Exportaciones` | Una carpeta por canción, con lo exportado, el proyecto, tus grabaciones y los sonidos que usa |
 
 Olimpo prueba cada plugin aparte antes de usarlo, para que uno estropeado no lo cierre. Algunos plugins de otras marcas necesitan su propio instalador para funcionar.
 
@@ -67,7 +74,7 @@ Olimpo prueba cada plugin aparte antes de usarlo, para que uno estropeado no lo 
 
 - Una pista puede tener varios instrumentos, incluso repetidos. **Todos juntos** los combina; **Repartir teclado** da a cada uno su parte, y con la barra de cada uno decides qué notas toca.
 - Cada pista y cada instrumento tienen su volumen y su paneo. Doble clic en el paneo lo devuelve al centro.
-- [Polytheist](../Polytheist) ya viene dentro y se puede poner en una pista o en toda la canción.
+- [Polytheist](../Polytheist) y [Hermes](../Hermes), el modulador de voz, ya vienen dentro y se pueden poner en una pista o en toda la canción. En una pista con notas, el vocoder de Hermes las toca.
 - **Congelar** guarda el sonido de la pista y saca sus plugins de la memoria. Pulsa otra vez para volver a editarla.
 
 ### Escalas y acordes
@@ -76,7 +83,7 @@ Olimpo prueba cada plugin aparte antes de usarlo, para que uno estropeado no lo 
 
 ### Exportar
 
-Puedes exportar toda la canción, el bucle, una pista o cada pista por separado, en WAV de 24 bits. El archivo aparece debajo de la canción: arrástralo desde ahí a una pista de tu DAW.
+Puedes exportar toda la canción, el bucle, una pista o cada pista por separado, en MP3, WAV, FLAC u OGG. El archivo aparece debajo de la canción: arrástralo desde ahí a una pista de tu DAW.
 
 En el programa de escritorio todo se guarda en la carpeta `Exportaciones`. En el plugin, los samples y las grabaciones van a `Documentos\Olimpo`.
 

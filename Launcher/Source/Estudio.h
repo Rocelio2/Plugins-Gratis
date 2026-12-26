@@ -1,4 +1,5 @@
 #pragma once
+#include "../../Hermes/Source/Exportar.h"
 #include "Midi.h"
 #include "Motor.h"
 #include "Sonidos.h"
@@ -27,7 +28,7 @@ public:
     Estudio() : AudioProcessor (BusesProperties().withOutput ("Salida", juce::AudioChannelSet::stereo(), true))
     {
         catalogo = Catalogo::leer (archivoCatalogo().loadFileAsString()); motor.preparar (48000, 512); motor.publicar (c); leerGrabar();
-        if (propios::raiz() != juce::File()) { carpeta = std::make_unique<Carpeta>(); carpeta->empezar (propios::raiz(), archivoCatalogo().getSiblingFile ("propios.xml")); }
+        if (propios::raiz() != juce::File()) { carpeta = std::make_unique<Carpeta>(); carpeta->empezar (propios::raiz(), archivoCatalogo().getSiblingFile ("propios.xml"), propios::tipicas()); }
     }
     ~Estudio() override { cancelPendingUpdate(); motor.mic.cerrar(); motor.tomando = false; motor.ponerEscritor (nullptr); escritor.reset(); render.stopThread (20000); *vivo = false; }
 
@@ -236,24 +237,24 @@ public:
     static void recordarCarpeta (const juce::File& d) { archivoDestino().getParentDirectory().createDirectory(); archivoDestino().replaceWithText (d.getFullPathName()); }
     String nombreExportar (Que que, PistaPtr p) const { const auto b = nombre.isEmpty() ? tx ("Canción") : nombre; return juce::File::createLegalFileName (que == unaPista && p != nullptr ? b + " - " + p->nombre : que == soloBucle ? b + " (bucle)" : b); }
 
-    // destino: el archivo .wav, o la carpeta si son varias pistas
-    void exportar (Que que, PistaPtr p, juce::File destino, std::function<void()> alTerminar = {})
+    // destino: el archivo, que decide el formato por su extension, o la carpeta si son varias pistas
+    void exportar (Que que, PistaPtr p, juce::File destino, std::function<void()> alTerminar = {}, String tipo = "wav")
     {
         const double a = que == soloBucle ? c.bucleDesde : 0, z = que == soloBucle ? c.bucleHasta : c.final_(); if (z <= a) { aviso = tx ("La canción está vacía: añade algo antes de exportar."); return; }
         struct Uno { int via; String nombre; }; std::vector<Uno> lista; const auto base = nombre.isEmpty() ? tx ("Canción") : nombre;
         if (que == unaPista || que == cadaPista) { for (int i = 0; i < (int) c.pistas.size(); ++i) if ((que == cadaPista || c.pistas[(size_t) i] == p) && ! c.pistas[(size_t) i]->clips.empty()) lista.push_back ({ i, base + " - " + c.pistas[(size_t) i]->nombre }); }
         else lista.push_back ({ -1, base + (que == soloBucle ? " (bucle)" : "") });
         if (lista.empty()) { aviso = tx ("Esa pista está vacía."); return; }
-        auto hechos = std::make_shared<std::vector<Exportado>>(); empezar ("Exportando", [this, lista, hechos, destino, que, a, z] (Render& r)
+        auto hechos = std::make_shared<std::vector<Exportado>>(); auto error = std::make_shared<String>(); empezar ("Exportando", [this, lista, hechos, destino, que, a, z, tipo, error] (Render& r)
         {
             float hecho = 0; for (auto& u : lista)
             {
                 juce::AudioBuffer<float> b; if (! motor.renderizar (c, u.via, a, z, 8, b, [&] (float v) { r.avance = (hecho + v) / (float) lista.size(); return ! r.threadShouldExit(); })) return; ++hecho;
                 if (u.via >= 0) { const auto& m = *c.pistas[(size_t) u.via]->mandos; const float g = juce::Decibels::decibelsToGain (m.vol.load(), -59.f); for (int k = 0; k < juce::jmin (2, b.getNumChannels()); ++k) b.applyGain (k, 0, b.getNumSamples(), g * ladoPan (m.pan.load(), k)); } // cada pista sale con su volumen y su paneo
                 if (const float pico = b.getMagnitude (0, b.getNumSamples()); pico > 0.999f) b.applyGain (0.999f / pico); // nunca se satura el archivo
-                const auto f = que == cadaPista ? destino.getChildFile (juce::File::createLegalFileName (u.nombre) + ".wav").getNonexistentSibling() : destino; if (escribirWav (f, b, motor.frecuencia(), 24)) hechos->push_back ({ f, u.nombre });
+                const auto f = que == cadaPista ? destino.getChildFile (juce::File::createLegalFileName (u.nombre) + "." + tipo).getNonexistentSibling() : destino; if (::exportar::guardar (f, b, motor.frecuencia(), *error)) hechos->push_back ({ f, u.nombre });
             }
-        }, [this, hechos, alTerminar, cuantos = lista.size()] { exportados = *hechos; if (! hechos->empty()) guardarProyecto(); aviso = hechos->size() == cuantos ? tx ("WAV listo. Arrástralo a tu pista o abre su carpeta.") : tx ("No se pudo exportar. Prueba con otra carpeta."); ++revision; if (alTerminar) alTerminar(); });
+        }, [this, hechos, error, alTerminar, cuantos = lista.size()] { exportados = *hechos; if (! hechos->empty()) guardarProyecto(); aviso = hechos->size() == cuantos ? tx ("Archivo listo. Arrástralo a tu pista o abre su carpeta.") : error->isNotEmpty() ? *error : tx ("No se pudo exportar. Prueba con otra carpeta."); ++revision; if (alTerminar) alTerminar(); });
     }
     bool trabajando() const { return ocupado; }
 

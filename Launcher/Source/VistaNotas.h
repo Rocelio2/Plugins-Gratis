@@ -149,7 +149,7 @@ public:
     }
     void menu (int q, juce::Component& b)
     {
-        juce::PopupMenu m; bool propia = false; for (auto& p : e.todos()) if (p.efecto == (q > 0)) { if (p.propio && ! propia) { propia = true; m.addSectionHeader ("De tu carpeta"); } const bool hay = e.cargador.disponible (p); m.addItem (hay ? p.nombre : p.nombre + "  (descargar)", [this, q, id = p.id, hay] { if (! hay) { if (irAPlugins) irAPlugins(); return; } auto u = e.nuevaUnidad (id); if (u->falta()) return; if (auto* h = dynamic_cast<hefesto::Procesador*> (u->p.get())) h->poner ("modo", 1); if (auto* v = de (q)) e.cambiar ([&] { v->push_back (u); }, false); reconstruir(); }); } m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (b));
+        juce::PopupMenu m; String grupo; for (auto& p : e.todos()) if (p.efecto == (q > 0)) { if (const String g = ! p.propio ? "" : p.delPc() ? "Instalados en tu PC" : "De tu carpeta"; g != grupo) { grupo = g; m.addSectionHeader (g); } const bool hay = e.cargador.disponible (p); m.addItem (hay ? p.nombre : p.nombre + "  (descargar)", [this, q, id = p.id, hay] { if (! hay) { if (irAPlugins) irAPlugins(); return; } auto u = e.nuevaUnidad (id); if (u->falta()) return; if (auto* h = dynamic_cast<hefesto::Procesador*> (u->p.get())) h->poner ("modo", 1); if (auto* v = de (q)) e.cambiar ([&] { v->push_back (u); }, false); reconstruir(); }); } m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (b));
     }
     void paint (juce::Graphics& g) override
     {

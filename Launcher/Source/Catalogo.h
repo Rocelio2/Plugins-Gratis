@@ -12,7 +12,8 @@ struct Producto
     juce::String id, nombre, antes, codigo, descripcion;
     juce::uint32 color = 0xff80559b; bool efecto = false;
     juce::String version, zip, sha; juce::int64 bytes = 0; // lo publicado; vacio si no se ha podido mirar
-    bool propio = false, malo = false; // puesto por el usuario en la carpeta de Olimpo; malo: no se pudo abrir
+    bool propio = false, malo = false; // puesto por el usuario en la carpeta de Olimpo, o ya instalado en su PC; malo: no se pudo abrir
+    bool delPc() const { return id.startsWith ("pc:"); }
 
     static bool nombreBueno (const juce::String& n)
     {
@@ -32,6 +33,7 @@ inline std::vector<Producto> deFabrica()
     return {
         { "polytheist", "Polytheist", "Multi Efecto", "52737631", tx ("28 efectos en uno: reverb, delay, EQ, compresores, afinador, distorsión, lo-fi y máster."), 0xff3f9c86, true, {}, {}, {}, 0 },
         { "hefesto", "Hefesto", "", "48656637", tx ("Kicks, cajas, claps, hats y subidas hechos a tu gusto, con secuenciador de pasos."), 0xffc8622e, false, {}, {}, {}, 0 },
+        { "hermes", "Hermes", "", "48657236", tx ("Modulador de voz: tono, formante, velocidad, vocoder, talk box y voces de dios."), 0xffb8862b, true, {}, {}, {}, 0 },
         { "synth-atenea", "Synth Atenea", "Super Synth", "53737934", tx ("Cuatro sintetizadores en uno: mono de los 70, polifónico, cinco voces y FM."), 0xffc9861c, false, {}, {}, {}, 0 },
         { "bajo-hades", "Bajo Hades", "Super Bajo", "426a6f35", tx ("Bajo eléctrico y contrabajo para funk: dedos, mute y slap."), 0xffb23a3a, false, {}, {}, {}, 0 },
         { "retro-loki", "Retro Loki", "Super Retro", "52657438", tx ("Instrumentos de videojuego, de los 8 bits a las portátiles de 2004."), 0xff6d9440, false, {}, {}, {}, 0 },

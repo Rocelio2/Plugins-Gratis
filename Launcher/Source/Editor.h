@@ -58,16 +58,16 @@ public:
 
     void menuExportar()
     {
-        juce::PopupMenu m; const bool hay = e.c.final_() > 0; m.addItem (tx ("Toda la canción"), hay, false, [this] { elegirDestino (Estudio::todaLaCancion, nullptr); }); m.addItem ("Solo el bucle", hay && e.c.bucle, false, [this] { elegirDestino (Estudio::soloBucle, nullptr); }); m.addItem ("Solo la pista elegida", sel.pista != nullptr && ! sel.pista->clips.empty(), false, [this] { elegirDestino (Estudio::unaPista, sel.pista); }); m.addItem ("Cada pista por separado", hay, false, [this] { elegirDestino (Estudio::cadaPista, nullptr); }); m.addSectionHeader ("Notas en MIDI (.mid)"); m.addItem (tx ("De toda la canción"), hay, false, [this] { destinoMidi (nullptr); }); m.addItem ("De la pista elegida", sel.pista != nullptr && ! sel.pista->audio && ! sel.pista->clips.empty(), false, [this] { destinoMidi (sel.pista); }); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (exportar));
+        juce::PopupMenu m; const bool hay = e.c.final_() > 0; auto formatos = [&] (const String& n, bool si, Estudio::Que que, PistaPtr p) { juce::PopupMenu f; static const char* t[] { "mp3", "wav", "flac", "ogg" }; static const char* d[] { "MP3 (320 kbps)", "WAV (24 bits)", "FLAC", "OGG" }; for (int i = 0; i < 4; ++i) f.addItem (d[i], [this, que, p, tipo = String (t[i])] { elegirDestino (que, p, tipo); }); m.addSubMenu (n, f, si); }; m.addSectionHeader ("Audio"); formatos (tx ("Toda la canción"), hay, Estudio::todaLaCancion, nullptr); formatos ("Solo el bucle", hay && e.c.bucle, Estudio::soloBucle, nullptr); formatos ("Solo la pista elegida", sel.pista != nullptr && ! sel.pista->clips.empty(), Estudio::unaPista, sel.pista); formatos ("Cada pista por separado", hay, Estudio::cadaPista, nullptr); m.addSectionHeader ("Notas en MIDI (.mid)"); m.addItem (tx ("De toda la canción"), hay, false, [this] { destinoMidi (nullptr); }); m.addItem ("De la pista elegida", sel.pista != nullptr && ! sel.pista->audio && ! sel.pista->clips.empty(), false, [this] { destinoMidi (sel.pista); }); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (exportar));
     }
-    // Pregunta donde guardar el WAV, empezando por la ultima carpeta usada
-    void elegirDestino (Estudio::Que que, PistaPtr p)
+    // Pregunta donde guardar el audio, empezando por la ultima carpeta usada
+    void elegirDestino (Estudio::Que que, PistaPtr p, const String& tipo)
     {
         const auto dir = e.carpetaExportar(); dir.createDirectory(); const bool varios = que == Estudio::cadaPista;
-        selector = std::make_unique<juce::FileChooser> (varios ? tx ("Elige la carpeta para las pistas") : tx ("Exportar a WAV"), varios ? dir : dir.getChildFile (e.nombreExportar (que, p) + ".wav").getNonexistentSibling(), varios ? String() : String ("*.wav"));
-        selector->launchAsync (varios ? juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories : juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, que, p, varios] (const juce::FileChooser& c)
+        selector = std::make_unique<juce::FileChooser> (varios ? tx ("Elige la carpeta para las pistas") : "Exportar en " + tipo.toUpperCase(), varios ? dir : dir.getChildFile (e.nombreExportar (que, p) + "." + tipo).getNonexistentSibling(), varios ? String() : "*." + tipo);
+        selector->launchAsync (varios ? juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories : juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, que, p, varios, tipo] (const juce::FileChooser& c)
         {
-            auto f = c.getResult(); if (f == juce::File()) { e.soltarCarpeta(); return; } if (! varios) f = f.withFileExtension ("wav"); Estudio::recordarCarpeta (varios ? f : f.getParentDirectory()); e.exportar (que, p, f);
+            auto f = c.getResult(); if (f == juce::File()) { e.soltarCarpeta(); return; } if (! varios) f = f.withFileExtension (tipo); Estudio::recordarCarpeta (varios ? f : f.getParentDirectory()); e.exportar (que, p, f, {}, tipo);
         });
     }
     void destinoMidi (PistaPtr p)

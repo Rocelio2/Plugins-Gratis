@@ -2,7 +2,7 @@
 name: Publicar
 on:
   push:
-    tags: ['polytheist-v*', 'zeus-v*', 'synth-atenea-v*', 'bajo-hades-v*', 'retro-loki-v*', 'hefesto-v*', 'olimpo-v*']
+    tags: ['polytheist-v*', 'zeus-v*', 'synth-atenea-v*', 'bajo-hades-v*', 'retro-loki-v*', 'hefesto-v*', 'hermes-v*', 'olimpo-v*']
 permissions:
   contents: write
   actions: read
@@ -25,6 +25,7 @@ jobs:
             bajo-hades-v*) flujo=bajo-hades.yml; artefacto=BajoHades-Windows; nombre="Bajo Hades"; zip="BajoHades-$version-Windows.zip"; ultima=false ;;
             retro-loki-v*) flujo=retro-loki.yml; artefacto=RetroLoki-Windows; nombre="Retro Loki"; zip="RetroLoki-$version-Windows.zip"; ultima=false ;;
             hefesto-v*) flujo=hefesto.yml; artefacto=Hefesto-Windows; nombre="Hefesto"; zip="Hefesto-$version-Windows.zip"; ultima=false ;;
+            hermes-v*) flujo=hermes.yml; artefacto=Hermes-Windows; nombre="Hermes"; zip="Hermes-$version-VST3.zip"; ultima=false ;;
             olimpo-v*) flujo=olimpo.yml; artefacto=Olimpo-Windows; nombre="Olimpo"; zip="Olimpo-$version-VST3.zip"; ultima=true ;;
           esac
           run=$(gh run list -w "$flujo" -b main -s success -L 1 --json databaseId -q '.[0].databaseId')
@@ -40,6 +41,8 @@ jobs:
             mv plugin/Standalone/Olimpo.exe pc/Olimpo/; rm -r plugin/Standalone; cp Launcher/escritorio/*.txt LICENSE pc/Olimpo/; mv pc/Olimpo/LICENSE pc/Olimpo/LICENSE.txt
             (cd pc && zip -qr "../$pc" Olimpo); archivos+=("$pc")
           fi
+          # Hermes de escritorio es un solo archivo
+          if [ "$nombre" = Hermes ]; then mv plugin/Standalone/Hermes.exe Hermes.exe; rm -r plugin/Standalone; archivos+=(Hermes.exe); fi
           (cd plugin && zip -qr "../$zip" .)
           cat > notas.md <<FIN
           **$nombre $version** para Windows de 64 bits, gratis y de código abierto.
@@ -62,6 +65,18 @@ jobs:
           **Plugin para tu DAW:** descarga \`$zip\`, extráelo y copia la carpeta \`VST3/Olimpo.vst3\` completa a \`C:\\Program Files\\Common Files\\VST3\`. Después vuelve a escanear los plugins.
 
           Guía de uso: https://github.com/${{ github.repository }}/tree/main/Launcher#cómo-se-usa
+
+          Licencia GNU AGPLv3. El código de esta versión está en la etiqueta \`$TAG\`.
+          FIN
+          fi
+          if [ "$nombre" = Hermes ]; then cat > notas.md <<FIN
+          **Hermes $version** para Windows de 64 bits, gratis y de código abierto.
+
+          **Programa de escritorio:** descarga \`Hermes.exe\` (abajo, en *Assets*) y ábrelo. No se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce: la primera vez puede mostrar un aviso.
+
+          **Plugin para tu DAW:** descarga \`$zip\`, extráelo y copia la carpeta \`VST3/Hermes.vst3\` completa a \`C:\\Program Files\\Common Files\\VST3\`. Después vuelve a escanear los plugins.
+
+          Guía de uso: https://github.com/${{ github.repository }}/tree/main/Hermes#cómo-se-usa
 
           Licencia GNU AGPLv3. El código de esta versión está en la etiqueta \`$TAG\`.
           FIN

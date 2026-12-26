@@ -94,7 +94,7 @@ struct Cargador
     juce::AudioPluginFormatManager formatos; juce::File carpeta = instalador::carpetaVst3();
     Cargador() { formatos.addFormat (new juce::VST3PluginFormat()); }
 
-    static bool incluido (const String& tipo) { return tipo == "hefesto" || tipo == "polytheist"; }
+    static bool incluido (const String& tipo) { return tipo == "hefesto" || tipo == "polytheist" || tipo == "hermes"; }
     bool disponible (const Producto& p) const { return p.propio ? ! p.malo : incluido (p.id) || instalador::mirar (carpeta, p).version.isNotEmpty(); }
 
     // Devuelve siempre una unidad; si no se pudo cargar queda vacia y "error" dice por que
@@ -103,9 +103,10 @@ struct Cargador
         auto u = std::make_shared<Unidad>(); u->tipo = prod.id; u->nombre = prod.nombre;
         if (prod.id == "hefesto") u->p = std::make_unique<hefesto::Procesador>();
         else if (prod.id == "polytheist") u->p = polytheist::crear();
+        else if (prod.id == "hermes") u->p = crearHermes();
         else if (prod.propio)
         {
-            const auto f = propios::archivo (prod.id); if (! f.exists()) { error = prod.nombre + tx (" ya no está en tu carpeta."); return u; }
+            const auto f = propios::archivo (prod.id); if (! f.exists()) { error = prod.nombre + tx (prod.delPc() ? " ya no está instalado en este PC." : " ya no está en tu carpeta."); return u; }
             if (prod.id.startsWith ("sf:")) { auto s = std::make_unique<SoundFont>(); if (! s->cargar (f, error)) return u; u->p = std::move (s); }
             else
             {

@@ -9,7 +9,9 @@ OLIMPO
 
    Puedes ordenarlas con subcarpetas.
 
-3. En Exportaciones cada canción tiene su carpeta, con el WAV, el proyecto,
+   Los VST3 que ya tienes instalados en tu PC también salen solos.
+
+3. En Exportaciones cada canción tiene su carpeta, con lo exportado, el proyecto,
    tus grabaciones y los sonidos que usa.
 
 Deja Olimpo.exe junto a esas carpetas. Puedes mover la carpeta entera adonde quieras.
