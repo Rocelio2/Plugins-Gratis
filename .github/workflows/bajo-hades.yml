@@ -1,8 +1,12 @@
 name: Bajo Hades
 on:
   push:
+    branches: ['**']
     paths: ['Comun/*.h', 'BajoHades/**', '.github/workflows/bajo-hades.yml']
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:

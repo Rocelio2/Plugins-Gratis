@@ -1,8 +1,12 @@
 name: Polytheist
 on:
   push:
+    branches: ['**']
     paths: ['Polytheist/**', '.github/workflows/polytheist.yml']
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:

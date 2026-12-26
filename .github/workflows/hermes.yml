@@ -1,8 +1,12 @@
 name: Hermes
 on:
   push:
+    branches: ['**']
     paths: ['Comun/*.h', 'Hermes/**', 'Hefesto/Source/**', 'Polytheist/Source/ReverbEngine.h', 'Launcher/Source/Captura.h', '.github/workflows/hermes.yml']
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:
