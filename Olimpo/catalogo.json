@@ -1,5 +1,5 @@
 {
-  "olimpo": "1.1.0",
+  "olimpo": "2.0.0",
   "pagina": "https://github.com/Rocelio2/Plugins-Gratis",
   "plugins": [
     {
@@ -23,10 +23,23 @@
       "color": "c8622e",
       "efecto": false,
       "descripcion": "Kicks, cajas, claps, hats y subidas hechos a tu gusto, con secuenciador de pasos.",
+      "version": "1.1.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/hefesto-v1.1.0/Hefesto-1.1.0-Windows.zip",
+      "sha256": "cf8055845c44ea79a6d72dd42b5b27c03a716517f0f99b1e70ace60574379c8c",
+      "bytes": 5620396
+    },
+    {
+      "id": "dioniso",
+      "nombre": "Dioniso",
+      "antes": "",
+      "codigo": "44696f33",
+      "color": "80559b",
+      "efecto": false,
+      "descripcion": "Sampler que corta voces y canciones en trozos y los toca con el teclado.",
       "version": "1.0.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/hefesto-v1.0.0/Hefesto-1.0.0-Windows.zip",
-      "sha256": "8c6ee3d57747faf5467c0df5096178f054b018242256bad95f7a7dd8a60ffd9a",
-      "bytes": 5420021
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/dioniso-v1.0.0/Dioniso-1.0.0-Windows.zip",
+      "sha256": "3fc1f63f49ef928f60239d52bb519b12078b71fd811b025b28884de8905e5b0c",
+      "bytes": 5680015
     },
     {
       "id": "hermes",
@@ -49,10 +62,10 @@
       "color": "c9861c",
       "efecto": false,
       "descripcion": "Cuatro sintetizadores en uno: mono de los 70, polifónico, cinco voces y FM.",
-      "version": "1.1.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/synth-atenea-v1.1.0/SynthAtenea-1.1.0-Windows.zip",
-      "sha256": "13ee51b177300638c6ee7db68718e6567bdc034d5e9f54656aef09e015afa88e",
-      "bytes": 5648057
+      "version": "1.2.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/synth-atenea-v1.2.0/SynthAtenea-1.2.0-Windows.zip",
+      "sha256": "d4b2aa13b065b73dd720ee099381169b478e346bc67c4b54409ecdc4e2963a61",
+      "bytes": 5847651
     },
     {
       "id": "bajo-hades",
@@ -62,10 +75,10 @@
       "color": "b23a3a",
       "efecto": false,
       "descripcion": "Bajo eléctrico y contrabajo para funk: dedos, mute y slap.",
-      "version": "1.1.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/bajo-hades-v1.1.0/BajoHades-1.1.0-Windows.zip",
-      "sha256": "ad4261e12f148620153a7e551758d3b2003810507344901d5d3bc8c4f0ae335f",
-      "bytes": 5597974
+      "version": "1.2.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/bajo-hades-v1.2.0/BajoHades-1.2.0-Windows.zip",
+      "sha256": "27e96b8b62751044d52097363f0ab75198ddd2a97b8f77ab3fd93cb02a064e42",
+      "bytes": 5799792
     },
     {
       "id": "retro-loki",
@@ -75,10 +88,10 @@
       "color": "6d9440",
       "efecto": false,
       "descripcion": "Instrumentos de videojuego, de los 8 bits a las portátiles de 2004.",
-      "version": "1.1.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/retro-loki-v1.1.0/RetroLoki-1.1.0-Windows.zip",
-      "sha256": "25dbf677940db0d459c39637ecfd239870a41116a6bd6c33fe45a8cd54f83c0e",
-      "bytes": 5616941
+      "version": "1.2.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/retro-loki-v1.2.0/RetroLoki-1.2.0-Windows.zip",
+      "sha256": "2203bfe9ab9f5604483c0e3d0005bddce3772c9bd1a9a70c8a0954bf5f3d1ed2",
+      "bytes": 5808471
     },
     {
       "id": "zeus",
@@ -88,10 +101,10 @@
       "color": "4a6cae",
       "efecto": false,
       "descripcion": "Sintetizador inspirado en los polifónicos analógicos de los 80.",
-      "version": "1.1.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/zeus-v1.1.0/Zeus-1.1.0-Windows.zip",
-      "sha256": "6321d7d898f629b9c64ab81c3cd9b660258252966c6ab0f7994c49c61e74e310",
-      "bytes": 5589838
+      "version": "1.2.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/zeus-v1.2.0/Zeus-1.2.0-Windows.zip",
+      "sha256": "6ee8a33b59ebf5453328028555a51e66b115826a9312768b15f23ae313fabd8b",
+      "bytes": 5787731
     }
   ]
 }
