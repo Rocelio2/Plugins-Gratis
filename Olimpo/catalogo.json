@@ -1,5 +1,5 @@
 {
-  "olimpo": "1.0.0",
+  "olimpo": "1.1.0",
   "pagina": "https://github.com/Rocelio2/Plugins-Gratis",
   "plugins": [
     {
@@ -10,10 +10,36 @@
       "color": "3f9c86",
       "efecto": true,
       "descripcion": "28 efectos en uno: reverb, delay, EQ, compresores, afinador, distorsión, lo-fi y máster.",
-      "version": "3.0.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/polytheist-v3.0.0/Polytheist-3.0.0-Windows.zip",
-      "sha256": "2d83a67ff36d5b7ffe909ff770ec106d3173ffb268907f89c5df8ed7719c7c9a",
-      "bytes": 6005210
+      "version": "3.1.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/polytheist-v3.1.0/Polytheist-3.1.0-Windows.zip",
+      "sha256": "788131ca35786e9ce06cce1debb7d08dbf4c17c6787e0a4ab67d07b468ef40ea",
+      "bytes": 6010986
+    },
+    {
+      "id": "hefesto",
+      "nombre": "Hefesto",
+      "antes": "",
+      "codigo": "48656637",
+      "color": "c8622e",
+      "efecto": false,
+      "descripcion": "Kicks, cajas, claps, hats y subidas hechos a tu gusto, con secuenciador de pasos.",
+      "version": "1.0.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/hefesto-v1.0.0/Hefesto-1.0.0-Windows.zip",
+      "sha256": "8c6ee3d57747faf5467c0df5096178f054b018242256bad95f7a7dd8a60ffd9a",
+      "bytes": 5420021
+    },
+    {
+      "id": "hermes",
+      "nombre": "Hermes",
+      "antes": "",
+      "codigo": "48657236",
+      "color": "b8862b",
+      "efecto": true,
+      "descripcion": "Modulador de voz: tono, formante, velocidad, vocoder, talk box y voces de dios.",
+      "version": "1.0.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/hermes-v1.0.0/Hermes-1.0.0-VST3.zip",
+      "sha256": "8783b7847d661556158a9351d426a4354e127ab8c9aab9a496379166b73448b9",
+      "bytes": 3213218
     },
     {
       "id": "synth-atenea",
