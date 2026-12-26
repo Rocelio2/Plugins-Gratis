@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <vector>
 #include <cstdint>
+#include <cstring>
+#include <emmintrin.h>
 
 namespace zeus
 {
@@ -13,6 +15,17 @@ struct Noise
     uint32_t s = 0x9E3779B9u;
     float next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (float) (int32_t) s * 4.6566129e-10f; }
 };
+// 2^x y tan(x) con la precision de un float y varias veces mas rapidos: se calculan en cada muestra de cada voz
+inline float pot2 (float x)
+{
+    x = std::min (120.f, std::max (-120.f, x)); const int i = (int) (x + 1024.f) - 1024; const float f = x - (float) i;
+    const float m = 1.f + f * (0.69314718f + f * (0.24022651f + f * (0.05550411f + f * (0.00961813f + f * (0.00133336f + f * (0.00015403f + f * 0.00001525f))))));
+    const uint32_t b = (uint32_t) (i + 127) << 23; float e; std::memcpy (&e, &b, 4); return m * e;
+}
+inline float tangente (float x) // de 0 a 1.4
+{
+    const float q = x * x, s = x * (1.f + q * (-0.16666667f + q * (0.0083333333f + q * (-0.00019841270f + q * 0.0000027557f)))), c = 1.f + q * (-0.5f + q * (0.041666667f + q * (-0.0013888889f + q * (0.0000248016f - q * 0.00000027557f)))); return s / c;
+}
 inline float satRatio (float x) { const float q = std::min (x * x, 40.f); return (27.f + q) / (27.f + 9.f * q); } // tanh(x)/x
 inline float softTop (float x) { const float a = std::abs (x); return a < 0.8f ? x : std::copysign (0.8f + 0.2f * std::tanh ((a - 0.8f) * 5.f), x); }
 
@@ -111,11 +124,10 @@ struct Filter
     float tick (float in, float g, float k, bool twelve)
     {
         const float r = satRatio (y[3] * 1.2f);
-        float G[4], S[4], prev = in - k * r * y[3];
-        for (int i = 0; i < 4; ++i)
+        alignas (16) float G[4], S[4]; // las cuatro etapas a la vez
         {
-            const float gi = g * satRatio (prev - y[i]), d = 1.f / (1.f + gi);
-            G[i] = gi * d; S[i] = s[i] * d; prev = y[i];
+            const __m128 Y = _mm_loadu_ps (y), P = _mm_move_ss (_mm_shuffle_ps (Y, Y, _MM_SHUFFLE (2, 1, 0, 0)), _mm_set_ss (in - k * r * y[3])), D = _mm_sub_ps (P, Y), q = _mm_min_ps (_mm_mul_ps (D, D), _mm_set1_ps (40.f)), v27 = _mm_set1_ps (27.f), uno = _mm_set1_ps (1.f);
+            const __m128 gi = _mm_mul_ps (_mm_set1_ps (g), _mm_div_ps (_mm_add_ps (v27, q), _mm_add_ps (v27, _mm_mul_ps (_mm_set1_ps (9.f), q)))), d = _mm_div_ps (uno, _mm_add_ps (uno, gi)); _mm_store_ps (G, _mm_mul_ps (gi, d)); _mm_store_ps (S, _mm_mul_ps (_mm_loadu_ps (s), d));
         }
         const float g34 = G[3] * G[2], g234 = g34 * G[1];
         const float rest = S[3] + G[3] * S[2] + g34 * S[1] + g234 * S[0];
@@ -168,13 +180,13 @@ public:
             fir[i] = (float) (w * (x == 0 ? 0.46 : std::sin (3.14159265358979 * 0.46 * x) / (3.14159265358979 * x)));
             sum += fir[i];
         }
-        for (auto& c : fir) c = (float) (c / sum);
+        for (int i = 0; i < kTaps; ++i) fir[i] = (float) (fir[i] / sum);
     }
 
     void prepare (double sampleRate)
     {
         fs = (float) sampleRate; over = sampleRate < 80000.0 ? 2 : 1; fsv = fs * (float) over;
-        smooth = 1.f - std::exp (-1.f / (0.004f * fs));
+        smooth = 1.f - std::exp (-1.f / (0.004f * fs)); glideWas = hpWas = -1;
         for (auto& l : line) std::fill (std::begin (l), std::end (l), 0.f);
         snap(); panic();
     }
@@ -244,11 +256,11 @@ public:
                 line[0][at] = line[0][at + kTaps] = l[k]; line[1][at] = line[1][at + kTaps] = r[k];
                 at = at + 1 == kTaps ? 0 : at + 1;
             }
-            float a = 0, b = 0;
-            for (int i = 0; i < kTaps; ++i) { a += fir[i] * line[0][at + i]; b += fir[i] * line[1][at + i]; }
-            left = a; right = b;
+            __m128 a = _mm_setzero_ps(), b = a; const float *x = line[0] + at, *y = line[1] + at; // fir y line llevan un cero de mas para ir de cuatro en cuatro
+            for (int i = 0; i < kTaps + 1; i += 4) { const __m128 c = _mm_loadu_ps (fir + i); a = _mm_add_ps (a, _mm_mul_ps (c, _mm_loadu_ps (x + i))); b = _mm_add_ps (b, _mm_mul_ps (c, _mm_loadu_ps (y + i))); }
+            alignas (16) float p[4], q[4]; _mm_store_ps (p, a); _mm_store_ps (q, b); left = p[0] + p[1] + p[2] + p[3]; right = q[0] + q[1] + q[2] + q[3];
         }
-        gain += (std::pow (10.f, global[volume] * 0.05f) - gain) * smooth;
+        if (global[volume] != volumeWas) { volumeWas = global[volume]; volumeTo = std::pow (10.f, volumeWas * 0.05f); } gain += (volumeTo - gain) * smooth;
         left = softTop (left * gain); right = softTop (right * gain);
     }
     int sounding() const { int c = 0; for (auto& v : voice) c += v.active; return c; }
@@ -264,7 +276,7 @@ private:
     int over = 2, at = 0, config = 0, last[2] { -1, -1 };
     uint32_t clock = 0, births = 0;
     bool pedal = false, holdOn = false;
-    float fir[kTaps] {}, line[2][2 * kTaps] {};
+    float fir[kTaps + 1] {}, line[2][2 * kTaps + 1] {}, volumeWas = -1000, volumeTo = 1, glideWas = -1, glideStep = 1, hpWas = -1, hpTo = 0;
     Key keys[128];
     std::vector<int> held[2] { reserved(), reserved() };
     Lfo lfo[2];
@@ -429,15 +441,15 @@ private:
 
         const auto& f = lfo[v.part];
         const int g = opt (glideMode);
-        if (g == 1 || (g == 2 && v.part == 0)) v.pitch += ((float) v.note - v.pitch) * (1.f - std::exp (-4.f / (global[glide] * fs)));
+        if (g == 1 || (g == 2 && v.part == 0)) { if (global[glide] != glideWas) { glideWas = global[glide]; glideStep = 1.f - std::exp (-4.f / (glideWas * fs)); } v.pitch += ((float) v.note - v.pitch) * glideStep; }
         else v.pitch = (float) v.note;
         const float p = v.pitch + global[tune] * 0.01f + v.unison;
         const float mod = q[mLfo] * q[mLfo] * 12.f * f.out + q[mEnv] * q[mEnv] * 48.f * env1 + wheel * global[wheelVco] * global[wheelVco] * 4.f * f.raw;
         const int dest = (int) q[mDest], w1 = (int) q[wave1], w2 = (int) q[wave2];
         const float s1 = p + 12.f * (q[range1] - 1.f) + (dest != 2 ? mod : 0.f) + global[bend1] * bender * global[bendVco] + var * (0.05f * v.offTune1 + 0.05f * v.drift);
         const float s2 = p + q[range2] + q[fine2] * 0.01f + (dest != 0 ? mod : 0.f) + global[bend2] * bender * global[bendVco] + var * (0.05f * v.offTune2 - 0.05f * v.drift);
-        const float inc1 = 440.f * std::exp2 ((s1 - 69.f) / 12.f) / fsv;
-        const float inc2 = (q[low2] > 0.5f ? 0.1f * std::exp2 ((q[range2] + 12.f) / 36.f * 8.f) * std::exp2 ((dest != 0 ? mod : 0.f) / 12.f) : 440.f * std::exp2 ((s2 - 69.f) / 12.f)) / fsv;
+        const float inc1 = 440.f * pot2 ((s1 - 69.f) / 12.f) / fsv;
+        const float inc2 = (q[low2] > 0.5f ? 0.1f * pot2 ((q[range2] + 12.f) / 36.f * 8.f) * pot2 ((dest != 0 ? mod : 0.f) / 12.f) : 440.f * pot2 ((s2 - 69.f) / 12.f)) / fsv;
 
         const int pm = (int) q[pMode];
         const float move = pm == 1 ? 1.f : pm == 0 ? 0.5f + 0.5f * f.out : std::abs (env1);
@@ -445,8 +457,8 @@ private:
 
         const float oct = 11.f * q[cutoff] + 10.f * q[fEnv] * (q[fSel] > 0.5f ? env2 : env1) + 5.f * q[fLfo] * q[fLfo] * f.out
                         + q[fKey] * 0.01f * (v.pitch - 60.f) / 12.f + 4.f * bender * global[bendVcf] + 3.f * wheel * global[wheelVcf] * f.raw + 0.15f * var * v.offCut;
-        const float hz = std::min (std::min (24000.f, 0.42f * fsv), std::max (8.f, 10.f * std::exp2 (oct)));
-        const float cg = std::tan (3.14159265f * hz / fsv), hg = std::tan (3.14159265f * hpHz (q[hpCut]) / fsv);
+        const float hz = std::min (std::min (24000.f, 0.42f * fsv), std::max (8.f, 10.f * pot2 (oct)));
+        const float cg = tangente (3.14159265f * hz / fsv); if (q[hpCut] != hpWas) { hpWas = q[hpCut]; hpTo = std::tan (3.14159265f * hpHz (hpWas) / fsv); } const float hg = hpTo;
         const float k = 3.85f * q[reso];   // justo por debajo de oscilar solo, como el original
         const bool twelve = q[slope] > 0.5f;
 
@@ -462,7 +474,7 @@ private:
 
         for (int i = 0; i < over; ++i)
         {
-            const float a = v.o1.tick (type1[w1], xm > 1e-5f ? inc1 * std::exp2 (xm * v.last2) : inc1, w1 == 3 ? 0.5f : pw, -1.f, v.n);
+            const float a = v.o1.tick (type1[w1], xm > 1e-5f ? inc1 * pot2 (xm * v.last2) : inc1, w1 == 3 ? 0.5f : pw, -1.f, v.n);
             const float b = v.o2.tick (type2[w2], inc2, pw, synced ? v.o1.wrapAgo : -1.f, v.n);
             v.last2 = b;
             float x = v.f.highpass ((a * m1 + b * m2) * 0.3f, hg);
