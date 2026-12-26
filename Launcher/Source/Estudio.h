@@ -160,6 +160,12 @@ public:
 
     bool congelada (const PistaPtr& p) { if (p->congelada == nullptr) return false; aviso = tx ("Esta pista está congelada. Descongélala para cambiarla."); return true; }
 
+    // Un audio cortado en trozos, listo para tocarlo: queda sonando en su orden
+    PistaPtr trocear (const juce::File& f, double beat)
+    {
+        auto p = nuevaPista ("dioniso"); if (p == nullptr) return nullptr; auto& d = *p->instrumentos[0]->p; std::vector<Nota> n; double l = 4; if (! dionisoPonerAudio (d, f) || ! dionisoNotas (d, n, l)) { aviso = "No se pudo leer " + f.getFileName(); cambiar ([&] { c.pistas.erase (std::remove (c.pistas.begin(), c.pistas.end(), p), c.pistas.end()); }, false); return nullptr; }
+        cambiar ([&] { Clip k; k.inicio = beat; k.largo = l; k.notas = n; k.nombre = f.getFileNameWithoutExtension(); p->clips.push_back (k); }); return p;
+    }
     bool ponerSample (const juce::File& f, PistaPtr p, double beat)
     {
         auto a = leerAudio (f); if (a != nullptr) igualarFrecuencia (*a, motor.frecuencia()); if (a == nullptr) { aviso = "No se pudo leer " + f.getFileName(); return false; }
@@ -436,7 +442,7 @@ private:
         juce::MemoryBlock m; { const juce::ScopedLock l (esperaLock); m = enEspera; } if (m.getSize() == 0) return;
         if (ocupado) { juce::Timer::callAfterDelay (500, [this, v = vivo] { if (*v) triggerAsyncUpdate(); }); return; }
         const auto v = juce::ValueTree::readFromData (m.getData(), m.getSize()); std::vector<Abierto> l; int este = 0; for (const auto& t : v) if (t.hasType ("Abierto")) { Abierto a; a.nombre = t["nombre"].toString(); if (const auto r = t["proyecto"].toString(); juce::File::isAbsolutePath (r)) a.proyecto = juce::File (r); a.sinGuardar = (int) t["sin"]; if (auto* b = t["estado"].getBinaryData()) a.estado = *b; if ((bool) t["este"]) este = (int) l.size(); l.push_back (a); }
-        if (l.empty()) l.push_back ({}); abiertos = l; proyectoActual = este; ponerArbol (v); const juce::ScopedLock l (esperaLock); enEspera.reset();
+        if (l.empty()) l.push_back ({}); abiertos = l; proyectoActual = este; ponerArbol (v); const juce::ScopedLock candado (esperaLock); enEspera.reset();
     }
     void empezar (const String& que, std::function<void (Render&)> f, std::function<void()> fin, double sr = 0)
     {

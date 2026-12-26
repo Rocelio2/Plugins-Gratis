@@ -91,7 +91,7 @@ private:
     {
         int hecho = 0; while (! threadShouldExit())
         {
-            juce::File d, a; String q; int n; { const juce::ScopedLock l (cerrojo); d = pideDonde; q = pideFiltro; n = pedido; a = pideAudio; pideAudio = juce::File(); } SafePointer<PanelAudios> yo (this);
+            juce::File d, a; String q; int n; { const juce::ScopedLock l (cerrojo); d = pideDonde; q = pideFiltro; n = pedido; a = pideAudio; pideAudio = juce::File(); } const auto yo = yoMismo;
             if (n != hecho)
             {
                 hecho = n; std::vector<Fila> v; auto cambio = [&] { const juce::ScopedLock l (cerrojo); return threadShouldExit() || pedido != n || pideAudio != juce::File(); };
@@ -116,13 +116,14 @@ private:
         if (f.carpeta) { g.setColour (juce::Colour (0xffc9861c)); g.fillRoundedRectangle (7.f, 7.f, 13.f, 10.f, 2.f); g.fillRect (7.f, 5.f, 6.f, 4.f); estrella (g, { (float) w - 20.f, (float) h * 0.5f - 7.f, 14.f, 14.f }, favoritos.tiene (f.f.getFullPathName())); } else { g.setColour (juce::Colour (0xff3f9c86)); for (int k = 0; k < 4; ++k) { const float a = 4.f + 3.f * (float) ((k * 5) % 3); g.fillRect (8.f + (float) k * 3.f, (float) h * 0.5f - a * 0.5f, 2.f, a); } } rotulo (g, f.texto, { 27, 0, w - (f.carpeta ? 50 : 32), h }, 13.f, c, f.carpeta);
     }
     void selectedRowsChanged (int i) override { if (i >= 0 && i < (int) filas.size() && ! filas[(size_t) i].carpeta) elegida (i); }
-    void listBoxItemClicked (int i, const juce::MouseEvent& m) override { if (i < 0 || i >= (int) filas.size() || ! filas[(size_t) i].carpeta) return; if (m.mods.isPopupMenu() || m.x > lista.getVisibleRowWidth() - 24) { if (filas[(size_t) i].f != base) favoritos.cambiar (filas[(size_t) i].f.getFullPathName()); if (donde == juce::File()) pedir(); else lista.repaint(); return; } elegida (i); }
+    void listBoxItemClicked (int i, const juce::MouseEvent& m) override { if (i < 0 || i >= (int) filas.size()) return; if (! filas[(size_t) i].carpeta) { if (m.mods.isPopupMenu()) menuAudio (filas[(size_t) i].f); return; } if (m.mods.isPopupMenu() || m.x > lista.getVisibleRowWidth() - 24) { if (filas[(size_t) i].f != base) favoritos.cambiar (filas[(size_t) i].f.getFullPathName()); if (donde == juce::File()) pedir(); else lista.repaint(); return; } elegida (i); }
+    void menuAudio (const juce::File& f) { juce::PopupMenu m; m.addItem (tx ("Poner en la canción"), [this, f] { if (alUsar) alUsar (f); }); if (! f.hasFileExtension ("mid;midi")) m.addItem ("Trocear con Dioniso", [this, f] { if (alTrocear) alTrocear (f); }); m.addItem ("Ver en su carpeta", [f] { f.revealToUser(); }); m.showMenuAsync ({}); }
     void listBoxItemDoubleClicked (int i, const juce::MouseEvent&) override { if (i >= 0 && i < (int) filas.size() && ! filas[(size_t) i].carpeta && alUsar) alUsar (filas[(size_t) i].f); }
     juce::var getDragSourceDescription (const juce::SparseSet<int>& s) override { const int i = s.isEmpty() ? -1 : s[0]; if (i < 0 || i >= (int) filas.size() || filas[(size_t) i].carpeta) return {}; return "audio:" + filas[(size_t) i].f.getFullPathName(); }
     String getTooltipForRow (int i) override { return i >= 0 && i < (int) filas.size() ? (filas[(size_t) i].carpeta ? tx ("La estrella la deja siempre en Mis carpetas") : filas[(size_t) i].texto + tx (". Arrástralo a la canción o a tu DAW")) : String(); }
     bool mayDragToExternalWindows() const override { return true; }
-    Estudio& e; Favoritos favoritos; juce::File base, donde, pideDonde, pideAudio; String pideFiltro; std::atomic<int> pedido { 0 }; std::atomic<bool> leyendo { false }; bool alTocar = true, oia = false; juce::CriticalSection cerrojo; std::vector<Fila> filas; AudioPtr puesto; juce::ListBox lista; juce::TextEditor filtro; Boton casa, nueva, oir, sola; juce::Rectangle<int> zona, pie, titulo; std::unique_ptr<juce::FileChooser> selector;
+    const SafePointer<PanelAudios> yoMismo { this }; Estudio& e; Favoritos favoritos; juce::File base, donde, pideDonde, pideAudio; String pideFiltro; std::atomic<int> pedido { 0 }; std::atomic<bool> leyendo { false }; bool alTocar = true, oia = false; juce::CriticalSection cerrojo; std::vector<Fila> filas; AudioPtr puesto; juce::ListBox lista; juce::TextEditor filtro; Boton casa, nueva, oir, sola; juce::Rectangle<int> zona, pie, titulo; std::unique_ptr<juce::FileChooser> selector;
 public:
-    std::function<void (juce::File)> alUsar;
+    std::function<void (juce::File)> alTrocear, alUsar;
 };
 }

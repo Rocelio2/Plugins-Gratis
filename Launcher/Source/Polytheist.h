@@ -1,10 +1,12 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <memory>
+#include "../../Comun/Base.h"
 
 std::unique_ptr<juce::AudioProcessor> crearHermes(); // Hermes entero, en Hermes.cpp
 std::unique_ptr<juce::AudioProcessor> crearDioniso(); // Dioniso con su piano roll, en Dioniso.cpp
 bool dionisoPonerAudio (juce::AudioProcessor&, const juce::File&); // para trocear un audio desde el explorador
+bool dionisoNotas (juce::AudioProcessor&, std::vector<olimpo::Nota>&, double& largo); // sus trozos en orden
 
 // Polytheist entero, dentro de Olimpo: los presets de grabacion funcionan sin descargar nada
 namespace polytheist
