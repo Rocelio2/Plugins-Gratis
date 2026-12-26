@@ -23,7 +23,7 @@ public:
     void centrar()
     {
         elegidas.clear(); desde = 0; auto* k = clip(); if (k == nullptr) return; int lo = 127, hi = 0; for (auto& n : k->notas) { lo = juce::jmin (lo, n.tono); hi = juce::jmax (hi, n.tono); } if (k->notas.empty()) lo = hi = sel.pista->soloRitmo() ? 60 : 60;
-        const int filas = altoNotas() / fila; abajo = juce::jlimit (0, maximo(), (lo + hi) / 2 - filas / 2); zoom = juce::jlimit (12.0, 90.0, (getWidth() - kTeclas - 10) / juce::jmax (4.0, juce::jmin (32.0, k->largo)));
+        const int filas = altoNotas() / fila; if (hi - lo >= filas - 1 && ! k->notas.empty()) { const Nota* una = &k->notas[0]; for (auto& n : k->notas) if (n.inicio < una->inicio) una = &n; lo = hi = una->tono; } /* si no caben todas, se ve la primera */ abajo = juce::jlimit (0, maximo(), (lo + hi) / 2 - filas / 2); zoom = juce::jlimit (12.0, 90.0, (getWidth() - kTeclas - 10) / juce::jmax (4.0, juce::jmin (32.0, k->largo)));
     }
     void paint (juce::Graphics& g) override
     {
@@ -124,7 +124,7 @@ public:
         auto barra = [this] (juce::Slider& c, double a, double z, double p, double v, const char* t) { c.setSliderStyle (juce::Slider::LinearBar); c.setRange (a, z, p); c.setValue (v, juce::dontSendNotification); c.setDoubleClickReturnValue (true, 0); c.setTooltip (tx (t)); c.setColour (juce::Slider::trackColourId, col::tenue.withAlpha (0.5f)); addAndMakeVisible (c); };
         barra (sube, -36, 36, 1, u->sube, "Subir o bajar en semitonos"); sube.textFromValueFunction = [] (double v) { return (v > 0 ? "+" : "") + String ((int) v) + " st"; }; sube.updateText(); sube.onValueChange = [this] { e.cambiar ([&] { u->sube = (int) sube.getValue(); }, false); }; barra (vol, -60, 6, 0.1, u->vol.load(), "Volumen del instrumento"); vol.setSkewFactorFromMidPoint (-12); vol.textFromValueFunction = [] (double v) { return String (v, 1) + " dB"; }; vol.updateText(); vol.onValueChange = [this] { u->vol = (float) vol.getValue(); };
     }
-    void paint (juce::Graphics& g) override { const auto r = getLocalBounds().reduced (0, 2); g.setColour (col::panel.brighter (0.1f)); g.fillRoundedRectangle (r.toFloat(), 5.f); rotulo (g, u->nombre, { 44, 2, instrumento ? 110 : 150, getHeight() - 4 }, 13.5f, col::crema, true); if (instrumento) rotulo (g, notaConOctava (u->bajo) + " a " + notaConOctava (u->alto), { getWidth() - 296, 2, 82, getHeight() - 4 }, 11.5f, col::cremaOscura); }
+    void paint (juce::Graphics& g) override { const auto r = getLocalBounds().reduced (0, 2); g.setColour (col::panel.brighter (0.1f)); g.fillRoundedRectangle (r.toFloat(), 5.f); rotulo (g, u->nombre, { 44, 2, instrumento ? 110 : 150, getHeight() - 4 }, 13.5f, col::crema, true); if (instrumento) rotulo (g, notaConOctava (u->bajo) + " a " + notaConOctava (u->alto), { getWidth() - 272, 2, 88, getHeight() - 4 }, 11.5f, col::cremaOscura); }
     void resized() override { auto r = getLocalBounds().reduced (6, 6); on.setBounds (r.removeFromLeft (30)); quitar.setBounds (r.removeFromRight (24)); r.removeFromRight (6); if (! instrumento) { subir.setBounds (r.removeFromRight (30)); r.removeFromRight (6); abrir.setBounds (r.removeFromRight (86)); return; } vol.setBounds (r.removeFromRight (76)); r.removeFromRight (6); sube.setBounds (r.removeFromRight (62)); r.removeFromRight (100); r.removeFromLeft (118); abrir.setBounds (r.removeFromLeft (86)); r.removeFromLeft (6); rango.setBounds (r); }
 private:
     Estudio& e; UnidadPtr u; bool instrumento; Boton abrir, on { "On" }, quitar { "x" }, subir { tx ("▲") }; juce::Slider rango, sube, vol;

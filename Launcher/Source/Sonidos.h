@@ -174,10 +174,26 @@ inline const Cadena& cadena (int f, int g)
     return l[f - 1][g];
 }
 
-struct Receta { std::string activos, orden, valores; };
+// Volumen de salida de cada sonido, en dB, para que ponerlo no suba ni baje lo grabado. Filas: voz de hombre, voz de mujer y el resto en orden
+inline float compensar (int f, int g, bool mujer)
+{
+    static const float l[kFuentes][kGeneros] {
+        { -0.5f, -1.0f, -1.0f, -1.0f, -3.0f, -2.5f, -0.5f, -0.5f, 0.0f, -6.0f, -1.0f, -3.0f, -3.0f, -4.0f, -5.0f, -2.0f },
+        { -1.0f, -1.5f, -1.0f, -1.5f, -4.0f, -3.5f, -2.0f, -1.0f, -0.5f, -6.5f, -2.5f, -3.0f, -3.0f, -4.0f, -4.5f, -2.5f },
+        { -6.0f, -5.5f, -4.0f, -5.0f, -6.0f, -9.0f, -8.0f, -7.0f, -3.0f, -4.5f, -5.0f, -3.5f, -6.0f, -7.5f, -8.5f, -3.5f },
+        { -0.5f, 1.0f, 1.5f, -2.0f, -2.5f, -1.5f, 0.0f, -2.5f, -4.0f, -4.0f, 0.5f, -2.0f, -2.5f, 1.0f, -3.0f, -1.5f },
+        { -2.5f, -7.5f, -3.0f, -4.5f, -5.5f, -5.5f, 4.0f, -2.0f, -7.5f, -7.5f, -1.5f, -4.5f, -3.5f, -5.5f, -5.5f, -3.0f },
+        { -7.5f, -8.0f, -2.0f, -5.5f, -5.5f, -5.0f, -2.0f, -3.5f, -5.5f, -6.0f, -2.5f, -5.5f, -6.0f, -5.5f, -5.5f, -3.5f },
+        { 0.0f, -1.0f, -2.0f, -1.5f, 0.0f, 1.5f, -2.0f, -2.0f, 2.5f, 1.0f, 0.5f, 0.0f, -2.0f, 0.0f, -0.5f, -0.5f },
+        { -1.0f, -2.5f, -1.5f, -5.0f, 0.5f, 0.5f, -4.0f, -5.0f, -1.5f, -8.0f, -1.5f, 0.0f, 0.0f, -4.5f, -4.5f, 1.0f },
+        { -2.5f, -1.5f, -2.0f, -4.0f, -5.0f, -2.0f, -2.0f, -3.5f, -7.5f, -7.0f, -1.5f, -4.0f, -4.5f, -1.0f, -4.0f, -2.5f } };
+    return l[f == fVoz ? (mujer ? 1 : 0) : f][g];
+}
+
+struct Receta { std::string activos, orden, valores; float volumen = 0; };
 inline Receta receta (int f, int g, bool mujer)
 {
-    Receta r { cadena (f, g).activos, fuente (f).orden, cadena (f, g).valores };
+    Receta r { cadena (f, g).activos, fuente (f).orden, cadena (f, g).valores, compensar (f, g, mujer) };
     // La voz grave junta barro mas abajo y sus eses tambien caen mas abajo que las de una voz aguda
     if (f == fVoz) r.valores = std::string (mujer ? "eqhp=125 eqhps=2 low=-1.5 lowf=330 midf=4300 highf=11500 esshz=7200 essthr=-13 essamt=9 " : "eqhp=80 eqhps=2 low=-2.5 lowf=230 midf=3100 highf=9500 esshz=5600 essthr=-13 essamt=8 ") + r.valores;
     return r;

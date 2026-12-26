@@ -179,7 +179,7 @@ public:
     {
         if (p == nullptr || congelada (p) || f <= fGeneral || g < 0) return false; UnidadPtr u; for (auto& x : p->efectos) if (x->tipo == "polytheist" && ! x->falta()) { u = x; break; }
         const bool nueva = u == nullptr; if (nueva) u = nuevaUnidad ("polytheist"); if (u->falta()) return false; const auto r = receta (f, g, mujer);
-        if (! polytheist::poner (*u->p, r.activos.c_str(), r.orden.c_str(), r.valores.c_str(), tx (fuente (f).nombre) + " " + tx (genero (g)), tono < 0 ? 0 : tono % 12, tono < 0 ? 0 : tono < 12 ? 1 : 2)) return false;
+        if (! polytheist::poner (*u->p, r.activos.c_str(), r.orden.c_str(), r.valores.c_str(), r.volumen, tx (fuente (f).nombre) + " " + tx (genero (g)), tono < 0 ? 0 : tono % 12, tono < 0 ? 0 : tono < 12 ? 1 : 2)) return false;
         cambiar ([&] { if (nueva) p->efectos.insert (p->efectos.begin(), u); p->fuente = f; p->genero = g; p->mujer = mujer; }, false); return true;
     }
     int tonoCancion() const // -1 si no se ha elegido, para que el afinador no corrija a notas que no son
