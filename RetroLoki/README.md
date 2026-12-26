@@ -29,7 +29,7 @@ Eso cubre al plugin. Si con él tocas la melodía de un juego y la publicas, esa
 
 ## Instalación
 
-1. Descarga [Retro Loki 1.2.0](../../../releases/download/retro-loki-v1.2.0/RetroLoki-1.2.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Retro Loki 1.3.0](../../../releases/download/retro-loki-v1.3.0/RetroLoki-1.3.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Retro Loki.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
@@ -57,7 +57,7 @@ Abajo está la barra del piano roll, dentro del propio plugin:
 2. El tempo y el compás los pone tu DAW. Si no, escríbelos tú.
 3. Pulsa **Congelar** y arrastra **Audio** a una pista de tu DAW. **Notas** arrastra el MIDI.
 
-Tiene arpegiador, cambios de fuerza al azar, escalas, y divisiones con tresillos.
+Tiene arpegiador con 26 formas, cambios de fuerza al azar, escalas, y divisiones con tresillos. Un arpegio ya hecho se puede cambiar por otro o volver a sus acordes cuando quieras.
 
 ## Compilar
 

@@ -12,7 +12,7 @@ Sintetizador en formato VST3 para Windows, inspirado en los polifónicos analóg
 
 ## Instalación
 
-1. Descarga [Zeus 1.2.0](../../../releases/download/zeus-v1.2.0/Zeus-1.2.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Zeus 1.3.0](../../../releases/download/zeus-v1.3.0/Zeus-1.3.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Zeus.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
@@ -37,7 +37,7 @@ Abajo está la barra del piano roll, dentro del propio plugin:
 2. El tempo y el compás los pone tu DAW. Si no, escríbelos tú.
 3. Pulsa **Congelar** y arrastra **Audio** a una pista de tu DAW. **Notas** arrastra el MIDI.
 
-Tiene arpegiador, cambios de fuerza al azar, escalas, y divisiones con tresillos.
+Tiene arpegiador con 26 formas, cambios de fuerza al azar, escalas, y divisiones con tresillos. Un arpegio ya hecho se puede cambiar por otro o volver a sus acordes cuando quieras.
 
 ## Compilar
 

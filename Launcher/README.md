@@ -1,49 +1,92 @@
 # Olimpo
 
-Un estudio para hacer canciones completas con los plugins de esta página. Funciona como programa de Windows y como plugin dentro de tu DAW. No hay que registrarse, y solo usa internet para descargar plugins.
+Son dos cosas con el mismo nombre:
+
+- **Programa de Windows:** un estudio para hacer canciones completas con los plugins de esta página.
+- **Plugin para tu DAW:** una biblioteca con todos los sonidos, para buscarlos, escucharlos y tocarlos en capas.
+
+No hay que registrarse, y solo usa internet para descargar plugins.
 
 ![Olimpo](captura.png)
 
 ## Descarga
 
-- **Programa de escritorio:** descarga [Olimpo 2.0.0 para PC](../../../releases/download/olimpo-v2.0.0/Olimpo-2.0.0-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
-- **Plugin para tu DAW:** descarga [Olimpo 2.0.0 VST3](../../../releases/download/olimpo-v2.0.0/Olimpo-2.0.0-VST3.zip), extráelo y copia la carpeta `VST3/Olimpo.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
+- **Programa de escritorio:** descarga [Olimpo 2.1.0 para PC](../../../releases/download/olimpo-v2.1.0/Olimpo-2.1.0-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
+- **Plugin para tu DAW:** descarga [Olimpo 2.1.0 VST3](../../../releases/download/olimpo-v2.1.0/Olimpo-2.1.0-VST3.zip), extráelo y copia la carpeta `VST3/Olimpo.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
 
 ## Cómo se usa
 
-1. Elige una **plantilla** (reguetón, pop, videojuego de acción, relajada y más) o empieza en blanco. Las plantillas ponen pistas con nombre y color; el sonido lo eliges tú.
-2. Arrastra un instrumento desde **Sonidos**, a la derecha, hasta una pista. [Hefesto](../Hefesto), el de los ritmos, y [Dioniso](../Dioniso), el sampler, ya vienen dentro. Los demás se descargan en **Plugins**.
-3. Haz doble clic en una pista para crear un clip y escribir sus notas. Con las teclas **A S D F G H J K L** tocas la pista elegida.
-4. Pulsa la barra espaciadora para escuchar.
+- [El plugin para tu DAW](#el-plugin-para-tu-daw)
+- [El programa de escritorio](#el-programa-de-escritorio)
+
+## El plugin para tu DAW
+
+![Olimpo como plugin](captura-plugin.png)
+
+1. Ponlo en una pista de instrumento.
+2. Haz clic en un sonido de la lista: se carga y toca una frase corta para que lo oigas.
+3. Tócalo con tu teclado MIDI, con las teclas de abajo o con las letras del ordenador.
+
+[Hefesto](../Hefesto) y [Dioniso](../Dioniso) ya vienen dentro. Los demás instrumentos tienen que estar instalados; si falta uno, Olimpo te ofrece descargarlo.
+
+### Biblioteca
+
+- Hay 281 sonidos y 12 combinaciones ya hechas. Escribe para buscar, o filtra por instrumento, tipo y estilo.
+- La estrella guarda un sonido en **Favoritos**. **Guardar** crea uno tuyo, con todas sus capas y efectos.
+- Las flechas de arriba pasan al sonido anterior o al siguiente.
+- En **SoundFonts** eliges la carpeta donde tienes tus `.sf2`.
+
+### Capas y efectos
+
+- Con **+ Capa** suenan hasta ocho instrumentos a la vez. Cada uno tiene volumen, lado, octava, canal MIDI y su zona del teclado.
+- **Repartir el teclado** da un trozo de teclas a cada capa.
+- **+ Añadir efecto** pone [Polytheist](../Polytheist) o [Hermes](../Hermes) con sus presets.
+- **Abrir** muestra el instrumento completo, con todas sus perillas.
+
+### Las seis perillas
+
+**Brillo, Cuerpo, Calor, Movimiento, Eco y Espacio** sirven para cualquier sonido, y puedes automatizarlas desde tu DAW.
+
+### Proyectos de versiones anteriores
+
+Si usaste el plugin con pistas, tu proyecto se abre con la vista de antes. El botón **Pasarlo al Olimpo nuevo** lo convierte.
+
+## El programa de escritorio
+
+1. Elige una **plantilla** (reguetón, pop, videojuego de acción, relajada y más) o empieza en blanco.
+2. Arrastra un instrumento desde **VST**, a la derecha, hasta la canción: se crea su pista. Los que te falten están en **Descargar**.
+3. Haz doble clic en la pista para escribir sus notas, o abre el **Piano roll**. Con las teclas **A S D F G H J K L** tocas la pista elegida.
+4. Pulsa la barra espaciadora o Enter para escuchar.
 5. Pulsa **Exportar**.
 
-Arriba están tocar, grabar, el metrónomo, el bucle, el tempo y el compás. Dentro de un DAW, Olimpo sigue su tempo, su compás y su botón de reproducir.
+En la barra del centro están tocar, grabar, el tempo, el compás, la escala del proyecto, el metrónomo y el bucle.
 
 ### La ventana
 
-- **Audios**, a la izquierda, busca tus sonidos: un clic los escucha y luego los arrastras a la canción. Pulsa la estrella de una carpeta para tenerla siempre a mano.
-- **Sonidos**, a la derecha, tiene los instrumentos y efectos, separados de los audios.
-- Abajo están las notas, los instrumentos y efectos de la pista, el mixer y la automatización.
-- Arrastra el botón de cualquier panel fuera de Olimpo y se convierte en una ventana. Para devolverlo, arrástralo a su sitio o ciérralo.
+- A la derecha, **VST** tiene los instrumentos y efectos, y **Audios** busca tus sonidos: un clic los escucha y luego los arrastras a la canción.
+- Abajo está siempre el mixer. **Piano roll**, **Mixer**, **Audios** y **VST** muestran u ocultan cada panel.
+- Arrastra el botón de un panel fuera de Olimpo y se convierte en una ventana. Para devolverlo, ciérralo.
+- **F11** pone la pantalla completa.
 
 ### La canción
 
-- Arrastra los clips para moverlos y su borde derecho para alargarlos. **Ctrl+D** duplica, **Supr** borra y el clic derecho muestra más opciones.
+- Arrastra los clips para moverlos y su borde derecho para alargarlos. **Ctrl+C**, **Ctrl+X** y **Ctrl+V** copian, cortan y pegan; **Ctrl+D** duplica y **Supr** borra.
+- El clic derecho sobre un clip, una pista o un hueco muestra todo lo que puedes hacer ahí. También copia y pega pistas enteras.
 - **Ajuste** elige a qué se pegan los clips: compases, 1/2, 1/4, 1/8, 1/16 o tresillos.
 - Arrastra sobre los números de arriba para marcar un bucle.
-- La rueda mueve la vista. **Ctrl** + rueda acerca o aleja; **Mayús** + rueda va hacia los lados.
+- Muévete con las barras o con la rueda. **Ctrl** + rueda acerca o aleja; **Mayús** + rueda va hacia los lados.
 - En el menú de un audio, **Trocear con Dioniso** lo corta en trozos que puedes tocar.
 
 ### Mixer
 
 - Hay 40 canales y el Master. Cada pista entra sola en uno, y puedes cambiarlo en la propia pista.
 - Todos salen al Master. El cable de cada canal muestra adónde va: cámbialo para juntar varios en un grupo.
-- Cada canal muestra sus efectos. Añádelos ahí, o con **+ fx** en la pista.
+- Cada canal muestra sus efectos. Añádelos ahí, o con **+ fx** en la pista. La **x** quita un efecto.
 
 ### Automatización
 
 1. Mueve el mando que quieras automatizar y pulsa **+ Pista → Automatización**, o elígelo en la lista.
-2. Aparece una pista con una curva. Cambia su forma ahí mismo, o haz doble clic para verla en grande.
+2. Aparece una pista con una curva dentro de la canción. Cambia su forma ahí mismo.
 3. Una curva puede mover varios mandos a la vez, cada uno con su recorrido.
 
 ### Proyectos
@@ -95,7 +138,8 @@ Olimpo prueba cada plugin aparte antes de usarlo, para que uno estropeado no lo 
 - Las notas de la escala se ven más claras. **Solo la escala** impide salirse y **Corregir a escala** arregla lo escrito.
 - Elige un acorde en la lista y cada clic lo pone completo.
 - La lista de **ritmos** pone bajos, acordes y baterías típicos para que los cambies a tu gusto.
-- El **arpegiador** reparte los acordes de varias formas, y **Azar** cambia un poco la fuerza y el tiempo para que suene menos a máquina.
+- El **arpegiador** reparte los acordes de 26 formas. Siempre guarda los acordes originales, así que puedes cambiar un arpegio ya hecho o deshacerlo.
+- **Azar** cambia un poco la fuerza y el tiempo para que suene menos a máquina.
 - Las divisiones van de un compás a 1/32, con tresillos.
 - Con **Solo la escala**, el teclado del ordenador toca únicamente las notas de la escala.
 - Los instrumentos de Olimpo tienen también su propio piano roll: ábrelos, escribe y arrastra las notas a la canción.
