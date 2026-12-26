@@ -24,13 +24,14 @@ struct Media { HRESULT com, mf; Media() : com (CoInitializeEx (nullptr, COINIT_M
 bool mp3 (const juce::File& f, const juce::AudioBuffer<float>& b, int sr, int kbps)
 {
     Media media; if (FAILED (media.mf)) return false; const int canales = 2, n = b.getNumSamples();
-    // De lo que ofrece Windows, la mejor calidad para esta frecuencia (hasta 320 kbps)
+    // De lo que ofrece Windows, la calidad mas cercana a la pedida para esta frecuencia
     Com<IMFCollection> lista; if (FAILED (MFTranscodeGetAudioOutputAvailableTypes (MFAudioFormat_MP3, MFT_ENUM_FLAG_ALL, nullptr, &lista))) return false;
     DWORD cuantos = 0; lista->GetElementCount (&cuantos); Com<IMFMediaType> sale; UINT32 mejor = 0;
+    auto distancia = [kbps] (UINT32 bytes) { return std::abs ((int) bytes * 8 - kbps * 1000); };
     for (DWORD i = 0; i < cuantos; ++i)
     {
         Com<IUnknown> u; Com<IMFMediaType> t; if (FAILED (lista->GetElement (i, &u)) || FAILED (u->QueryInterface (IID_PPV_ARGS (&t)))) continue; UINT32 q = 0, c = 0, bytes = 0; t->GetUINT32 (MF_MT_AUDIO_SAMPLES_PER_SECOND, &q); t->GetUINT32 (MF_MT_AUDIO_NUM_CHANNELS, &c); t->GetUINT32 (MF_MT_AUDIO_AVG_BYTES_PER_SECOND, &bytes);
-        if ((int) q == sr && (int) c == canales && bytes > mejor && ((int) bytes * 8 <= kbps * 1000 + 500 || mejor == 0)) { mejor = bytes; if (sale.p != nullptr) sale.p->Release(); sale.p = t.p; t.p = nullptr; }
+        if ((int) q == sr && (int) c == canales && bytes > 0 && (mejor == 0 || distancia (bytes) < distancia (mejor))) { mejor = bytes; if (sale.p != nullptr) sale.p->Release(); sale.p = t.p; t.p = nullptr; }
     }
     if (mejor == 0) return false;
     Com<IMFMediaType> entra; if (FAILED (MFCreateMediaType (&entra))) return false; entra->SetGUID (MF_MT_MAJOR_TYPE, MFMediaType_Audio); entra->SetGUID (MF_MT_SUBTYPE, MFAudioFormat_PCM); entra->SetUINT32 (MF_MT_AUDIO_BITS_PER_SAMPLE, 16); entra->SetUINT32 (MF_MT_AUDIO_SAMPLES_PER_SECOND, (UINT32) sr);
