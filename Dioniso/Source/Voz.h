@@ -82,6 +82,7 @@ struct Lector
     {
         const float *a = m.canal (0), *b = m.canal (1); const double fin = m.n + 8;
         if (! reves && std::abs (paso - 1) < 1e-9 && std::abs (u - std::round (u)) < 1e-6) { const auto d = (juce::int64) std::llround (u); const auto t = (juce::int64) std::ceil (tope - 1e-6); for (int i = 0; i < n; ++i) { const auto k = d + i; const bool si = k >= t && k >= 0 && k < m.n; L[i] = si ? a[k] : 0.f; R[i] = si ? b[k] : 0.f; } return; }
+        if (reves && std::abs (paso - 1) < 1e-9 && std::abs (espejo - u - std::round (espejo - u)) < 1e-6) { const auto d = (juce::int64) std::llround (espejo - u); const auto t = (juce::int64) std::floor (espejo - tope + 1e-6); for (int i = 0; i < n; ++i) { const auto k = d - i; const bool si = k <= t && k >= 0 && k < m.n; L[i] = si ? a[k] : 0.f; R[i] = si ? b[k] : 0.f; } return; }
         const int tabla = juce::jlimit (0, kTablas - 1, (int) std::ceil (4 * std::log2 (juce::jmax (1.0, paso)) - 0.02)); if (reves) paso = -paso; double p = reves ? espejo - u : u; const double limite = reves ? espejo - tope : tope;
         for (int i = 0; i < n; ++i, p += paso)
         {
@@ -187,7 +188,8 @@ private:
     {
         const int n = t.n, mitad = n / 2; auto &x = t.pr, &y = t.pi; for (int k = 0; k <= mitad; ++k) { const float v = 0.5f * std::log (t.mag[(size_t) k] + 1e-9f); x[(size_t) k] = v; if (k > 0 && k < mitad) x[(size_t) (n - k)] = v; } std::fill (y.begin(), y.begin() + n, 0.f); t.fft.directa (x.data(), y.data()); const int corte = juce::jmin (mitad - 1, (int) (t.sr * 0.0018));
         for (int k = 1; k <= mitad; ++k) { const float v = k >= corte ? 0.f : 0.5f + 0.5f * (float) std::cos (kPi * k / corte); x[(size_t) k] *= v; y[(size_t) k] *= v; if (k < mitad) { x[(size_t) (n - k)] *= v; y[(size_t) (n - k)] *= v; } } t.fft.inversa (x.data(), y.data());
-        const float de = 1.f / (float) n; for (int k = 0; k <= mitad; ++k) { const double v = k / formante; const int j = juce::jmin (mitad - 1, (int) v); const float s = v >= mitad ? 0.f : (float) (v - j), e = x[(size_t) j] + s * (x[(size_t) j + 1] - x[(size_t) j]), g = std::exp (juce::jlimit (-3.5f, 2.1f, (e - x[(size_t) k]) * de)); for (auto* q : { &t.lr, &t.li, &t.rr, &t.ri }) (*q)[(size_t) k] *= g; }
+        const float de = 1.f / (float) n; double antes = 0, luego = 0; for (int k = 0; k <= mitad; ++k) { const double v = k / formante; const int j = juce::jmin (mitad - 1, (int) v); const float s = v >= mitad ? 0.f : (float) (v - j), e = x[(size_t) j] + s * (x[(size_t) j + 1] - x[(size_t) j]), g = std::exp (juce::jlimit (-3.5f, 2.1f, (e - x[(size_t) k]) * de)); for (auto* q : { &t.lr, &t.li, &t.rr, &t.ri }) (*q)[(size_t) k] *= g; antes += t.mag[(size_t) k]; luego += t.mag[(size_t) k] * g * g; }
+        if (luego > 1e-12) { const float g = (float) juce::jlimit (0.25, 34.0, std::sqrt (antes / luego)); for (auto* q : { &t.lr, &t.li, &t.rr, &t.ri }) for (int k = 0; k <= mitad; ++k) (*q)[(size_t) k] *= g; } // el volumen no cambia
     }
     MuestraPtr m; Trozo propio; double a = 0, b = 0, espejo = 0, pos = 0, paso = 1, ritmo = 1, formante = 1, tonoYa = 1, tonoMelodia = 0, origen = 0, centro[3] {}; int modo = 0, leido = 0, lado = 1; juce::int64 hechas = 0; bool reves = false, fase = false, primera = true; float gan = 0, sube = 1, baja = 0, gl = 1, gr = 1;
     std::vector<float> yl, yi, yr, yk, suma[2], sale[2];
