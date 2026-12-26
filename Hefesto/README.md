@@ -6,7 +6,7 @@ Crea tus propios kicks, cajas, claps, hats y subidas, y móntalos en un secuenci
 
 ## Instalación
 
-1. Descarga [Hefesto 1.0.0](../../../releases/download/hefesto-v1.0.0/Hefesto-1.0.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Hefesto 1.1.0](../../../releases/download/hefesto-v1.1.0/Hefesto-1.1.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Hefesto.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
@@ -38,6 +38,16 @@ Para usar un sample propio, arrástralo sobre un sonido o pulsa **Cargar sample*
 ## Desde el teclado
 
 Las notas de **C1** a **G1** tocan los ocho sonidos. Con el secuenciador en **Con notas**, las notas de **C3** a **G3** hacen sonar los patrones A a H mientras duran: así se cambia de ritmo a lo largo de la canción.
+
+## Piano roll
+
+Abajo está la barra del piano roll, dentro del propio plugin:
+
+1. Pulsa **Piano roll** y pon los golpes de cada sonido, o elige un ritmo de la lista y cámbialo. También puedes tocar con las teclas **A S D F G H J K L** y grabar lo que toques.
+2. El tempo y el compás los pone tu DAW. Si no, escríbelos tú.
+3. Pulsa **Congelar** y arrastra **Audio** a una pista de tu DAW. **Notas** arrastra el MIDI.
+
+Si no escribes notas, se congela el patrón del secuenciador. Tiene arpegiador, cambios de fuerza al azar, escalas, y divisiones con tresillos.
 
 ## Licencia
 

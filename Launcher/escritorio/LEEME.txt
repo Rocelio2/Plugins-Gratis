@@ -11,8 +11,10 @@ OLIMPO
 
    Los VST3 que ya tienes instalados en tu PC también salen solos.
 
-3. En Exportaciones cada canción tiene su carpeta, con lo exportado, el proyecto,
-   tus grabaciones y los sonidos que usa.
+3. En Proyectos cada canción tiene su carpeta, con tus grabaciones y los sonidos
+   que usa. Para seguir con una, ábrela desde el botón Proyecto.
+
+4. En Exportaciones queda lo que exportas.
 
 Deja Olimpo.exe junto a esas carpetas. Puedes mover la carpeta entera adonde quieras.
 

@@ -20,7 +20,7 @@ El motor es propio, hecho a partir de información pública. No contiene muestra
 
 ## Instalación
 
-1. Descarga [Synth Atenea 1.1.0](../../../releases/download/synth-atenea-v1.1.0/SynthAtenea-1.1.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Synth Atenea 1.2.0](../../../releases/download/synth-atenea-v1.2.0/SynthAtenea-1.2.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Synth Atenea.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
@@ -37,6 +37,16 @@ El motor es propio, hecho a partir de información pública. No contiene muestra
 - **Cinco 78:** para metales, cuerdas y sonidos con *poly-mod*.
 - **FM 83:** haz clic en un operador del dibujo para editarlo. Los de abajo se oyen; los de encima cambian su brillo.
 - Gira una perilla arrastrando arriba o abajo. Con doble clic vuelve a su valor inicial.
+
+## Piano roll
+
+Abajo está la barra del piano roll, dentro del propio plugin:
+
+1. Pulsa **Piano roll** y escribe tus notas, o elige un ritmo de la lista y cámbialo. También puedes tocar con las teclas **A S D F G H J K L** y grabar lo que toques.
+2. El tempo y el compás los pone tu DAW. Si no, escríbelos tú.
+3. Pulsa **Congelar** y arrastra **Audio** a una pista de tu DAW. **Notas** arrastra el MIDI.
+
+Tiene arpegiador, cambios de fuerza al azar, escalas, y divisiones con tresillos.
 
 ## Compilar
 

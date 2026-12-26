@@ -36,7 +36,7 @@ Los nombres de los bajos describen su tipo. El plugin no tiene relación con nin
 
 ## Instalación
 
-1. Descarga [Bajo Hades 1.1.0](../../../releases/download/bajo-hades-v1.1.0/BajoHades-1.1.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Bajo Hades 1.2.0](../../../releases/download/bajo-hades-v1.2.0/BajoHades-1.2.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Bajo Hades.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
@@ -55,6 +55,16 @@ Para que suene a funk:
 - Haz notas cortas. Si encimas dos notas cercanas, sale un ligado.
 - Con *Uau*, cuanto más fuerte tocas, más se abre.
 - Gira una perilla arrastrando arriba o abajo. Con doble clic vuelve a su valor inicial.
+
+## Piano roll
+
+Abajo está la barra del piano roll, dentro del propio plugin:
+
+1. Pulsa **Piano roll** y escribe tus notas, o elige un ritmo de la lista y cámbialo. También puedes tocar con las teclas **A S D F G H J K L** y grabar lo que toques.
+2. El tempo y el compás los pone tu DAW. Si no, escríbelos tú.
+3. Pulsa **Congelar** y arrastra **Audio** a una pista de tu DAW. **Notas** arrastra el MIDI.
+
+Tiene arpegiador, cambios de fuerza al azar, escalas, y divisiones con tresillos.
 
 ## Compilar
 

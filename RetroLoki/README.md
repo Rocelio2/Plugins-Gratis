@@ -29,7 +29,7 @@ Eso cubre al plugin. Si con él tocas la melodía de un juego y la publicas, esa
 
 ## Instalación
 
-1. Descarga [Retro Loki 1.1.0](../../../releases/download/retro-loki-v1.1.0/RetroLoki-1.1.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Retro Loki 1.2.0](../../../releases/download/retro-loki-v1.2.0/RetroLoki-1.2.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Retro Loki.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
@@ -48,6 +48,16 @@ Para que una canción suene a consola de 8 bits:
 - En cada pista toca una sola nota a la vez y pon *Arpegio* en Mayor o Menor en lugar de acordes.
 - Pon *Volumen* en 16 pasos y *Segundo canal* en Eco.
 - Gira una perilla arrastrando arriba o abajo. Con doble clic vuelve a su valor inicial.
+
+## Piano roll
+
+Abajo está la barra del piano roll, dentro del propio plugin:
+
+1. Pulsa **Piano roll** y escribe tus notas, o elige un ritmo de la lista y cámbialo. También puedes tocar con las teclas **A S D F G H J K L** y grabar lo que toques.
+2. El tempo y el compás los pone tu DAW. Si no, escríbelos tú.
+3. Pulsa **Congelar** y arrastra **Audio** a una pista de tu DAW. **Notas** arrastra el MIDI.
+
+Tiene arpegiador, cambios de fuerza al azar, escalas, y divisiones con tresillos.
 
 ## Compilar
 
