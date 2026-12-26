@@ -143,6 +143,12 @@ int main (int argc, char** argv)
         // Con el plugin en uso, actualizar no puede dejarlo a medias
         for (auto& p : deFabrica()) if (p.id == "zeus") { juce::MemoryBlock m; zips.getChildFile ("Zeus.zip").loadFileAsData (m); const int c = instalador::instalar (vst, p, m); ver ((c == 0 || c == instalador::ocupado) && instalador::mirar (vst, p).version.isNotEmpty() && instalador::paquete (vst, "Zeus").getChildFile ("Contents/x86_64-win/Zeus.vst3").existsAsFile(), "actualizar un plugin en uso: codigo " + String (c)); }
     }
+    { // Lo que gasta Olimpo por si mismo: 24 pistas en 24 canales, con ritmo e instrumentos de dentro
+        auto pq = std::make_unique<Estudio>(); auto& q = *pq; q.setRateAndBufferSizeDetails (48000, 512); q.prepareToPlay (48000, 512); juce::AudioBuffer<float> b (2, 512); juce::MidiBuffer m;
+        auto gasto = [&] { double mejor = 1e9; for (int vez = 0; vez < 5; ++vez) { const auto h = juce::Time::getMillisecondCounterHiRes(); for (int i = 0; i < 188; ++i) { m.clear(); q.processBlock (b, m); } mejor = juce::jmin (mejor, (juce::Time::getMillisecondCounterHiRes() - h) / (188 * 512 / 48.0)); } return mejor * 100; };
+        const double vacio = gasto(); for (int i = 0; i < 20; ++i) q.ponerSample (raiz.getChildFile ("tono.wav"), nullptr, i % 4); for (int i = 0; i < 4; ++i) if (auto z = q.nuevaPista ("hefesto")) q.cambiar ([&] { Clip k; k.largo = 16; for (int n = 0; n < 64; ++n) k.notas.push_back ({ n * 0.25, 0.2, 36 + n % 8, 0.8f }); z->clips.push_back (k); });
+        const double parado = gasto(); q.motor.posicion = 0; q.motor.tocando = true; const double tocando = gasto(); q.motor.tocando = false; ver (q.c.pistas.size() == 24 && vacio < 0.5 && parado < 1.5 && tocando < 25, "consumo: vacio " + String (vacio, 2) + " %, 24 pistas paradas " + String (parado, 2) + " %, tocando " + String (tocando, 2) + " %");
+    }
     { auto pe = std::make_unique<Estudio>(); pe->prepareToPlay (48000, 512); Contenido v (*pe); girar (150); captura (v, dir.getChildFile ("8_vacio.png")); }
     std::printf (fallos ? "%d FALLOS\n" : "TODO BIEN (%d fallos)\n", fallos); std::fflush (stdout); return fallos;
 }
