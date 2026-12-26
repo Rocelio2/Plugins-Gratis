@@ -166,7 +166,7 @@ struct VentanaInst : juce::DocumentWindow
 class Coleccion : public juce::Component, private juce::Timer
 {
 public:
-    static constexpr int kAncho = 1160, kAlto = 740, kMinAncho = 1000, kMinAlto = 640;
+    static constexpr int kAncho = 1180, kAlto = 780, kMinAncho = 1000, kMinAlto = 640;
     explicit Coleccion (Estudio& x) : e (x), tienda (x)
     {
         setLookAndFeel (&aspecto); setWantsKeyboardFocus (true); leerAjustes(); auto boton = [this] (Boton& b, const String& t, const char* ayuda, std::function<void()> f) { b.setButtonText (t); b.setTooltip (tx (ayuda)); b.onClick = std::move (f); addAndMakeVisible (b); };
@@ -177,11 +177,11 @@ public:
         { std::vector<String> a, b; for (int i = 0; i < kClases - 1; ++i) a.push_back (tx (clase (i))); for (int i = 0; i < kEstilos; ++i) b.push_back (tx (estilo (i))); tipos.poner (a); estilos.poner (b); } for (auto* p : { &tipos, &estilos }) { p->cambio = [this] { filtrar(); resized(); }; addAndMakeVisible (p); }
         lateral.elegida = "todo"; lateral.cambio = [this] { filtrar(); }; vistaLateral.setViewedComponent (&lateral, false); vistaLateral.setScrollBarsShown (true, false); vistaLateral.setScrollBarThickness (7); addAndMakeVisible (vistaLateral); vistaLista.setViewedComponent (&lista, false); vistaLista.setScrollBarsShown (true, false); vistaLista.setScrollBarThickness (11); addAndMakeVisible (vistaLista);
         lista.favoritos = &favoritos; lista.elegir = [this] (int i) { grabKeyboardFocus(); elegir (i); }; lista.sumar = [this] (int i) { capas.sumando = true; elegir (i); }; lista.marcar = [this] (int i) { marcar (lista.filas[(size_t) i]->clave); }; lista.menu = [this] (int i) { menuFila (i); };
-        capas.setTooltip (tx ("Lo que suena ahora. El marcado es el que cambia al elegir un sonido de la lista")); capas.elegir = [this] (int i) { parte = i; mirada = {}; capas.sumando = false; ponerActual(); }; capas.quitar = [this] (int i) { quitarParte (i); }; capas.sumar = [this] { capas.sumando = ! capas.sumando; capas.repaint(); }; addAndMakeVisible (capas);
+        capas.setTooltip (tx ("Lo que suena ahora. El marcado es el que cambia al elegir un sonido de la lista")); capas.elegir = [this] (int i) { parte = i; mirada = {}; const bool s = capas.sumando; capas.sumando = false; if (s) filtrar(); ponerActual(); }; capas.quitar = [this] (int i) { quitarParte (i); }; capas.sumar = [this] { capas.sumando = ! capas.sumando; capas.repaint(); filtrar(); }; addAndMakeVisible (capas);
         boton (abrir, "Abrir instrumento", "Todos los mandos del instrumento, en su ventana", [this] { abrirParte (parte); }); boton (instalar, "Descargar", "", [this] { bajar(); }); instalar.setColour (juce::TextButton::buttonColourId, noche::oro); instalar.setColour (juce::TextButton::textColourOffId, noche::tinta); boton (favorito, "", "Guarda este sonido en tus favoritos", [this] { if (const auto k = claveActual(); k.isNotEmpty()) marcar (k); }); boton (carpetaSf, "Elegir carpeta", "La carpeta donde tienes tus SoundFonts (.sf2)", [this] { elegirCarpeta(); });
         for (int i = 0; i < kToques; ++i) { auto& p = perillas[(size_t) i]; p.nombre = tx (toque (i).nombre); p.setTooltip (tx (toque (i).ayuda)); uniones[(size_t) i] = std::make_unique<juce::SliderParameterAttachment> (*e.mandos[(size_t) i], p); p.setDoubleClickReturnValue (true, toque (i).parte); const bool centro = toque (i).parte > 0; p.textFromValueFunction = [centro] (double v) { const int n = juce::roundToInt (centro ? (v - 0.5) * 200 : v * 100); return centro && n > 0 ? "+" + String (n) : String (n) + (centro ? "" : " %"); }; addAndMakeVisible (p); }
         teclado.tocar = [this] (int n, float v) { enviar (n, v); }; addAndMakeVisible (teclado); teclas.octava = 3; teclas.tocar = [this] (int n, float v) { enviar (n, v); }; teclas.alCambiarOctava = [this] { decir ("Teclado del ordenador en la octava " + String (teclas.octava - 1)); }; boton (octavas[0], tx ("- Octava"), "Baja una octava el teclado del ordenador (tecla Z)", [this] { moverOctava (-1); }); boton (octavas[1], tx ("+ Octava"), "Sube una octava el teclado del ordenador (tecla X)", [this] { moverOctava (1); });
-        vistaRack.setViewedComponent (&marcoRack, false); vistaRack.setScrollBarsShown (true, false); addChildComponent (vistaRack); boton (nuevaCapa, tx ("+ Añadir instrumento"), "Suena a la vez que los demás", [this] { ver (0); capas.sumando = true; capas.repaint(); }); boton (repartir, "Repartir el teclado", "Que cada instrumento suene en unas teclas distintas, o todos en todas", [this] { menuRepartir(); }); boton (nuevoEfecto, tx ("+ Añadir efecto"), "Efectos para el conjunto", [this] { menuEfecto (nullptr, nuevoEfecto); });
+        vistaRack.setViewedComponent (&marcoRack, false); vistaRack.setScrollBarsShown (true, false); addChildComponent (vistaRack); boton (nuevaCapa, tx ("+ Añadir instrumento"), "Suena a la vez que los demás", [this] { ver (0); capas.sumando = elegida() != nullptr; filtrar(); }); boton (repartir, "Repartir el teclado", "Que cada instrumento suene en unas teclas distintas, o todos en todas", [this] { menuRepartir(); }); boton (nuevoEfecto, tx ("+ Añadir efecto"), "Efectos para el conjunto", [this] { menuEfecto (nullptr, nuevoEfecto); });
         for (auto* b : { &vistas[0], &vistas[1], &antes, &sigue, &oir, &guardar, &mas, &abrir }) b->setMouseCursor (juce::MouseCursor::PointingHandCursor);
         rehacer(); setSize (kAncho, kAlto); ver (0); refrescar(); startTimerHz (60); if (e.wrapperType != juce::AudioProcessor::wrapperType_Undefined) tienda.mirar (false);
     }
@@ -205,7 +205,7 @@ public:
     }
     bool pasa (const Fila& f, bool conTipo, bool conEstilo) const
     {
-        const auto& d = lateral.elegida; if (d == "fav" && favoritos.count (f.clave) == 0) return false; if (d == "mio" && f.que != Fila::mio) return false; if (d == "combo" && f.que != Fila::combo) return false; if (d == "sf" && f.de != "SoundFont") return false; if (d != "todo" && d != "fav" && d != "mio" && d != "combo" && d != "sf" && f.t.inst != d) return false;
+        if (capas.sumando && f.que != Fila::timbre) return false; const auto& d = lateral.elegida; if (d == "fav" && favoritos.count (f.clave) == 0) return false; if (d == "mio" && f.que != Fila::mio) return false; if (d == "combo" && f.que != Fila::combo) return false; if (d == "sf" && f.de != "SoundFont") return false; if (d != "todo" && d != "fav" && d != "mio" && d != "combo" && d != "sf" && f.t.inst != d) return false;
         if (conTipo && tipos.elegida >= 0 && f.clase != tipos.elegida) return false; if (conEstilo && estilos.elegida >= 0 && (f.estilos & (1u << estilos.elegida)) == 0) return false; for (auto& p : palabras) if (! f.busca.contains (p)) return false; return true;
     }
     void filtrar()
@@ -217,12 +217,12 @@ public:
     // Un clic en la lista: cambia la parte marcada, o suma otra si se esta añadiendo una capa
     void elegir (int i)
     {
-        if (i < 0 || i >= (int) lista.filas.size()) return; const Fila f = *lista.filas[(size_t) i]; pararFrase(); mirada = f.t.inst; if (! f.listo) { capas.sumando = false; decir (f.que == Fila::combo ? tx ("A esta combinación le falta un instrumento por instalar.") : f.de + tx (" no está instalado. Puedes descargarlo a la derecha.")); if (f.que == Fila::combo) for (auto& x : combos()[(size_t) f.combo_].partes) if (! disponibles[x.inst]) mirada = x.inst; refrescar(); return; }
+        if (i < 0 || i >= (int) lista.filas.size()) return; const Fila f = *lista.filas[(size_t) i]; pararFrase(); mirada = f.t.inst; if (! f.listo) { decir (f.que == Fila::combo ? tx ("A esta combinación le falta un instrumento por instalar.") : f.de + tx (" no está instalado. Puedes descargarlo a la derecha.")); if (f.que == Fila::combo) for (auto& x : combos()[(size_t) f.combo_].partes) if (! disponibles[x.inst]) mirada = x.inst; refrescar(); return; }
         juce::MouseCursor::showWaitCursor(); e.aviso = {}; bool ok = false;
         if (f.que == Fila::combo) { ok = e.ponerCombo (combos()[(size_t) f.combo_]); if (ok) { e.nombre = f.nombre; parte = 0; } }
         else if (f.que == Fila::mio) { ok = abrirMio (f.archivo); parte = 0; }
         else { const int en = e.ponerTimbre (f.t, parte, capas.sumando); ok = en >= 0; if (ok) { parte = en; e.nombre = {}; } }
-        capas.sumando = false; juce::MouseCursor::hideWaitCursor(); if (! ok && e.aviso.isEmpty()) e.aviso = tx ("No se pudo abrir ese sonido."); mirada = {}; programas.clear(); refrescar(); if (ok && f.t.clase == cMio && f.t.inst == "dioniso") { decir (tx ("Arrastra un audio dentro del sampler para tocarlo con las teclas.")); abrirParte (parte); } else if (ok && alElegir) empezarFrase();
+        const bool sumaba = capas.sumando; capas.sumando = false; if (sumaba) filtrar(); juce::MouseCursor::hideWaitCursor(); if (! ok && e.aviso.isEmpty()) e.aviso = tx ("No se pudo abrir ese sonido."); mirada = {}; programas.clear(); refrescar(); if (ok && f.t.clase == cMio && f.t.inst == "dioniso") { decir (tx ("Arrastra un audio dentro del sampler para tocarlo con las teclas.")); abrirParte (parte); } else if (ok && alElegir) empezarFrase();
     }
     void paso (int d) // el sonido de al lado, en la lista que se esta viendo
     {
@@ -248,7 +248,7 @@ public:
     juce::Colour colorDe (const Unidad& u) const { const auto p = e.producto (u.tipo); return p.id.isEmpty() ? noche::tenue : juce::Colour (p.color); }
     static String nombreDe (const Unidad& u) { return u.sonido.isNotEmpty() ? u.sonido : u.nombre; }
     String claveActual() const { if (e.nombre.isNotEmpty()) { for (auto& f : todas) if (f.que != Fila::timbre && f.nombre == e.nombre) return f.clave; } const auto u = elegida(); return u != nullptr ? u->tipo + "/" + (u->tipo.startsWith ("sfa:") ? u->nombre : u->sonido) : String(); }
-    void quitarParte (int i) { auto* v = partesDe(); if (v == nullptr || i < 0 || i >= (int) v->size()) return; callar(); const auto u = (*v)[(size_t) i]; e.cambiar ([&] { v->erase (v->begin() + i); }, false); if (parte > i || parte >= (int) v->size()) parte = juce::jmax (0, parte - 1); e.nombre = {}; refrescar(); }
+    void quitarParte (int i) { auto* v = partesDe(); if (v == nullptr || i < 0 || i >= (int) v->size()) return; callar(); const auto u = (*v)[(size_t) i]; e.cambiar ([&] { v->erase (v->begin() + i); if (v->size() == 1) { (*v)[0]->bajo = 0; (*v)[0]->alto = 127; } }, false); if (parte > i || parte >= (int) v->size()) parte = juce::jmax (0, parte - 1); e.nombre = {}; refrescar(); }
     void quitarEfecto (UnidadPtr u) { if (auto* v = efectosDe()) { e.cambiar ([&] { v->erase (std::remove (v->begin(), v->end(), u), v->end()); }, false); refrescar(); } }
     void abrirParte (int i) { auto* v = partesDe(); if (v != nullptr && i >= 0 && i < (int) v->size()) abrirUnidad ((*v)[(size_t) i]); }
     void abrirUnidad (UnidadPtr u) { if (u == nullptr || u->falta()) return; for (auto* w : ventanas) if (w->u == u) { w->toFront (true); return; } ventanas.add (new VentanaInst (u, [this] (VentanaInst* w) { juce::Component::SafePointer<Coleccion> yo (this); juce::MessageManager::callAsync ([yo, w] { if (yo != nullptr) yo->ventanas.removeObject (w); }); })); }
@@ -399,7 +399,7 @@ public:
         std::vector<Producto> nuevos; for (auto& p : e.catalogo.plugins) if (p.version.isNotEmpty() && tienda.estado (p) == Tienda::hayNueva) nuevos.push_back (p); m.addItem (nuevos.empty() ? "Buscar novedades" : "Actualizar " + String (nuevos.size()) + " plugins", ! tienda.trabajando, false, [this, nuevos] { if (nuevos.empty()) tienda.mirar (true); else tienda.instalar (nuevos, manejador()); });  m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (mas));
     }
     void elegirCarpeta() { selector = std::make_unique<juce::FileChooser> ("Carpeta de SoundFonts", carpetaSoundFonts.isDirectory() ? carpetaSoundFonts : juce::File::getSpecialLocation (juce::File::userDesktopDirectory)); juce::Component::SafePointer<Coleccion> yo (this); selector->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [yo] (const juce::FileChooser& f) { if (yo != nullptr && f.getResult().isDirectory()) yo->ponerCarpeta (f.getResult()); }); }
-    void ponerCarpeta (const juce::File& d) { carpetaSoundFonts = d; guardarAjustes(); buscarSoundFonts(); lateral.elegida = "sf"; rehacer(); decir (soundfonts.isEmpty() ? tx ("En esa carpeta no hay archivos .sf2.") : String (soundfonts.size()) + " SoundFonts encontrados."); }
+    void ponerCarpeta (const juce::File& d) { carpetaSoundFonts = d; guardarAjustes(); buscarSoundFonts(); lateral.elegida = "sf"; rehacer(); decir (soundfonts.isEmpty() ? tx ("En esa carpeta no hay archivos .sf2.") : soundfonts.size() == 1 ? tx ("Un SoundFont encontrado.") : String (soundfonts.size()) + " SoundFonts encontrados."); }
     void decir (const String& s) { mensaje = s; vida = 270; repaint(); }
 
 private:
