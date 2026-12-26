@@ -6,7 +6,7 @@ Multiefectos en formato VST3 para Windows: 28 efectos que ordenas como quieras e
 
 ## Instalación
 
-1. Descarga [Polytheist 3.0.0](../../../releases/download/polytheist-v3.0.0/Polytheist-3.0.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Polytheist 3.1.0](../../../releases/download/polytheist-v3.1.0/Polytheist-3.1.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Polytheist.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
