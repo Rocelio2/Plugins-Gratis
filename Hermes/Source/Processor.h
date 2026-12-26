@@ -95,7 +95,8 @@ public:
         o.setSize (2, juce::jmax (1, hecho - callado), true, false, true); return true;
     }
     void tecladoFijo (int nota) { fijaPrueba = nota; } // solo para las pruebas: una tecla pulsada todo el rato
-    double velocidad() const { return juce::jlimit (0.0625, 16.0, (double) valor (iVeloc) * valor (iCinta) * 1.0e-4); }
+    static double justo (double v) { return std::abs (v - 1) < 2.0e-4 ? 1.0 : v; } // las perillas redondean: 100 % tiene que ser exactamente sin cambios
+    double velocidad() const { return justo (juce::jlimit (0.0625, 16.0, (double) valor (iVeloc) * valor (iCinta) * 1.0e-4)); }
 
     void vaciar()
     {
@@ -191,7 +192,7 @@ private:
     void trozo (juce::AudioBuffer<float>& b, const juce::MidiBuffer& midi, int desde, int n, const Grabacion* g, bool daw, double hostSeg)
     {
         // De donde sale la voz: la grabacion o lo que entra
-        const double velo = velocidad(), cin = valor (iCinta) * 0.01; const bool suena = g != nullptr && g->srCinta > 0 && (daw || tocando.load()); const int fuente = suena ? 2 : oirme.load() ? 1 : 0; double p0, v = 1; const Cinta* c = &viva; double salta = saltarA.exchange (-1.0);
+        const double velo = velocidad(), cin = justo (valor (iCinta) * 0.01); const bool suena = g != nullptr && g->srCinta > 0 && (daw || tocando.load()); const int fuente = suena ? 2 : oirme.load() ? 1 : 0; double p0, v = 1; const Cinta* c = &viva; double salta = saltarA.exchange (-1.0);
         if (fuente != antes) { for (auto& k : cabezas) k.reiniciar(); if (antes == 2) callar(); if (fuente == 2 && ! daw && salta < 0) leePos = pos.load() * sr; antes = fuente; }
         const auto escritasAntes = viva.escritas; for (int i = 0; i < n; ++i) viva.escribir (fuente == 1 ? entrada.getSample (0, i) : 0.f, fuente == 1 ? entrada.getSample (1, i) : 0.f); oido.avanzar (viva, false);
         if (salta >= 0) { leePos = salta * sr; for (auto& k : cabezas) k.reiniciar(); callar(); if (! suena) pos = salta; }
@@ -210,8 +211,8 @@ private:
         for (auto* x : { &voz, &voc, &tal, &seca, &modulador }) x->clear(); const float lv = nivel (iLVoz), lo = nivel (iLVoc), lt = nivel (iLTalk), ls = nivel (iLSeca);
         if (fuente != 0)
         {
-            Orden o; o.media = media; o.entonacion = valor (iEnto) * 0.01; const double vib = valor (iVibr) * 0.01; const double onda = vib > 0 ? vib * 1.6 * (std::sin (2 * kPi * reloj * valor (iVibv)) + 0.35 * std::sin (2 * kPi * reloj * valor (iVibv) * 0.37)) : 0.0; const int modo = (int) valor (iModo); if (modo == 1) o.fijo = aHz (valor (iRobotNota)); else if (modo == 2) { if (! orden.empty()) ultimaTecla = orden.back(); if (ultimaTecla >= 0) o.fijo = aHz (ultimaTecla); }
-            const double tono = std::pow (2.0, (valor (iTono) + valor (iFino) * 0.01 + onda) / 12.0) * cin, forma = std::pow (2.0, valor (iFormante) / 12.0) * cin; auto* L = voz.getWritePointer (0); auto* R = voz.getWritePointer (1);
+            Orden o; o.media = media; o.entonacion = justo (valor (iEnto) * 0.01); const double vib = valor (iVibr) * 0.01; const double onda = vib > 0 ? vib * 1.6 * (std::sin (2 * kPi * reloj * valor (iVibv)) + 0.35 * std::sin (2 * kPi * reloj * valor (iVibv) * 0.37)) : 0.0; const int modo = (int) valor (iModo); if (modo == 1) o.fijo = aHz (valor (iRobotNota)); else if (modo == 2) { if (! orden.empty()) ultimaTecla = orden.back(); if (ultimaTecla >= 0) o.fijo = aHz (ultimaTecla); }
+            const double tono = justo (std::pow (2.0, (valor (iTono) + valor (iFino) * 0.01 + onda) / 12.0) * cin), forma = justo (std::pow (2.0, valor (iFormante) / 12.0) * cin); auto* L = voz.getWritePointer (0); auto* R = voz.getWritePointer (1);
             auto dar = [&] (int k, double st, double fst, float gan, float pan, double ms, float* l, float* r) { if (gan < 0.001f) return; Orden q = o; q.tono = std::abs (st) < 1e-9 ? tono : tono * std::pow (2.0, st / 12.0); q.formante = std::abs (fst) < 1e-9 ? forma : forma * std::pow (2.0, fst / 12.0); q.ganancia = gan; q.izq = juce::jmin (1.f, 1.f - pan); q.der = juce::jmin (1.f, 1.f + pan); q.retraso = ms * sr * 0.001; cabezas[(size_t) k].sumar (*c, p0, v, q, l, r, n, azar); };
             if (lv > 0)
             {

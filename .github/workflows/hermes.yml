@@ -44,6 +44,27 @@ jobs:
           git add .
           git commit -q -m "Capturas de la interfaz"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" vista-previa-hermes
+  memoria:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S Hermes -B build -A x64 -DPRUEBAS=ON -DMEMORIA=ON
+      - name: Compilar
+        run: cmake --build build --config Release --parallel --target Prueba
+      - name: Probar
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -prerelease -products * -property installationPath
+          $dll = Get-ChildItem "$vs/VC/Tools/MSVC" -Recurse -Filter clang_rt.asan_dynamic-x86_64.dll | Where-Object FullName -match 'Hostx64.x64' | Select-Object -Last 1
+          $env:PATH = "$($dll.DirectoryName);$env:PATH"
+          $exe = (Get-ChildItem build -Recurse -Filter Prueba.exe | Select-Object -First 1).FullName
+          & $exe capturas 2>&1 | Tee-Object -Variable r
+          $code = $LASTEXITCODE
+          $malo = $r | Select-String 'AddressSanitizer|^ *#[0-9]|captura|located|region|atascado' | Select-Object -First 45
+          Write-Output "::notice title=memoria::codigo $code%0A$($malo -join '%0A')"
+          if ($r | Select-String 'AddressSanitizer') { exit 1 }
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
