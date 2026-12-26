@@ -508,6 +508,13 @@ int main()
       const Signal in = [] (float t) { return voice (220, t) * (std::fmod (t, 1.f) < 0.7f ? 1.f : 0.f); }; const auto x = run (s, in, 2), d = run ({ "", "" }, in, 2); const float diff = rms (x.l, 0.5f, 2) - rms (d.l, 0.5f, 2);
       if (std::abs (diff) > 6 || peak (x.l) > 1) std::printf ("PRESET DE EFECTO %c %s: %+.1f dB, pico %.2f\n", p.module, p.name, diff, peak (x.l)); check (peak (x.l) < 1.6f, p.name); }
     for (int m = 0; m < kNumModules; ++m) if (m != mTune) check (count[m] >= 3, kModules[m].name);
+    // Bateria: a buen volumen, y el paralelo conserva el golpe seco
+    for (auto& p : getPresets()) if (std::strcmp (p.category, getPresets().back().category) == 0)
+    { const Signal in = [] (float t) { return 0.8f * drum (t) + 0.004f * rng.bi(); }; const auto x = run (Setup (p.active, p.values, p.order), in, 3), d = run ({ "", "" }, in, 3); const float diff = rms (x.l, 0, 3) - rms (d.l, 0, 3);
+      std::printf ("PRESET DE BATERIA %s: %+.1f dB, pico %.2f (entra %.2f)\n", p.name, diff, peak (x.l), peak (d.l)); check (peak (x.l) < 1.6f && diff < 7 && diff > -5, p.name); }
+    { const Signal in = [] (float t) { return 0.8f * drum (t); }; const auto d = run ({ "", "" }, in, 3); for (auto& p : getModulePresets()) if (p.module == 'K' && p.group != nullptr && std::strstr (p.values, "cpdry=100") != nullptr)
+      { const auto x = run (Setup ("K", p.values), in, 3); const float hit = rms (x.l, 0, 0.03f) - rms (d.l, 0, 0.03f), tail = rms (x.l, 0.12f, 0.2f) - rms (d.l, 0.12f, 0.2f); std::printf ("PARALELO %s: golpe %+.1f dB, cola %+.1f dB\n", p.name, hit, tail); check (hit > -1 && hit < 7 && tail > hit + 0.5f, p.name); } }
+
     for (auto& p : getMasterPresets())
     { const Signal in = [] (float t) { return 0.6f * drum (t) + 0.5f * voice (110, t) + 0.04f * rng.bi(); }; const auto x = run (Setup (p.active, p.values), in, 3), d = run ({ "", "" }, in, 3); const float diff = rms (x.l, 1, 3) - rms (d.l, 1, 3);
       std::printf ("PRESET DE MASTER %s: %+.1f dB, pico %.2f\n", p.name, diff, peak (x.l)); check (peak (x.l) < 1.3f && diff < 8 && diff > -12, p.name); }

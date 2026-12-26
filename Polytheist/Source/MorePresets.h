@@ -339,6 +339,12 @@ inline const std::vector<ModulePreset>& getModulePresets()
         { 'Q', "Sombras graves", "grpit=-12 grspl=500 grfb=45 grtone=40 grmix=40" },
         { 'Q', "Reversa sin cambiar el tono", "grpit=0 grspl=600 grfb=30 grmix=50" },
         { 'Q', "Voz con polvo de estrellas", "grpit=12 grspl=180 grdel=200 grfb=55 grduck=60 grmix=40" },
+        { 'K', "Bater\xc3\xad" "a", "cmod=1 cratio=8 comp=70 catk=4 crel=60 cpdry=100 cpar=35 cmake=-6", "Compresi\xc3\xb3n paralela" },
+        { 'K', "Bombo con cuerpo", "cmod=5 cratio=8 comp=65 catk=12 crel=70 cpdry=100 cpar=35 cmake=-5", "Compresi\xc3\xb3n paralela" },
+        { 'K', "Caja gorda", "cmod=1 call=1 comp=65 catk=8 crel=50 cpdry=100 cpar=25 cmake=-8", "Compresi\xc3\xb3n paralela" },
+        { 'K', "Voz siempre presente", "cmod=2 comp=65 cpdry=100 cpar=35 cmake=-5", "Compresi\xc3\xb3n paralela" },
+        { 'K', "Bajo firme", "cmod=1 cratio=4 comp=60 catk=8 crel=120 cpdry=100 cpar=35 cmake=-5", "Compresi\xc3\xb3n paralela" },
+        { 'K', "Mezcla entera, suave", "cmod=9 cratio=4 comp=55 catk=30 crel=150 cside=100 cpdry=100 cpar=25 cmake=-5", "Compresi\xc3\xb3n paralela" },
     };
     return presets;
 }

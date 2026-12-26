@@ -119,6 +119,28 @@ inline const std::vector<Preset>& getPresets()
         { "Creativo", "Muro de fuzz", "XRK", nullptr, "xtype=1 xdrive=65 xtone=55 rmix=35 decay=5 size=60 attack=60 comp=50" },
         { "Creativo", "Bajo el agua", "RCEW", nullptr, "rmix=70 decay=5 size=50 attack=60 highcut=2500 cdepth=90 crate=0.3 cmix=80 high=-10 wdepth=45" },
         { "Creativo", "Pliegues", "XCDR", nullptr, "xtype=4 xdrive=45 xmix=60 cmix=50 sync=3 ping=1 dfb=50 dlevel=45 rmix=40 decay=6 size=65" },
+        // Al final, para no mover el numero de los demas en los proyectos guardados
+        { "Bater\xc3\xad" "a por estilo", "80s: caja con puerta", "EKRG", "EKRGYTA2INXS3OFWBMHVCQDJU1LPZ", "low=2 lowf=70 mid=2 midf=3500 high=2 highf=9000 cmod=5 cratio=4 comp=30 rmix=34 decay=3 size=18 pre=0 attack=0 warmth=20 lowcut=220 gate=300 grel=30 rcomp=40" },
+        { "Bater\xc3\xad" "a por estilo", "80s: caja de ritmos", "EKC", "EKCYTA2INXS3OFWBMHVQDRGJU1LPZ", "low=2 lowf=60 high=3 highf=8000 cmod=1 cratio=4 comp=30 catk=12 crel=80 cmode=2 cmix=18" },
+        { "Bater\xc3\xad" "a por estilo", "90s: boom bap", "BSEK", "BSEKYTA2INX3OFWMHVCQDRGJU1LPZ", "btype=1 bmix=60 stype=1 sdrive=30 smix=50 low=3 lowf=75 eqm2f=400 eqm2=-2 high=-1.5 highf=9000 cmod=5 cratio=4 comp=38 catk=20 crel=90" },
+        { "Bater\xc3\xad" "a por estilo", "90s: rock alternativo", "EKR", "EKRYTA2INXS3OFWBMHVCQDGJU1LPZ", "low=2.5 lowf=70 eqm2f=420 eqm2=-4 mid=3 midf=4200 high=2 highf=9000 cmod=1 cratio=4 comp=40 catk=15 crel=70 rtype=2 rmix=22 decay=0.6 size=40 pre=0 lowcut=120" },
+        { "Bater\xc3\xad" "a por estilo", "90s: house", "EKS", "EKSYTA2INX3OFWBMHVCQDRGJU1LPZ", "low=3 lowf=55 high=2.5 highf=10000 cmod=3 cratio=4 comp=32 catk=30 crel=100 sdrive=20 smix=40" },
+        { "Bater\xc3\xad" "a por estilo", "90s: jungle", "BEK", "BEKYTA2INXS3OFWMHVCQDRGJU1LPZ", "btype=1 bmix=45 low=2.5 lowf=80 mid=2 midf=5000 cmod=1 cratio=8 comp=48 catk=8 crel=50" },
+        { "Bater\xc3\xad" "a por estilo", "2000s: pop potente", "EKU", "EKUYTA2INXS3OFWBMHVCQDRGJ1LPZ", "low=2 lowf=60 eqm2f=350 eqm2=-3 mid=2 midf=4500 high=2 highf=11000 cmod=9 cratio=4 comp=32 catk=30 crel=100 udepth=12" },
+        { "Bater\xc3\xad" "a por estilo", "Rap: bombo y caja al frente", "ESK", "ESKYTA2INX3OFWBMHVCQDRGJU1LPZ", "eqhp=28 low=3 lowf=60 eqm2f=350 eqm2=-3 mid=2.5 midf=3800 stype=3 sdrive=25 smix=45 cmod=5 cratio=4 comp=36 catk=25 crel=90" },
+        { "Bater\xc3\xad" "a por estilo", "Trap: grave y hats limpios", "ESU", "ESUYTA2INX3OFWBMHVCQDRGKJ1LPZ", "eqhp=24 low=3 lowf=50 eqm2f=320 eqm2=-4 high=3 highf=10000 stype=2 sdrive=25 smix=30 udepth=14" },
+        { "Bater\xc3\xad" "a por estilo", "Drill", "ESK", "ESKYTA2INX3OFWBMHVCQDRGJU1LPZ", "eqhp=26 low=3.5 lowf=48 eqm2f=300 eqm2=-3 mid=2 midf=5500 stype=1 sdrive=35 smix=45 cmod=1 cratio=4 comp=28 catk=20 crel=70" },
+        { "Bater\xc3\xad" "a por estilo", "Reguet\xc3\xb3n", "ESK", "ESKYTA2INX3OFWBMHVCQDRGJU1LPZ", "eqhp=28 low=3 lowf=58 eqm2f=380 eqm2=-3 mid=2.5 midf=3000 high=1.5 highf=9000 sdrive=25 smix=45 cmod=5 cratio=4 comp=32 catk=22 crel=90" },
+        { "Bater\xc3\xad" "a por estilo", "Funk seco de los 70", "SEK", "SEKYTA2INX3OFWBMHVCQDRGJU1LPZ", "stype=1 sdrive=30 smix=55 low=1.5 lowf=90 eqm2f=500 eqm2=-2 mid=2 midf=3000 high=-1 highf=10000 cmod=6 cratio=4 comp=36 crel=100" },
+        { "Bater\xc3\xad" "a por estilo", "Disco", "EKR", "EKRYTA2INXS3OFWBMHVCQDGJU1LPZ", "low=2 lowf=80 eqm2f=400 eqm2=-3 high=3 highf=9000 cmod=2 comp=30 rtype=1 rmix=14 decay=0.9 size=25 pre=0 lowcut=300" },
+        { "Bater\xc3\xad" "a por estilo", "Rock cl\xc3\xa1sico: sala grande", "EKR", "EKRYTA2INXS3OFWBMHVCQDGJU1LPZ", "low=2 lowf=75 mid=2 midf=4000 cmod=8 cratio=4 comp=30 catk=20 crel=120 rtype=2 rmix=30 decay=0.9 size=70 pre=0 lowcut=80 rcomp=45" },
+        { "Bater\xc3\xad" "a por estilo", "Metal: pegada y clic", "EKJ", "EKJYTA2INXS3OFWBMHVCQDRGU1LPZ", "eqhp=35 low=2.5 lowf=65 eqm2f=400 eqm2=-6 mid=4 midf=5000 high=2 highf=10000 cmod=5 cratio=6 comp=36 catk=18 crel=60 jamt=50" },
+        { "Bater\xc3\xad" "a por estilo", "Jazz natural", "KR", "KRYTA2INXS3OFWBMHVCQDGEJU1LPZ", "cmod=2 comp=16 rtype=2 rmix=16 decay=0.7 size=45 pre=5 lowcut=120" },
+        { "Bater\xc3\xad" "a por estilo", "Techno: bombo pesado", "SEK", "SEKYTA2INX3OFWBMHVCQDRGJU1LPZ", "stype=2 sdrive=35 smix=40 low=3 lowf=52 eqm2f=300 eqm2=-3 high=2 highf=9000 cmod=9 cratio=4 comp=36 catk=20 crel=80 cside=90" },
+        { "Bater\xc3\xad" "a por estilo", "Hardcore y gabber", "XE", "XEYTA2INS3OFWBMHVCQDRGKJU1LPZ", "xtype=3 xdrive=60 xmix=65 xout=-6 low=2 lowf=60 eqm2f=350 eqm2=-3 high=2 highf=8000" },
+        { "Bater\xc3\xad" "a por estilo", "Lo-fi", "NBWEK", "NBWEKYTA2IXS3OFMHVCQDRGJU1LPZ", "nlevel=30 btype=1 bmix=60 wdepth=15 high=-4 highf=7000 low=1.5 lowf=90 cmod=2 comp=35" },
+        { "Bater\xc3\xad" "a por estilo", "Compresi\xc3\xb3n paralela", "K", "KYTA2INXS3OFWBMHVCQDRGEJU1LPZ", "cmod=1 cratio=8 comp=70 catk=4 crel=60 cpdry=100 cpar=35 cmake=-6" },
+        { "Bater\xc3\xad" "a por estilo", "Compresi\xc3\xb3n paralela con grave y brillo", "KE", "KEYTA2INXS3OFWBMHVCQDRGJU1LPZ", "cmod=1 cratio=8 comp=70 catk=4 crel=60 cpdry=100 cpar=40 cmake=-6 low=1.5 lowf=70 high=1.5 highf=9000" },
     };
     return presets;
 }

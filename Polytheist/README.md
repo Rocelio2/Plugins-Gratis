@@ -1,6 +1,6 @@
 # Polytheist
 
-Multiefectos en formato VST3 para Windows: 28 efectos que ordenas como quieras en una sola fila, una sección de máster y 96 presets por clase de instrumento.
+Multiefectos en formato VST3 para Windows: 28 efectos que ordenas como quieras en una sola fila, una sección de máster y 117 presets por clase de instrumento.
 
 ![Ventana de Polytheist](captura.png)
 
