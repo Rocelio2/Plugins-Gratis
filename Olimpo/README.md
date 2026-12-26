@@ -8,7 +8,9 @@
 
 Incluye, para Windows de 64 bits:
 
-- [Polytheist](../Polytheist) 3.0.0
+- [Polytheist](../Polytheist) 3.1.0
+- [Hefesto](../Hefesto) 1.0.0
+- [Hermes](../Hermes) 1.0.0
 - [Synth Atenea](../SynthAtenea) 1.1.0
 - [Bajo Hades](../BajoHades) 1.1.0
 - [Retro Loki](../RetroLoki) 1.1.0
