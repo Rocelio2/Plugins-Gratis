@@ -35,6 +35,7 @@ jobs:
           $exe = (Get-ChildItem build -Recurse -Filter Prueba.exe | Select-Object -First 1).FullName
           & $exe capturas | Tee-Object -Variable r
           $code = $LASTEXITCODE
+          Write-Output "::notice title=resumen::codigo $code%0A$(($r | Where-Object { $_ -notmatch '^(bien|niveles|captura) ' -or $_ -match 'nucleo|entiende|ruido' }) -join '%0A')"
           Write-Output "::notice title=prueba::codigo $code%0A$($r -join '%0A')"
           exit $code
       - name: Publicar capturas
