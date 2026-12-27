@@ -27,11 +27,12 @@ struct Exportado { juce::File archivo; String nombre; };
 class Estudio : public juce::AudioProcessor, private juce::AsyncUpdater
 {
 public:
-    Estudio() : AudioProcessor (BusesProperties().withOutput ("Salida", juce::AudioChannelSet::stereo(), true))
+    const bool interior; // es el plugin Olimpo puesto en una pista del Olimpo de escritorio
+    explicit Estudio (bool dentro = false) : AudioProcessor (BusesProperties().withOutput ("Salida", juce::AudioChannelSet::stereo(), true)), interior (dentro)
     {
         for (int i = 0; i < kToques; ++i) addParameter (mandos[(size_t) i] = new juce::AudioParameterFloat (juce::ParameterID (String ("toque_") + toque (i).id, 1), tx (toque (i).nombre), { 0.f, 1.f }, toque (i).parte)); toques.preparar (48000);
         catalogo = Catalogo::leer (archivoCatalogo().loadFileAsString()); motor.preparar (48000, 512); motor.publicar (c); leerGrabar();
-        if (propios::raiz() != juce::File()) { carpeta = std::make_unique<Carpeta>(); carpeta->empezar (propios::raiz(), archivoCatalogo().getSiblingFile ("propios.xml"), propios::tipicas()); }
+        if (propios::raiz() != juce::File() && ! interior) { carpeta = std::make_unique<Carpeta>(); carpeta->empezar (propios::raiz(), archivoCatalogo().getSiblingFile ("propios.xml"), propios::tipicas()); }
     }
     ~Estudio() override { cancelPendingUpdate(); motor.mic.cerrar(); motor.tomando = false; motor.ponerEscritor (nullptr); escritor.reset(); render.stopThread (20000); *vivo = false; }
 
@@ -45,6 +46,7 @@ public:
         const juce::ScopedLock l (datos); motor.esperarQuieto(); motor.preparar (sr, n); cadaUnidad ([this] (Unidad& u) { motor.prepararUnidad (u); }); motor.publicar (c); preparado = true; toques.preparar (sr); motor.pausa = false; ajustarLatencia();
     }
     void releaseResources() override {}
+    void setNonRealtime (bool n) noexcept override { AudioProcessor::setNonRealtime (n); if (interior) { const juce::ScopedLock l (datos); cadaUnidad ([n] (Unidad& u) { if (u.p != nullptr) u.p->setNonRealtime (n); }); } }
     bool isBusesLayoutSupported (const BusesLayout& l) const override { return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo(); }
     void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& m) override { juce::ScopedNoDenormals s; motor.procesar (b, m, getPlayHead()); m.clear(); std::array<float, kToques> v; for (int i = 0; i < kToques; ++i) v[(size_t) i] = mandos[(size_t) i]->get(); const double t = motor.bpmDaw.load(); toques.procesar (b, v, t > 10 ? t : 120.0); }
 
@@ -88,8 +90,9 @@ public:
         cambiar ([&] { for (auto& p : c.pistas) if (p->congelada == nullptr) for (auto& x : f) if (x.first == p->id) p->clips = x.second; }, false);
     }
 
+    static Producto elMismo() { Producto p; p.id = "olimpo"; p.nombre = "Olimpo"; p.codigo = "4f6c6939"; p.descripcion = tx ("Toda la biblioteca de sonidos en una pista: varios instrumentos a la vez, con sus efectos."); p.color = 0xffb8862b; return p; }
     // La lista de siempre y, en el escritorio, lo que hay en la carpeta del usuario
-    std::vector<Producto> todos (bool conMalos = false) const { auto v = catalogo.plugins; if (carpeta != nullptr) for (auto& p : carpeta->lista) if (conMalos || ! p.malo) v.push_back (p); return v; }
+    std::vector<Producto> todos (bool conMalos = false) const { auto v = catalogo.plugins; if (deEscritorio() && ! interior) v.push_back (elMismo()); if (carpeta != nullptr) for (auto& p : carpeta->lista) if (conMalos || ! p.malo) v.push_back (p); return v; }
     Producto producto (const String& id) const
     {
         for (auto& p : todos (true)) if (p.id == id) return p;
@@ -511,6 +514,7 @@ public:
     const String getName() const override { return "Olimpo"; }
     bool acceptsMidi() const override { return true; } bool producesMidi() const override { return false; } double getTailLengthSeconds() const override { return 8; }
     int getNumPrograms() override { return 1; } int getCurrentProgram() override { return 0; } void setCurrentProgram (int) override {} const String getProgramName (int) override { return "Olimpo"; } void changeProgramName (int, const String&) override {}
+    std::vector<juce::Uuid> hojasAbiertas; int hojaVista = -1; // las pestañas de instrumentos, por si se cierra y se vuelve a abrir la ventana
     bool hasEditor() const override { return true; } juce::AudioProcessorEditor* createEditor() override;
 
     std::shared_ptr<bool> vivoSiempre() const { return vivo; }

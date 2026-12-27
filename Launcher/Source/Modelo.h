@@ -136,13 +136,15 @@ inline bool notasPropias (Unidad& u, Pauta& s, bool callar)
 
 inline juce::File carpetaOlimpo() { return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Olimpo"); }
 
+inline std::unique_ptr<juce::AudioProcessor> crearOlimpo (const juce::File& vst3); // el plugin Olimpo dentro del de escritorio, en Coleccion.h
+
 // Lista de plugins que se pueden usar: los de dentro y los instalados
 struct Cargador
 {
     juce::AudioPluginFormatManager formatos; juce::File carpeta = instalador::carpetaVst3();
     Cargador() { formatos.addFormat (new juce::VST3PluginFormat()); }
 
-    static bool incluido (const String& tipo) { return tipo == "hefesto" || tipo == "polytheist" || tipo == "hermes" || tipo == "dioniso"; }
+    static bool incluido (const String& tipo) { return tipo == "hefesto" || tipo == "polytheist" || tipo == "hermes" || tipo == "dioniso" || tipo == "olimpo"; }
     bool disponible (const Producto& p) const { return p.propio ? ! p.malo : incluido (p.id) || instalador::mirar (carpeta, p).version.isNotEmpty(); }
 
     // Devuelve siempre una unidad; si no se pudo cargar queda vacia y "error" dice por que
@@ -153,6 +155,7 @@ struct Cargador
         else if (prod.id == "polytheist") u->p = polytheist::crear();
         else if (prod.id == "hermes") u->p = crearHermes();
         else if (prod.id == "dioniso") u->p = crearDioniso();
+        else if (prod.id == "olimpo") u->p = crearOlimpo (carpeta);
         else if (prod.propio)
         {
             const auto f = propios::archivo (prod.id); if (! f.exists()) { error = prod.nombre + tx (prod.delPc() ? " ya no está instalado en este PC." : " ya no está en tu carpeta."); return u; }
