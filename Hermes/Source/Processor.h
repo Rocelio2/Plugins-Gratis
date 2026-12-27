@@ -238,7 +238,8 @@ private:
             if (lo > 0) hablar (cModV, iVFormante, voc, [&] (const float* m, float* l, float* r)
             {
                 Timbre t; t.onda = (int) valor (iVOnda); t.unison = juce::roundToInt (valor (iVUnison)); t.detune = valor (iVDet) * 0.01f; t.sub = valor (iVSub) * 0.01f; t.ruido = 0; t.glide = valor (iVGlide) * 0.001f; t.vibrato = valor (iVVib) * 0.01f; portaV.sonar (nv, t, l, r, n);
-                const float aire = valor (iVRuido) * 0.01f; if (aire > 0) for (int i = 0; i < n; ++i) { l[i] = l[i] * (1.f - aire) + aire * 0.4f * (azar.nextFloat() * 2 - 1); r[i] = r[i] * (1.f - aire) + aire * 0.4f * (azar.nextFloat() * 2 - 1); }
+                const float aire = valor (iVRuido) * 0.01f; float hay = 0; for (float q : nv.vol) hay = juce::jmax (hay, q); // sin teclas, el vocoder calla; todo aire es un susurro y no las necesita
+                if (aire > 0.9f) hay = 1; hayNota += (float) (1.0 - std::exp (-n / (0.04 * sr))) * (hay - hayNota); const float soplo = 0.4f * aire * hayNota; if (aire > 0) for (int i = 0; i < n; ++i) { l[i] = l[i] * (1.f - aire) + soplo * (azar.nextFloat() * 2 - 1); r[i] = r[i] * (1.f - aire) + soplo * (azar.nextFloat() * 2 - 1); }
                 Vocoder::Ajuste a; a.bandas = juce::roundToInt (valor (iVBandas)); a.ataque = valor (iVAtaque) * 0.001f; a.soltar = valor (iVSoltar) * 0.001f; a.nitidez = valor (iVNitidez) * 0.01f; a.aire = valor (iVAire) * 0.01f; a.ancho = valor (iVAncho) * 0.01f; a.congela = valor (iVCongela) > 0.5f; a.fuerza = valor (iVFuerza) * 0.01f; vocoder.pasar (m, l, r, n, a); grupos[0].pasar (l, r, n, valor (iVDoble) * 0.01f, valor (iVCoro) * 0.01f);
             });
             if (lt > 0) hablar (cModT, iTFormante, tal, [&] (const float* m, float* l, float* r)
@@ -254,6 +255,6 @@ private:
     }
 
     std::array<std::atomic<float>*, kParams> crudo {}; GrabacionPtr clip, ultimo; std::vector<GrabacionPtr> guardadas; mutable juce::SpinLock cerrojo, cerrojoNotas; std::vector<Evento> melodia; juce::AudioBuffer<float> toma, voz, voc, tal, seca, modulador, entrada; bool copiado = false; int fijaPrueba = -1;
-    Cinta viva; Analizador oido; std::array<Cabeza, kCabezas> cabezas; std::array<std::unique_ptr<Espectro>, kCabezas> espectros; double corrige = 0, afinando = -99; bool antesMusica = false; Portador portaV, portaT; Vocoder vocoder; TalkBox talk; std::array<Grupo, 2> grupos; Efectos efectos; juce::Random azar { 5 }; int retraso = 3600, antes = 0, siguiendo = -1, candidata = -1, aguanta = 0, ultimaTecla = -1; double leePos = 0, reloj = 0, mediaViva = 150; std::array<int, 128> teclas {}; std::vector<int> orden; std::array<int, 8> ranura { -1, -1, -1, -1, -1, -1, -1, -1 };
+    Cinta viva; Analizador oido; std::array<Cabeza, kCabezas> cabezas; std::array<std::unique_ptr<Espectro>, kCabezas> espectros; double corrige = 0, afinando = -99; bool antesMusica = false; float hayNota = 0; Portador portaV, portaT; Vocoder vocoder; TalkBox talk; std::array<Grupo, 2> grupos; Efectos efectos; juce::Random azar { 5 }; int retraso = 3600, antes = 0, siguiendo = -1, candidata = -1, aguanta = 0, ultimaTecla = -1; double leePos = 0, reloj = 0, mediaViva = 150; std::array<int, 128> teclas {}; std::vector<int> orden; std::array<int, 8> ranura { -1, -1, -1, -1, -1, -1, -1, -1 };
 };
 }

@@ -56,14 +56,14 @@ public:
         const double w = std::tan (kPi * 2200.0 / fs), q = 0.7071, n = 1.0 / (1.0 + w / q + w * w); fb0 = w * w * n; fa1 = 2.0 * (w * w - 1.0) * n; fa2 = (1.0 - w / q + w * w) * n;
         maxTau = (int) (srLento / 62.0); minTau = juce::jmax (4, (int) (srLento / 900.0)); lento.assign (4096, 0.f); dif.assign ((size_t) maxTau + 2, 0.f); reiniciar();
     }
-    void reiniciar() { z1 = z2 = z3 = z4 = 0; leidas = 0; lentas = 0; proximo = 0; periodos.assign (4096, 0.f); hechos = vistos = 0; pico = 1.0e-7; cuantos = {}; hay = false; ultima = {}; pendiente = false; std::fill (lento.begin(), lento.end(), 0.f); }
+    void reiniciar() { z1 = z2 = z3 = z4 = c1 = c2 = 0; grave = 1.0 - std::exp (-2 * kPi * 55.0 / sr); leidas = 0; lentas = 0; proximo = 0; periodos.assign (4096, 0.f); hechos = vistos = 0; pico = 1.0e-7; cuantos = {}; hay = false; ultima = {}; pendiente = false; std::fill (lento.begin(), lento.end(), 0.f); }
 
     // Avanza todo lo que se pueda con lo escrito. fin: ya no llegara mas sonido
     void avanzar (Cinta& c, bool fin)
     {
         while (leidas < c.escritas || (fin && (double) leidas < (double) c.escritas + sr * 0.1))
         {
-            const double v = c.mono (leidas); const double a = fb0 * v + z1; z1 = 2 * fb0 * v - fa1 * a + z2; z2 = fb0 * v - fa2 * a; const double b = fb0 * a + z3; z3 = 2 * fb0 * a - fa1 * b + z4; z4 = fb0 * a - fa2 * b;
+            const double crudo = c.mono (leidas); c1 += grave * (crudo - c1); c2 += grave * (crudo - c1 - c2); const double v = crudo - c1 - c2; const double a = fb0 * v + z1; z1 = 2 * fb0 * v - fa1 * a + z2; z2 = fb0 * v - fa2 * a; const double b = fb0 * a + z3; z3 = 2 * fb0 * a - fa1 * b + z4; z4 = fb0 * a - fa2 * b;
             if (leidas % paso == 0) { lento[(size_t) (lentas & 4095)] = (float) b; ++lentas; if (lentas - proximo >= kVentana + maxTau) { mirar (proximo); proximo += kSalto; if (vistos - hechos > kVer) decidir(); } }
             ++leidas; if ((leidas & 63) == 0 || leidas >= c.escritas) poner (c, false);
         }
@@ -76,7 +76,7 @@ private:
     enum { kVentana = 260, kSalto = 48, kVer = 6, kCaminos = 5 }; struct Paso { float t = 0, coste = 0; int de = 0; };
     void mirar (juce::int64 desde)
     {
-        auto v = [this] (juce::int64 i) { return lento[(size_t) (i & 4095)]; }; double energia = 0; for (int i = 0; i < kVentana + maxTau; i += 2) { const double q = v (desde + i); energia += q * q; } energia /= 0.5 * (kVentana + maxTau); pico = juce::jmax (energia, pico * 0.9985); const bool flojo = energia < 1.0e-7 || energia < pico * 3.0e-5; // silencio
+        auto v = [this] (juce::int64 i) { return lento[(size_t) (i & 4095)]; }; double energia = 0; for (int i = 0; i < kVentana + maxTau; i += 2) { const double q = v (desde + i); energia += q * q; } energia /= 0.5 * (kVentana + maxTau); pico = juce::jmax (energia, pico * 0.9985); const bool flojo = energia < 1.0e-7 || energia < pico * 4.0e-4; // silencio
         double suma = 0; dif[0] = 1; for (int t = 1; t <= maxTau; ++t) { const juce::int64 a = desde + (maxTau - t) / 2; double d = 0; for (int i = 0; i < kVentana; ++i) { const double q = v (a + i) - v (a + i + t); d += q * q; } suma += d; dif[(size_t) t] = (float) (suma > 0 ? d * t / suma : 1.0); }
         std::array<Paso, kCaminos> ahora {}; int m = 1; ahora[0].coste = flojo ? 0.f : 0.42f;
         if (! flojo) for (int t = minTau + 1; t < maxTau - 1; ++t)
@@ -127,7 +127,7 @@ private:
         return de + (double) mejor + fino;
     }
 
-    double sr = 48000, srLento = 12000, fb0 = 0, fa1 = 0, fa2 = 0, z1 = 0, z2 = 0, z3 = 0, z4 = 0; int paso = 4, maxTau = 190, minTau = 13, hueco = 240;
+    double sr = 48000, srLento = 12000, fb0 = 0, fa1 = 0, fa2 = 0, z1 = 0, z2 = 0, z3 = 0, z4 = 0, c1 = 0, c2 = 0, grave = 0.007; int paso = 4, maxTau = 190, minTau = 13, hueco = 240;
     std::vector<float> lento, dif, periodos; std::array<std::array<Paso, kCaminos>, 16> caminos {}; std::array<int, 16> cuantos {}; double pico = 1.0e-7; juce::int64 leidas = 0, lentas = 0, proximo = 0, hechos = 0, vistos = 0; Marca ultima; bool hay = false, pendiente = false;
 };
 
