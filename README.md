@@ -8,7 +8,7 @@ Haz canciones completas con los plugins de esta página: pistas, piano roll, rit
 
 El plugin para tu DAW es distinto: una biblioteca con los 281 sonidos de todos los instrumentos, que puedes buscar, escuchar y tocar en capas.
 
-**[Descargar Olimpo para PC](../../releases/download/olimpo-v2.1.0/Olimpo-2.1.0-PC.zip)** · [Descargar el plugin para tu DAW](../../releases/download/olimpo-v2.1.0/Olimpo-2.1.0-VST3.zip) · [Cómo se usa](Launcher#cómo-se-usa)
+**[Descargar Olimpo para PC](../../releases/download/olimpo-v2.1.1/Olimpo-2.1.1-PC.zip)** · [Descargar el plugin para tu DAW](../../releases/download/olimpo-v2.1.1/Olimpo-2.1.1-VST3.zip) · [Cómo se usa](Launcher#cómo-se-usa)
 
 [![Olimpo](Launcher/captura.png)](Launcher)
 
@@ -46,7 +46,7 @@ Sampler que corta voces, canciones y ritmos en trozos y te deja tocarlos con el 
 
 Modulador de voz: tono, formante, velocidad, de hombre a mujer y al revés, vocoder, talk box, coros y voces de dios. Graba con tu micrófono y exporta en MP3.
 
-**[Descargar Hermes.exe](../../releases/download/hermes-v1.0.0/Hermes.exe)** · [Plugin VST3](../../releases/download/hermes-v1.0.0/Hermes-1.0.0-VST3.zip) · [Cómo se usa](Hermes#cómo-se-usa)
+**[Descargar Hermes.exe](../../releases/download/hermes-v1.1.0/Hermes.exe)** · [Plugin VST3](../../releases/download/hermes-v1.1.0/Hermes-1.1.0-VST3.zip) · [Cómo se usa](Hermes#cómo-se-usa)
 
 [![Hermes](Hermes/captura.png)](Hermes)
 

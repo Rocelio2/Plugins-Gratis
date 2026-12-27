@@ -11,7 +11,7 @@ Incluye, para Windows de 64 bits:
 - [Polytheist](../Polytheist) 3.1.0
 - [Hefesto](../Hefesto) 1.2.0
 - [Dioniso](../Dioniso) 1.1.0
-- [Hermes](../Hermes) 1.0.0
+- [Hermes](../Hermes) 1.1.0
 - [Synth Atenea](../SynthAtenea) 1.3.0
 - [Bajo Hades](../BajoHades) 1.3.0
 - [Retro Loki](../RetroLoki) 1.3.0

@@ -6,8 +6,8 @@ Un modulador de voz: cambia el tono, la formante y la velocidad, convierte una v
 
 ## Descarga
 
-- **Programa de escritorio:** descarga [Hermes.exe](../../../releases/download/hermes-v1.0.0/Hermes.exe) y ábrelo. Es un solo archivo y no se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
-- **Plugin para tu DAW:** descarga [Hermes 1.0.0 VST3](../../../releases/download/hermes-v1.0.0/Hermes-1.0.0-VST3.zip), extráelo y copia la carpeta `VST3/Hermes.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
+- **Programa de escritorio:** descarga [Hermes.exe](../../../releases/download/hermes-v1.1.0/Hermes.exe) y ábrelo. Es un solo archivo y no se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
+- **Plugin para tu DAW:** descarga [Hermes 1.1.0 VST3](../../../releases/download/hermes-v1.1.0/Hermes-1.1.0-VST3.zip), extráelo y copia la carpeta `VST3/Hermes.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
 
 ## Cómo se usa
 
