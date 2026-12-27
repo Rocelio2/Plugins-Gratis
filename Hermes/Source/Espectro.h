@@ -27,7 +27,7 @@ public:
     }
     void reiniciar() { for (auto& c : mezcla) std::fill (c.begin(), c.end(), 0.f); lista = false; }
     // tono y formante en veces; lo demas, como en Cabeza
-    void sumar (const Cinta& c, double p0, double v, const Orden& o, float* izq, float* der, int n)
+    template <class Lee> void sumar (const Lee& c, double p0, double v, const Orden& o, float* izq, float* der, int n)
     {
         const double t0 = (double) reloj; if (! lista) { lista = true; siguiente = reloj; nueva = true; }
         while (siguiente - N / 2 < reloj + n) { trama (c, p0 + ((double) siguiente - t0 - o.retraso) * v, juce::jlimit (0.2, 5.0, o.tono), juce::jlimit (0.3, 3.5, o.formante), o.ganancia * o.izq, o.ganancia * o.der); siguiente += H; }
@@ -35,7 +35,7 @@ public:
     }
 private:
     enum { kAnillo = 1 << 14 };
-    void trama (const Cinta& c, double p, double r, double f, float gi, float gd)
+    template <class Lee> void trama (const Lee& c, double p, double r, double f, float gi, float gd)
     {
         const int M = N / 2; for (int i = 0; i < N; ++i) { const auto k = (size_t) i; const double q = p + (i - M) * r, a = q - H * r; const float w = ventana[k]; re[k] = w * c.leer (0, q); im[k] = w * c.leer (1, q); r0[k] = 0.5f * w * (c.leer (0, a) + c.leer (1, a)); i0[k] = 0.f; }
         fft.hacer (re.data(), im.data(), false); fft.hacer (r0.data(), i0.data(), false); float suma = 0;

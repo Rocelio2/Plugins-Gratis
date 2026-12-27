@@ -148,7 +148,7 @@ public:
     void reiniciar() { for (auto& c : mezcla) std::fill (c.begin(), c.end(), 0.f); lista = false; anterior = -1; ultimo = -1e9; vuelta = false; }
 
     // Suma n muestras. p0: punto de la cinta que corresponde a la primera; v: cuanto avanza la cinta por muestra
-    void sumar (const Cinta& c, double p0, double v, const Orden& o, float* izq, float* der, int n, juce::Random& azar)
+    template <class Lee> void sumar (const Lee& c, double p0, double v, const Orden& o, float* izq, float* der, int n, juce::Random& azar)
     {
         const double t0 = (double) reloj; const float tope = (float) fs * 0.0053f;
         const bool neutra = v == 1.0 && o.tono == 1.0 && o.fijo <= 0 && o.entonacion == 1.0; if (! lista) { lista = true; siguiente = t0 + 32; }
@@ -175,7 +175,7 @@ public:
 private:
     enum { kAnillo = 1 << 14 };
     static float campana (double x) { static const auto t = [] { std::array<float, 1026> r {}; for (int i = 0; i < 1026; ++i) r[(size_t) i] = (float) (0.5 - 0.5 * std::cos (kPi * juce::jmin (1.0, i / 1024.0))); return r; }(); const double q = juce::jlimit (0.0, 1.0, x) * 1024.0; const int i = (int) q; return t[(size_t) i] + (float) (q - i) * (t[(size_t) i + 1] - t[(size_t) i]); }
-    void trozo (const Cinta& c, double pos, double f, double en, double a, double z, float gi, float gd)
+    template <class Lee> void trozo (const Lee& c, double pos, double f, double en, double a, double z, float gi, float gd)
     {
         const auto desde = (juce::int64) std::ceil (en - a), hasta = (juce::int64) std::floor (en + z);
         for (auto i = desde; i <= hasta; ++i)

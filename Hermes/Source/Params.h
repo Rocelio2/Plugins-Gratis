@@ -7,8 +7,8 @@ namespace hermes
 {
 inline juce::String tx (const char* s) { return juce::String::fromUTF8 (s); }
 
-enum Unidad { uPor, uSt, uCent, uDb, uMs, uHz, uPan, uCuantos, uLista, uSiNo, uNota, uVel };
-enum Hoja { hVoz, hVocoder, hTalk, hNotas, hEfectos, hMezcla, hVoces, hEspacio };
+enum Unidad { uPor, uSt, uCent, uDb, uMs, uHz, uPan, uCuantos, uLista, uSiNo, uNota, uVel, uMezcla, uOn };
+enum Hoja { hVoz, hVocoder, hTalk, hNotas, hEfectos, hMezcla, hVoces, hEspacio, hPulir };
 struct Def { const char* id; const char* nombre; float min, max, def, centro; Unidad u; Hoja hoja; const char* grupo; const char* ayuda; const char* lista = ""; };
 
 enum Id {
@@ -20,7 +20,12 @@ enum Id {
     iRobot, iRobotHz, iRadio, iSat, iGraves, iAgudos, iComp, iTemb, iTembV, iDMix, iDt, iDfb, iPing, iRMix, iRTam, iRBrillo,
     iLVoz, iLVoc, iLTalk, iLSeca, iPVoz, iPVoc, iPTalk, iPSeca, iVol,
     // Los nuevos, siempre al final: Olimpo recuerda las automatizaciones por su posicion
-    iAfina, iAfinaV, iMotor, iVFuerza, iPuerta, iEses, iFiltro, iFiltroM, iBits, iTarta, iTartaV, iChorus, iFlanger, iPhaser, iAnchoE, iRTipo, iRPre, iRBrilla, iRAparta, kParams };
+    iAfina, iAfinaV, iMotor, iVFuerza, iPuerta, iEses, iFiltro, iFiltroM, iBits, iTarta, iTartaV, iChorus, iFlanger, iPhaser, iAnchoE, iRTipo, iRPre, iRBrilla, iRAparta,
+    // i: ajustes, iM: mezcla de cada efecto, o: encendido
+    iLimpia, iLimpiaA, iLimpiaM, oLimpia, oVoz, iMVoz, oAfina, oDoble, oCoro, oOct, oLVoz, oLVoc, oLTalk, oLSeca, iMVoc, iMTalk,
+    oRobot, iMRobot, oRadio, iMRadio, oSat, iMSat, oEq, iMEq, oComp, iMComp, oTemb, iMTemb, oPuerta, iMPuerta, oEses, iMEses,
+    oFiltro, iMFiltro, oBits, iMBits, oTarta, iMTarta, oChorus, iMChorus, oFlanger, iMFlanger, oPhaser, iMPhaser, oDelay, oReverb,
+    oAncho, iPCorte, iPCuerpo, iPCaja, iPPres, iPAire, oPEq, iPEqM, iPComp, iPCompV, iPCompG, oPComp, iPCompM, iApaga, kParams };
 
 inline const Def kDefs[kParams] {
     { "tono", "Tono", -24, 24, 0, 0, uSt, hVoz, "Voz", "Más grave o más aguda, sin cambiar la velocidad" },
@@ -42,12 +47,12 @@ inline const Def kDefs[kParams] {
     { "abajo", "Octava abajo", 0, 100, 0, 0, uPor, hVoces, "Voces", "Una sombra grave debajo de tu voz: autoridad divina" },
     { "arriba", "Octava arriba", 0, 100, 0, 0, uPor, hVoces, "Voces", "Un brillo agudo encima de tu voz" },
 
-    { "vbandas", "Bandas", 8, 40, 28, 0, uCuantos, hVocoder, "Vocoder", "Pocas: robot antiguo. Muchas: se entiende mejor" },
+    { "vbandas", "Bandas", 8, 40, 32, 0, uCuantos, hVocoder, "Vocoder", "Pocas: robot antiguo. Muchas: se entiende mejor" },
     { "vformante", "Formante", -12, 12, 0, 0, uSt, hVocoder, "Vocoder", "Tamaño de la garganta del vocoder" },
     { "vataque", "Ataque", 1, 100, 2, 15, uMs, hVocoder, "Vocoder", "Lo que tarda en abrirse cada sílaba" },
-    { "vsoltar", "Soltar", 5, 800, 14, 80, uMs, hVocoder, "Vocoder", "Lo que tarda en cerrarse. Alto: se derrite" },
-    { "vnitidez", "Nitidez", 0, 100, 30, 0, uPor, hVocoder, "Vocoder", "Marca más unas vocales de otras" },
-    { "vaire", "Eses", 0, 100, 60, 0, uPor, hVocoder, "Vocoder", "Deja pasar las eses y las tes para que se entienda" },
+    { "vsoltar", "Soltar", 5, 800, 5, 80, uMs, hVocoder, "Vocoder", "Lo que tarda en cerrarse. Alto: se derrite" },
+    { "vnitidez", "Nitidez", 0, 100, 20, 0, uPor, hVocoder, "Vocoder", "Marca más unas vocales de otras" },
+    { "vaire", "Eses", 0, 100, 70, 0, uPor, hVocoder, "Vocoder", "Deja pasar las eses y las tes para que se entienda" },
     { "vcongela", "Congelar", 0, 1, 0, 0, uSiNo, hVocoder, "Vocoder", "Se queda con la vocal que suena ahora" },
     { "vonda", "Sonido", 0, 4, 0, 0, uLista, hVocoder, "Sonido del teclado", "La onda que habla", "Sierra|Cuadrada|Pulso fino|Sierra y cuadrada|Órgano" },
     { "vunison", "Capas", 1, 7, 3, 0, uCuantos, hVocoder, "Sonido del teclado", "Copias de cada nota" },
@@ -91,11 +96,11 @@ inline const Def kDefs[kParams] {
     { "comp", "Compresor", 0, 100, 0, 0, uPor, hEfectos, "Carácter", "Iguala lo flojo y lo fuerte" },
     { "temb", "Trémolo", 0, 100, 0, 0, uPor, hEfectos, "Carácter", "El volumen sube y baja" },
     { "tembv", "Vel. trémolo", 0.5f, 20, 5, 5, uHz, hEfectos, "Carácter", "Rapidez del trémolo" },
-    { "dmix", "Delay", 0, 100, 0, 0, uPor, hEspacio, "Delay", "Volumen de las repeticiones" },
+    { "dmix", "Delay", 0, 100, 0, 0, uPor, hEspacio, "Delay", "Cuánto se oye de las repeticiones y cuánto de la voz seca" },
     { "dt", "Tiempo", 20, 1500, 350, 350, uMs, hEspacio, "Delay", "Separación entre repeticiones" },
     { "dfb", "Repeticiones", 0, 92, 35, 0, uPor, hEspacio, "Delay", "Cuántas veces se repite" },
     { "ping", "De lado a lado", 0, 1, 0, 0, uSiNo, hEspacio, "Delay", "Las repeticiones saltan de izquierda a derecha" },
-    { "rmix", "Reverb", 0, 100, 0, 0, uPor, hEspacio, "Reverb", "Cuánta sala se oye" },
+    { "rmix", "Reverb", 0, 100, 0, 0, uPor, hEspacio, "Reverb", "Cuánto se oye de la sala y cuánto de la voz seca" },
     { "rtam", "Tamaño", 0, 100, 50, 0, uPor, hEspacio, "Reverb", "De un cuarto a un templo" },
     { "rbrillo", "Brillo", 0, 100, 45, 0, uPor, hEspacio, "Reverb", "Oscura o brillante" },
 
@@ -113,7 +118,7 @@ inline const Def kDefs[kParams] {
     { "afinav", "Tarda", 0, 400, 40, 60, uMs, hVoz, "Afinar", "0: salta de nota en nota, muy robótico. Alto: se nota poco" },
     { "motor", "Tipo de audio", 0, 2, 0, 0, uLista, hVoz, "Afinar", "Una voz sola se cambia mejor de una forma, y una canción o varias voces, de otra", "Automático|Voz sola|Con música" },
     { "vfuerza", "Claridad", 0, 100, 80, 0, uPor, hVocoder, "Entender", "Iguala el sonido del teclado para que se entiendan todas las letras. Bajo: más oscuro y antiguo" },
-    { "puerta", "Quitar ruido", 0, 100, 0, 0, uPor, hEfectos, "Limpiar y destrozar", "Calla el ruido de fondo cuando no hablas" },
+    { "puerta", "Puerta", 0, 100, 0, 0, uPor, hEfectos, "Limpiar y destrozar", "Calla del todo cuando no hablas. Para limpiar mientras hablas, usa Limpiar ruido en la pestaña Voz" },
     { "eses", "Suavizar eses", 0, 100, 0, 0, uPor, hEfectos, "Limpiar y destrozar", "Baja las eses que molestan" },
     { "filtro", "Filtro", -100, 100, 0, 0, uPor, hEfectos, "Limpiar y destrozar", "A la izquierda quita agudos, a la derecha quita graves" },
     { "filtrom", "Mover filtro", 0, 100, 0, 0, uPor, hEfectos, "Limpiar y destrozar", "El filtro va y viene solo" },
@@ -128,8 +133,68 @@ inline const Def kDefs[kParams] {
     { "rpre", "Separación", 0, 200, 0, 0, uMs, hEspacio, "Color de la reverb", "La reverb espera un poco y la voz queda delante" },
     { "rshim", "Brillo celestial", 0, 100, 0, 0, uPor, hEspacio, "Color de la reverb", "La cola sube una octava, como un coro lejano" },
     { "rduck", "Apartarse", 0, 100, 0, 0, uPor, hEspacio, "Color de la reverb", "La reverb baja mientras hablas y sale al callar" },
+    { "limpia", "Limpiar", 0, 100, 0, 0, uPor, hVoz, "Limpiar ruido", "Quita el ruido de fondo: ventilador, soplido, calle. 60 % suele bastar" },
+    { "limpiaa", "Cuidar agudos", 0, 100, 60, 0, uPor, hVoz, "Limpiar ruido", "Devuelve el brillo de la voz que la limpieza se llevaría" },
+    { "mz_limpia", "Limpiar ruido: mezcla", 0, 100, 100, 0, uMezcla, hVoz, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_limpia", "Limpiar ruido: encendido", 0, 1, 1, 0, uOn, hVoz, "", "Enciende o apaga esta parte" },
+    { "on_voz", "Cambio de voz: encendido", 0, 1, 1, 0, uOn, hVoz, "", "Enciende o apaga esta parte" },
+    { "mz_voz", "Cambio de voz: mezcla", 0, 100, 100, 0, uMezcla, hVoz, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_afina", "Afinar: encendido", 0, 1, 1, 0, uOn, hVoz, "", "Enciende o apaga esta parte" },
+    { "on_doble", "Doble voz: encendido", 0, 1, 1, 0, uOn, hVoces, "", "Enciende o apaga esta parte" },
+    { "on_coro", "Coro: encendido", 0, 1, 1, 0, uOn, hVoces, "", "Enciende o apaga esta parte" },
+    { "on_oct", "Octavas: encendido", 0, 1, 1, 0, uOn, hVoces, "", "Enciende o apaga esta parte" },
+    { "on_lvoz", "Canal de voz: encendido", 0, 1, 1, 0, uOn, hMezcla, "", "Enciende o apaga esta parte" },
+    { "on_lvoc", "Vocoder: encendido", 0, 1, 1, 0, uOn, hMezcla, "", "Enciende o apaga esta parte" },
+    { "on_ltalk", "Talk box: encendido", 0, 1, 1, 0, uOn, hMezcla, "", "Enciende o apaga esta parte" },
+    { "on_lseca", "Original: encendido", 0, 1, 1, 0, uOn, hMezcla, "", "Enciende o apaga esta parte" },
+    { "mz_voc", "Vocoder: mezcla", 0, 100, 100, 0, uMezcla, hVocoder, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "mz_talk", "Talk box: mezcla", 0, 100, 100, 0, uMezcla, hTalk, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_robot", "Metálico: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_robot", "Metálico: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_radio", "Megáfono: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_radio", "Megáfono: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_sat", "Saturación: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_sat", "Saturación: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_eq", "Graves y agudos: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_eq", "Graves y agudos: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_comp", "Compresor: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_comp", "Compresor: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_temb", "Trémolo: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_temb", "Trémolo: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_puerta", "Puerta: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_puerta", "Puerta: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_eses", "Suavizar eses: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_eses", "Suavizar eses: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_filtro", "Filtro: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_filtro", "Filtro: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_bits", "Lo-fi: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_bits", "Lo-fi: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_tarta", "Tartamudeo: encendido", 0, 1, 1, 0, uOn, hEfectos, "", "Enciende o apaga esta parte" },
+    { "mz_tarta", "Tartamudeo: mezcla", 0, 100, 100, 0, uMezcla, hEfectos, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_chorus", "Chorus: encendido", 0, 1, 1, 0, uOn, hEspacio, "", "Enciende o apaga esta parte" },
+    { "mz_chorus", "Chorus: mezcla", 0, 100, 100, 0, uMezcla, hEspacio, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_flanger", "Flanger: encendido", 0, 1, 1, 0, uOn, hEspacio, "", "Enciende o apaga esta parte" },
+    { "mz_flanger", "Flanger: mezcla", 0, 100, 100, 0, uMezcla, hEspacio, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_phaser", "Phaser: encendido", 0, 1, 1, 0, uOn, hEspacio, "", "Enciende o apaga esta parte" },
+    { "mz_phaser", "Phaser: mezcla", 0, 100, 100, 0, uMezcla, hEspacio, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "on_delay", "Delay: encendido", 0, 1, 1, 0, uOn, hEspacio, "", "Enciende o apaga esta parte" },
+    { "on_reverb", "Reverb: encendido", 0, 1, 1, 0, uOn, hEspacio, "", "Enciende o apaga esta parte" },
+    { "on_ancho", "Ancho total: encendido", 0, 1, 1, 0, uOn, hEspacio, "", "Enciende o apaga esta parte" },
+    { "pcorte", "Quitar retumbe", 20, 200, 20, 80, uHz, hPulir, "Ecualizador", "Quita los golpes y el ruido grave por debajo de la voz. 20 Hz: no quita nada" },
+    { "pcuerpo", "Cuerpo", -9, 9, 0, 0, uDb, hPulir, "Ecualizador", "Voz más llena o más delgada" },
+    { "pcaja", "Caja", -9, 9, 0, 0, uDb, hPulir, "Ecualizador", "Bájalo si la voz suena encerrada o embarrada" },
+    { "ppres", "Presencia", -9, 9, 0, 0, uDb, hPulir, "Ecualizador", "Acerca la voz y se entienden mejor las palabras" },
+    { "paire", "Aire", -9, 9, 0, 0, uDb, hPulir, "Ecualizador", "Brillo fino, por encima de todo" },
+    { "on_peq", "Ecualizador final: encendido", 0, 1, 1, 0, uOn, hPulir, "", "Enciende o apaga esta parte" },
+    { "mz_peq", "Ecualizador final: mezcla", 0, 100, 100, 0, uMezcla, hPulir, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "pcomp", "Cantidad", 0, 100, 0, 0, uPor, hPulir, "Compresor", "Acerca lo flojo a lo fuerte. Es suave a propósito: nunca aprieta más de 6 dB" },
+    { "pcompv", "Rapidez", 0, 100, 50, 0, uPor, hPulir, "Compresor", "Lento: natural. Rápido: más firme" },
+    { "pcompg", "Volumen", -6, 6, 0, 0, uDb, hPulir, "Compresor", "Volumen después del compresor" },
+    { "on_pcomp", "Compresor final: encendido", 0, 1, 1, 0, uOn, hPulir, "", "Enciende o apaga esta parte" },
+    { "mz_pcomp", "Compresor final: mezcla", 0, 100, 100, 0, uMezcla, hPulir, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
+    { "apaga", "Apagar todo", 0, 1, 0, 0, uSiNo, hMezcla, "", "Se oye tu voz tal cual, sin nada. Vuelve a pulsar y todo queda como estaba" },
 };
-inline bool esEntero (Unidad u) { return u == uLista || u == uSiNo || u == uCuantos || u == uNota; }
+inline bool esEntero (Unidad u) { return u == uLista || u == uSiNo || u == uCuantos || u == uNota || u == uOn; }
 inline int buscarParam (const juce::String& id) { static const auto m = [] { std::map<juce::String, int> r; for (int i = 0; i < kParams; ++i) r[kDefs[i].id] = i; return r; }(); const auto i = m.find (id); return i == m.end() ? -1 : i->second; }
 inline juce::StringArray opciones (int i) { return juce::StringArray::fromTokens (tx (kDefs[i].lista), "|", {}); }
 inline juce::String nombreNota (int n) { return tx (kDefs[iNTono].lista).isEmpty() ? juce::String() : opciones (iNTono)[((n % 12) + 12) % 12] + juce::String (n / 12 - 2); }
@@ -146,7 +211,7 @@ inline juce::String texto (int i, float v)
         case uPan: { const int n = juce::roundToInt (std::abs (v)); return n == 0 ? S ("Centro") : (v < 0 ? "Izq " : "Der ") + S (n); }
         case uCuantos: return S (juce::roundToInt (v));
         case uLista: return opciones (i)[juce::roundToInt (v)];
-        case uSiNo: return v > 0.5f ? tx ("Sí") : S ("No");
+        case uSiNo: case uOn: return v > 0.5f ? tx ("Sí") : S ("No");
         case uNota: return nombreNota (juce::roundToInt (v));
         default: return S (juce::roundToInt (v)) + " %";
     }
@@ -246,7 +311,32 @@ inline const std::vector<Preset>& presets()
         { "Más talk box", "Fiesta de barrio", "lvoz=-60 ltalk=0 tonda=3 tpoli=1 nacorde=6 tglide=40 tvib=18 tcoro=35 tdoble=35 tcons=45 comp=45 dmix=10 dt=250 rmix=12 rtipo=2" },
         { "Más talk box", "Solo con tubo", "lvoz=-60 ltalk=0 tonda=2 tglide=90 tvib=35 tvibv=6 ttubo=60 tbocina=70 tboca=90 noct=1 nacorde=0 sat=22 dmix=20 dt=380 dfb=32 rmix=14" },
         { "Más talk box", "Tubo suave", "lvoz=-60 ltalk=0 tonda=1 tglide=80 tvib=12 ttubo=30 tbocina=10 tcons=30 tcoro=30 chorus=20 rmix=26 rtam=65 rtipo=2" },
+        { "Vocoder para hombre", "Robot que se entiende", "lvoz=-60 lvoc=0 vonda=0 vunison=1 vdet=0 vsub=10 vcoro=0 vdoble=0 vancho=10 vaire=80 nacorde=0 comp=35" },
+        { "Vocoder para hombre", "Barítono eléctrico", "lvoz=-60 lvoc=0 vonda=3 vunison=3 vdet=18 vsub=35 vcoro=15 vancho=30 vaire=75 nacorde=1 graves=2 comp=40 rmix=8 rtipo=2" },
+        { "Vocoder para hombre", "Acordes de medianoche", "lvoz=-60 lvoc=0 vonda=0 vunison=3 vdet=22 vcoro=25 vancho=50 vaire=80 nacorde=8 comp=35 rmix=16 rtam=55 rtipo=2" },
+        { "Vocoder para hombre", "Robot y tu voz", "lvoz=-60 lvoc=0 mz_voc=65 vonda=0 vunison=3 vdet=15 vcoro=10 vancho=30 nacorde=2 comp=40 rmix=8 rtipo=2" },
+        { "Vocoder para hombre", "Gigante de metal", "lvoz=-60 lvoc=0 vonda=1 vunison=3 vdet=20 vsub=70 vformante=-2.5 noct=-1 nacorde=0 vaire=70 graves=3 comp=45 rmix=14 rtam=70" },
+        { "Vocoder para mujer", "Androide clara", "lvoz=-60 lvoc=0 vonda=0 vunison=3 vdet=12 vsub=25 vcoro=0 vdoble=0 vancho=15 vaire=80 noct=-1 nacorde=0 agudos=1 comp=35" },
+        { "Vocoder para mujer", "Coro de cristal", "lvoz=-60 lvoc=0 vonda=0 vunison=5 vdet=28 vcoro=35 vdoble=30 vancho=60 vaire=80 noct=-1 nacorde=8 comp=35 rmix=22 rtam=65 rtipo=2" },
+        { "Vocoder para mujer", "Contralto eléctrica", "lvoz=-60 lvoc=0 vonda=3 vunison=3 vdet=18 vsub=45 vformante=-1 vaire=75 noct=-1 nacorde=1 graves=2 comp=40 rmix=8 rtipo=2" },
+        { "Vocoder para mujer", "Sirena digital", "lvoz=-60 lvoc=0 vonda=2 vunison=5 vdet=25 vsub=30 vcoro=30 vancho=55 vaire=80 noct=-1 nacorde=6 comp=35 rmix=30 rtam=75 rtipo=2 dmix=12 dt=360" },
+        { "Vocoder para mujer", "Androide y tu voz", "lvoz=-60 lvoc=0 mz_voc=65 vonda=0 vunison=3 vdet=15 vsub=20 vcoro=10 vancho=30 noct=-1 nacorde=2 comp=40 rmix=8 rtipo=2" },
+        { "Talk box para hombre", "Tubo claro", "lvoz=-60 ltalk=0 tonda=0 tglide=45 tvib=10 toctava=20 tcoro=0 tancho=10 tcons=45 nacorde=0 comp=40" },
+        { "Talk box para hombre", "Funk de calle", "lvoz=-60 ltalk=0 tonda=3 tglide=60 tvib=20 toctava=30 tcoro=15 tcons=45 nacorde=0 comp=45 rmix=8 rtipo=3" },
+        { "Talk box para hombre", "Grave y gordo", "lvoz=-60 ltalk=0 tonda=1 tglide=80 tvib=14 toctava=60 tformante=-1.5 noct=-1 tcons=45 nacorde=0 graves=3 comp=45" },
+        { "Talk box para hombre", "Estribillo con acordes", "lvoz=-60 ltalk=0 tonda=0 tpoli=1 tglide=30 tvib=10 toctava=20 tcoro=25 tdoble=25 tancho=50 tcons=50 nacorde=8 comp=40 rmix=14 rtipo=2" },
+        { "Talk box para mujer", "Tubo dulce", "lvoz=-60 ltalk=0 tonda=0 tglide=45 tvib=12 toctava=35 tcoro=0 tancho=10 tcons=45 ttubo=30 noct=-1 nacorde=0 comp=40" },
+        { "Talk box para mujer", "Diva del tubo", "lvoz=-60 ltalk=0 tonda=3 tglide=65 tvib=24 toctava=40 tcoro=20 tcons=45 noct=-1 nacorde=0 agudos=1 comp=45 rmix=14 rtam=55 rtipo=2" },
+        { "Talk box para mujer", "Funk brillante", "lvoz=-60 ltalk=0 tonda=2 tglide=50 tvib=18 toctava=45 tcoro=20 tdoble=20 tancho=40 tcons=45 noct=-1 nacorde=0 comp=45 rmix=8 rtipo=3" },
+        { "Talk box para mujer", "Coro de tubos", "lvoz=-60 ltalk=0 tonda=0 tpoli=1 tglide=30 tvib=10 toctava=30 tcoro=30 tdoble=30 tancho=60 tcons=50 noct=-1 nacorde=8 comp=40 rmix=16 rtipo=2" },
+        { "Limpiar", "Quitar el ruido", "limpia=60 limpiaa=60" },
+        { "Limpiar", "Mucho ruido", "limpia=85 limpiaa=70" },
+        { "Limpiar", "Voz limpia y cerca", "limpia=60 limpiaa=65 eses=25 comp=35 agudos=1" },
+        { "Limpiar", "Podcast", "limpia=55 limpiaa=60 eses=30 comp=45 graves=2 agudos=2" },
     };
     return l;
 }
+// Los del repaso final, que no tocan lo demas
+inline const std::vector<Preset>& presetsEq() { static const std::vector<Preset> l { { "", "Natural", "pcorte=80 pcuerpo=0 pcaja=-1.5 ppres=1 paire=1" }, { "", "Clara", "pcorte=90 pcuerpo=-1 pcaja=-2.5 ppres=3 paire=2" }, { "", "Cálida", "pcorte=70 pcuerpo=2.5 pcaja=-1 ppres=0 paire=-1" }, { "", "Voz de hombre", "pcorte=80 pcuerpo=1.5 pcaja=-3 ppres=2.5 paire=1.5" }, { "", "Voz de mujer", "pcorte=110 pcuerpo=1 pcaja=-2 ppres=1.5 paire=2.5" }, { "", "Radio", "pcorte=80 pcuerpo=3.5 pcaja=-3 ppres=3.5 paire=1.5" }, { "", "Menos encerrada", "pcorte=100 pcuerpo=0 pcaja=-5 ppres=1.5 paire=1" }, { "", "Con aire", "pcorte=100 pcuerpo=0 pcaja=-1.5 ppres=1 paire=4.5" } }; return l; }
+inline const std::vector<Preset>& presetsComp() { static const std::vector<Preset> l { { "", "Casi nada", "pcomp=18 pcompv=40 pcompg=0" }, { "", "Suave", "pcomp=35 pcompv=45 pcompg=0" }, { "", "Para hablar", "pcomp=50 pcompv=60 pcompg=0" }, { "", "Para cantar", "pcomp=45 pcompv=30 pcompg=0" }, { "", "Cerca y firme", "pcomp=75 pcompv=70 pcompg=0.5" } }; return l; }
 }
