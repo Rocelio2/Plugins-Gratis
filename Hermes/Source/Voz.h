@@ -45,7 +45,8 @@ private:
     std::array<std::vector<float>, 2> x; std::vector<Marca> marcas; juce::int64 mascara = 0, mascaraMarcas = 0;
 };
 
-// Busca el tono (YIN sobre una copia a 12 kHz) y va dejando las marcas
+// Busca el tono (YIN sobre una copia a 12 kHz) y va dejando las marcas.
+// En cada momento hay varios tonos posibles: se queda con el camino mas seguido, mirando un poco por delante, para que no dude con voces reales
 class Analizador
 {
 public:
@@ -55,7 +56,7 @@ public:
         const double w = std::tan (kPi * 2200.0 / fs), q = 0.7071, n = 1.0 / (1.0 + w / q + w * w); fb0 = w * w * n; fa1 = 2.0 * (w * w - 1.0) * n; fa2 = (1.0 - w / q + w * w) * n;
         maxTau = (int) (srLento / 62.0); minTau = juce::jmax (4, (int) (srLento / 900.0)); lento.assign (4096, 0.f); dif.assign ((size_t) maxTau + 2, 0.f); reiniciar();
     }
-    void reiniciar() { z1 = z2 = z3 = z4 = 0; leidas = 0; lentas = 0; proximo = 0; periodos.assign (4096, 0.f); hechos = 0; hay = false; ultima = {}; pendiente = false; std::fill (lento.begin(), lento.end(), 0.f); }
+    void reiniciar() { z1 = z2 = z3 = z4 = 0; leidas = 0; lentas = 0; proximo = 0; periodos.assign (4096, 0.f); hechos = vistos = 0; pico = 1.0e-7; cuantos = {}; hay = false; ultima = {}; pendiente = false; std::fill (lento.begin(), lento.end(), 0.f); }
 
     // Avanza todo lo que se pueda con lo escrito. fin: ya no llegara mas sonido
     void avanzar (Cinta& c, bool fin)
@@ -63,25 +64,36 @@ public:
         while (leidas < c.escritas || (fin && (double) leidas < (double) c.escritas + sr * 0.1))
         {
             const double v = c.mono (leidas); const double a = fb0 * v + z1; z1 = 2 * fb0 * v - fa1 * a + z2; z2 = fb0 * v - fa2 * a; const double b = fb0 * a + z3; z3 = 2 * fb0 * a - fa1 * b + z4; z4 = fb0 * a - fa2 * b;
-            if (leidas % paso == 0) { lento[(size_t) (lentas & 4095)] = (float) b; ++lentas; if (lentas - proximo >= kVentana + maxTau) { periodos[(size_t) (hechos & 4095)] = estimar (proximo) * (float) paso; ++hechos; proximo += kSalto; } }
+            if (leidas % paso == 0) { lento[(size_t) (lentas & 4095)] = (float) b; ++lentas; if (lentas - proximo >= kVentana + maxTau) { mirar (proximo); proximo += kSalto; if (vistos - hechos > kVer) decidir(); } }
             ++leidas; if ((leidas & 63) == 0 || leidas >= c.escritas) poner (c, false);
         }
-        if (fin) { poner (c, true); if (pendiente) { ultima.despues = juce::jmax (16.f, (float) ((double) c.escritas - ultima.pos)); c.marcar (ultima); pendiente = false; } }
+        if (fin) { while (hechos < vistos) decidir(); poner (c, true); if (pendiente) { ultima.despues = juce::jmax (16.f, (float) ((double) c.escritas - ultima.pos)); c.marcar (ultima); pendiente = false; } }
     }
     // Periodo en muestras en ese punto; 0 si no hay tono
     float periodoEn (double pos) const { if (hechos == 0) return 0; const auto k = juce::jlimit (juce::jmax ((juce::int64) 0, hechos - 4000), hechos - 1, (juce::int64) std::floor ((pos / paso - (kVentana + maxTau) * 0.5) / kSalto + 0.5)); return periodos[(size_t) (k & 4095)]; }
 
 private:
-    enum { kVentana = 260, kSalto = 48 };
-    float estimar (juce::int64 desde)
+    enum { kVentana = 260, kSalto = 48, kVer = 6, kCaminos = 5 }; struct Paso { float t = 0, coste = 0; int de = 0; };
+    void mirar (juce::int64 desde)
     {
-        auto v = [this] (juce::int64 i) { return lento[(size_t) (i & 4095)]; }; double energia = 0; for (int i = 0; i < kVentana + maxTau; i += 2) { const double q = v (desde + i); energia += q * q; }
-        if (energia / (0.5 * (kVentana + maxTau)) < 1.0e-7) return 0; // silencio
+        auto v = [this] (juce::int64 i) { return lento[(size_t) (i & 4095)]; }; double energia = 0; for (int i = 0; i < kVentana + maxTau; i += 2) { const double q = v (desde + i); energia += q * q; } energia /= 0.5 * (kVentana + maxTau); pico = juce::jmax (energia, pico * 0.9985); const bool flojo = energia < 1.0e-7 || energia < pico * 3.0e-5; // silencio
         double suma = 0; dif[0] = 1; for (int t = 1; t <= maxTau; ++t) { const juce::int64 a = desde + (maxTau - t) / 2; double d = 0; for (int i = 0; i < kVentana; ++i) { const double q = v (a + i) - v (a + i + t); d += q * q; } suma += d; dif[(size_t) t] = (float) (suma > 0 ? d * t / suma : 1.0); }
-        int mejor = -1; for (int t = minTau; t < maxTau; ++t) if (dif[(size_t) t] < 0.16f) { while (t + 1 < maxTau && dif[(size_t) t + 1] < dif[(size_t) t]) ++t; mejor = t; break; }
-        if (mejor < 0) { int m = minTau; for (int t = minTau; t < maxTau; ++t) if (dif[(size_t) t] < dif[(size_t) m]) m = t; if (dif[(size_t) m] < 0.36f) mejor = m; }
-        if (mejor <= minTau || mejor >= maxTau - 1) return 0;
-        const float a = dif[(size_t) mejor - 1], b = dif[(size_t) mejor], c = dif[(size_t) mejor + 1], q = a - 2 * b + c; return (float) mejor + (q > 1e-9f ? juce::jlimit (-0.5f, 0.5f, 0.5f * (a - c) / q) : 0.f);
+        std::array<Paso, kCaminos> ahora {}; int m = 1; ahora[0].coste = flojo ? 0.f : 0.42f;
+        if (! flojo) for (int t = minTau + 1; t < maxTau - 1; ++t)
+        {
+            const float a = dif[(size_t) t - 1], b = dif[(size_t) t], c = dif[(size_t) t + 1]; if (! (b < a && b <= c && b < 0.75f)) continue; const float q = a - 2 * b + c, mueve = q > 1e-9f ? juce::jlimit (-0.5f, 0.5f, 0.5f * (a - c) / q) : 0.f;
+            Paso x; x.t = (float) t + mueve; x.coste = juce::jmax (0.f, b - 0.25f * (a - c) * mueve) + 0.03f * std::log2 (x.t / (float) minTau); if (m < kCaminos) ahora[(size_t) m++] = x; else { int peor = 1; for (int k = 2; k < kCaminos; ++k) if (ahora[(size_t) k].coste > ahora[(size_t) peor].coste) peor = k; if (x.coste < ahora[(size_t) peor].coste) ahora[(size_t) peor] = x; }
+        }
+        if (vistos > 0) for (int k = 0; k < m; ++k)
+        {
+            auto& x = ahora[(size_t) k]; const auto& previo = caminos[(size_t) ((vistos - 1) & 15)]; float menos = 1e9f; for (int q = 0; q < cuantos[(size_t) ((vistos - 1) & 15)]; ++q) { const auto& y = previo[(size_t) q]; const float cambia = (y.t > 0) != (x.t > 0) ? 0.22f : x.t > 0 ? juce::jmin (1.1f, 1.6f * std::abs (std::log2 (x.t / y.t))) : 0.f; if (y.coste + cambia < menos) { menos = y.coste + cambia; x.de = q; } } x.coste += menos;
+        }
+        float base = 1e9f; for (int k = 0; k < m; ++k) base = juce::jmin (base, ahora[(size_t) k].coste); for (int k = 0; k < m; ++k) ahora[(size_t) k].coste -= base; caminos[(size_t) (vistos & 15)] = ahora; cuantos[(size_t) (vistos & 15)] = m; ++vistos;
+    }
+    void decidir()
+    {
+        const auto& fin = caminos[(size_t) ((vistos - 1) & 15)]; int k = 0; for (int q = 1; q < cuantos[(size_t) ((vistos - 1) & 15)]; ++q) if (fin[(size_t) q].coste < fin[(size_t) k].coste) k = q;
+        for (auto v = vistos - 1; v > hechos; --v) k = caminos[(size_t) (v & 15)][(size_t) k].de; periodos[(size_t) (hechos & 4095)] = caminos[(size_t) (hechos & 15)][(size_t) k].t * (float) paso; ++hechos;
     }
     void poner (Cinta& c, bool fin)
     {
@@ -116,7 +128,7 @@ private:
     }
 
     double sr = 48000, srLento = 12000, fb0 = 0, fa1 = 0, fa2 = 0, z1 = 0, z2 = 0, z3 = 0, z4 = 0; int paso = 4, maxTau = 190, minTau = 13, hueco = 240;
-    std::vector<float> lento, dif, periodos; juce::int64 leidas = 0, lentas = 0, proximo = 0, hechos = 0; Marca ultima; bool hay = false, pendiente = false;
+    std::vector<float> lento, dif, periodos; std::array<std::array<Paso, kCaminos>, 16> caminos {}; std::array<int, 16> cuantos {}; double pico = 1.0e-7; juce::int64 leidas = 0, lentas = 0, proximo = 0, hechos = 0, vistos = 0; Marca ultima; bool hay = false, pendiente = false;
 };
 
 // Lo que tiene que hacer una voz en cada momento
@@ -145,11 +157,12 @@ public:
             const double p = p0 + (siguiente - t0 - o.retraso) * v; const auto* m = c.cercana (p);
             if (m == nullptr || p < -64 || p >= (double) c.escritas) { if (siguiente - 200 >= t0 + n) break; siguiente += 240; continue; }
             // Sin cambios de tono ni velocidad, los trozos caen justo donde estaban y la voz sale identica
-            if (neutra) if (const double justo = t0 + o.retraso + (m->pos - p0); justo > t0 + 1 && justo > ultimo + 8) siguiente = justo;
-            const double f = juce::jlimit (0.3, 3.5, m->sonora ? o.formante : 1.0 + (o.formante - 1.0) * 0.7); double a = juce::jmin (6000.0, juce::jmin (m->antes, m->sonora ? juce::jmax (m->periodo * 1.5f, tope) : m->antes) / f), z = juce::jmin (6000.0, juce::jmin (m->despues, m->sonora ? juce::jmax (m->periodo * 1.5f, tope) : m->despues) / f);
+            // Las eses y los soplos tampoco se mueven aunque cambie el tono: asi no se rompen
+            const bool suelto = v == 1.0 && ! m->sonora; if (neutra || suelto) if (const double justo = t0 + o.retraso + (m->pos - p0); justo > t0 + 1 && justo > ultimo + (suelto ? 48 : 8)) siguiente = justo;
+            const double f = juce::jlimit (0.3, 3.5, m->sonora ? o.formante : 1.0 + (o.formante - 1.0) * 0.35); const double corto = m->sonora ? f : 1.0; double a = juce::jmin (6000.0, juce::jmin (m->antes, m->sonora ? juce::jmax (m->periodo * 1.5f, tope) : m->antes) / corto), z = juce::jmin (6000.0, juce::jmin (m->despues, m->sonora ? juce::jmax (m->periodo * 1.5f, tope) : m->despues) / corto);
             if (siguiente - a >= t0 + n) break; a = juce::jmax (16.0, juce::jmin (a, siguiente - t0)); z = juce::jmax (16.0, z);
             double avance = m->despues; if (m->sonora) { double r = o.tono; if (o.entonacion != 1.0) r *= std::pow (fs / juce::jmax (1.0, (double) m->periodo) / o.media, o.entonacion - 1.0); avance = o.fijo > 0 ? fs / (o.fijo * o.tono) : m->despues / r; avance = juce::jlimit (fs / 2400.0, fs / 22.0, avance); }
-            else if (! neutra || f != 1.0) avance = juce::jmax (48.0, m->despues / f * (0.9 + 0.2 * azar.nextDouble()));
+            else if (! suelto) avance = juce::jmax (48.0, m->despues * (0.9 + 0.2 * azar.nextDouble()));
             const bool repetida = m->pos == anterior; anterior = m->pos; vuelta = repetida && ! m->sonora ? ! vuelta : false; // un ruido repetido sonaria a zumbido: se da la vuelta
             const float g = o.ganancia * (m->sonora ? (float) juce::jlimit (0.55, 1.7, std::sqrt (avance * f / juce::jmax (16.0, (double) m->despues))) : 1.f); if (g > 1e-5f) trozo (c, m->pos, vuelta ? -f : f, siguiente, a, z, g * o.izq, g * o.der);
             ultimo = siguiente; siguiente += avance;

@@ -1,5 +1,6 @@
 #pragma once
 #include "Params.h"
+#include "Espectro.h"
 #include "Exportar.h"
 #include "../../Launcher/Source/Captura.h"
 
@@ -11,7 +12,7 @@ inline bool& esPrograma() { static bool b = false; return b; }
 struct Grabacion // Una voz grabada o cargada, ya analizada
 {
     juce::AudioBuffer<float> audio; double sr = 48000, srCinta = 0; Cinta cinta; double media = 150; juce::String nombre; std::vector<float> dibujo; juce::MemoryBlock flac;
-    double segundos() const { return audio.getNumSamples() / sr; }
+    double segundos() const { return audio.getNumSamples() / sr; } bool conMusica = false; // hay mas que una voz sola
     void preparar (double fs)
     {
         srCinta = fs; if (std::abs (fs - sr) < 0.5) cinta.entera (audio);
@@ -21,6 +22,9 @@ struct Grabacion // Una voz grabada o cargada, ya analizada
             for (int i = 0; i < o.getNumSamples(); i += 4096) r.getNextAudioBlock ({ &o, i, juce::jmin (4096, o.getNumSamples() - i) }); cinta.entera (o);
         }
         Analizador a; a.preparar (fs); a.avanzar (cinta, true); double s = 0; int n = 0; for (juce::int64 k = 0; k < cinta.cuantas; ++k) if (const auto& m = cinta.marca (k); m.sonora) { s += std::log (fs / m.periodo); ++n; } media = n > 0 ? std::exp (s / n) : 150;
+        // En una voz sola, casi todo lo fuerte tiene una nota clara. En una cancion, no
+        std::vector<float> fuerza ((size_t) cinta.cuantas); float mas = 0; for (juce::int64 k = 0; k < cinta.cuantas; ++k) { const auto c = (juce::int64) cinta.marca (k).pos; float e = 0; for (int i = -240; i < 240; i += 6) { const float q = cinta.mono (c + i); e += q * q; } fuerza[(size_t) k] = e; mas = juce::jmax (mas, e); }
+        double con = 0, sin = 0; for (juce::int64 k = 0; k < cinta.cuantas; ++k) if (fuerza[(size_t) k] > mas * 0.01f) (cinta.marca (k).sonora ? con : sin) += cinta.marca (k).despues; conMusica = sin > con * 1.2;
     }
     void dibujar() { const int n = audio.getNumSamples(), q = juce::jlimit (1, 2000, n / 64); dibujo.assign ((size_t) q, 0.f); for (int i = 0; i < q; ++i) { const int a = (int) ((juce::int64) i * n / q), z = juce::jmax (a + 1, (int) ((juce::int64) (i + 1) * n / q)); dibujo[(size_t) i] = audio.getMagnitude (a, juce::jmin (z, n) - a); } }
     void comprimir() { juce::MemoryBlock m; if (std::unique_ptr<juce::AudioFormatWriter> w (juce::FlacAudioFormat().createWriterFor (new juce::MemoryOutputStream (m, false), sr, 2, 16, {}, 5)); w != nullptr) { w->writeFromAudioSampleBuffer (audio, 0, audio.getNumSamples()); w.reset(); flac = m; } }
@@ -100,11 +104,11 @@ public:
 
     void vaciar()
     {
-        viva.sinFin (1 << 17); oido.preparar (sr); for (auto& c : cabezas) c.preparar (sr); for (auto* p : { &portaV, &portaT }) p->preparar (sr); vocoder.preparar (sr); talk.preparar (sr); for (auto& g : grupos) g.preparar (sr); efectos.preparar (sr); callar(); ranura.fill (-1); antes = 0; siguiendo = -1; candidata = -1; ultimaTecla = -1; reloj = 0; mediaViva = 150;
+        viva.sinFin (1 << 17); oido.preparar (sr); for (auto& c : cabezas) c.preparar (sr); for (auto& c : espectros) { if (c == nullptr) c = std::make_unique<Espectro>(); c->preparar (sr); } corrige = 0; for (auto* p : { &portaV, &portaT }) p->preparar (sr); vocoder.preparar (sr); talk.preparar (sr); for (auto& g : grupos) g.preparar (sr); efectos.preparar (sr); callar(); ranura.fill (-1); antes = 0; siguiendo = -1; candidata = -1; ultimaTecla = -1; reloj = 0; mediaViva = 150;
     }
     void prepareToPlay (double fs, int) override
     {
-        sr = fs; retraso = (int) (fs * 0.075); orden.reserve (128); vaciar(); for (auto* b : { &voz, &voc, &tal, &seca, &modulador, &entrada }) b->setSize (2, kTrozo);
+        sr = fs; retraso = (int) (fs * 0.09); orden.reserve (128); vaciar(); for (auto* b : { &voz, &voc, &tal, &seca, &modulador, &entrada }) b->setSize (2, kTrozo);
         if (! copiado) if (const auto g = grabacion(); g != nullptr && std::abs (g->srCinta - fs) > 0.5) { auto n = std::make_shared<Grabacion> (*g); n->preparar (fs); const juce::SpinLock::ScopedLockType l (cerrojo); guardadas.push_back (n); clip = n; }
         setLatencySamples (programa ? 0 : retraso);
     }
@@ -157,6 +161,7 @@ private:
         if (vel > 0) { bool alguna = false; for (auto x : teclas) alguna = alguna || x > 0; if (! alguna && valor (iNSost) > 0.5f) while (! orden.empty()) fuera (orden.back()); ++t; fuera (nota); orden.push_back (nota); suenan[(size_t) nota] = true; }
         else { t = juce::jmax (0, t - 1); if (t == 0 && valor (iNSost) < 0.5f) fuera (nota); }
     }
+    void soltarCabezas() { for (auto& k : cabezas) k.reiniciar(); for (auto& k : espectros) if (k != nullptr) k->reiniciar(); }
     void callar() { for (int k : orden) suenan[(size_t) k] = false; teclas = {}; orden.clear(); }
 
     int aEscala (double nota) const
@@ -184,7 +189,7 @@ private:
         ranura.fill (-1); if (modo == 2) raiz = 48 + (int) valor (iNTono);
         else
         {
-            if (f0 > 0) { const double nota = 69 + 12 * std::log2 (f0 / 440.0); const int k = aEscala (nota); if (siguiendo < 0) siguiendo = k; if (k == siguiendo || std::abs (nota - siguiendo) < 0.6) aguanta = 0; else { if (k != candidata) { candidata = k; aguanta = 0; } aguanta += n; if (aguanta > sr * 0.028) { siguiendo = k; aguanta = 0; } } } raiz = siguiendo; if (raiz < 0) return;
+            if (f0 > 0) { const double nota = 69 + 12 * std::log2 (f0 / 440.0); const int k = aEscala (nota); if (siguiendo < 0) siguiendo = k; if (k == siguiendo || std::abs (nota - siguiendo) < 0.7) aguanta = 0; else { if (k != candidata) { candidata = k; aguanta = 0; } aguanta += n; if (aguanta > sr * 0.04) { siguiendo = k; aguanta = 0; } } } raiz = siguiendo; if (raiz < 0) return;
         }
         v = acordeDe (raiz + sube); if (varias) t = v; else { t.hz[0] = aHz (raiz + sube + (modo == 2 ? 12 : 0)); t.vol[0] = 1; }
     }
@@ -193,12 +198,12 @@ private:
     {
         // De donde sale la voz: la grabacion o lo que entra
         const double velo = velocidad(), cin = justo (valor (iCinta) * 0.01); const bool suena = g != nullptr && g->srCinta > 0 && (daw || tocando.load()); const int fuente = suena ? 2 : oirme.load() ? 1 : 0; double p0, v = 1; const Cinta* c = &viva; double salta = saltarA.exchange (-1.0);
-        if (fuente != antes) { for (auto& k : cabezas) k.reiniciar(); if (antes == 2) callar(); if (fuente == 2 && ! daw && salta < 0) leePos = pos.load() * sr; antes = fuente; }
+        if (fuente != antes) { soltarCabezas(); if (antes == 2) callar(); if (fuente == 2 && ! daw && salta < 0) leePos = pos.load() * sr; antes = fuente; }
         const auto escritasAntes = viva.escritas; for (int i = 0; i < n; ++i) viva.escribir (fuente == 1 ? entrada.getSample (0, i) : 0.f, fuente == 1 ? entrada.getSample (1, i) : 0.f); oido.avanzar (viva, false);
-        if (salta >= 0) { leePos = salta * sr; for (auto& k : cabezas) k.reiniciar(); callar(); if (! suena) pos = salta; }
+        if (salta >= 0) { leePos = salta * sr; soltarCabezas(); callar(); if (! suena) pos = salta; }
         if (suena)
         {
-            c = &g->cinta; v = velo; if (daw) { const double debe = hostSeg * sr * v - retraso * (programa ? 0.0 : v); if (std::abs (debe - leePos) > 1500 * juce::jmax (1.0, v)) { leePos = debe; for (auto& k : cabezas) k.reiniciar(); callar(); } } p0 = leePos;
+            c = &g->cinta; v = velo; if (daw) { const double debe = hostSeg * sr * v - retraso * (programa ? 0.0 : v); if (std::abs (debe - leePos) > 1500 * juce::jmax (1.0, v)) { leePos = debe; soltarCabezas(); callar(); } } p0 = leePos;
         }
         else p0 = (double) (escritasAntes - retraso);
 
@@ -212,8 +217,14 @@ private:
         if (fuente != 0)
         {
             Orden o; o.media = media; o.entonacion = justo (valor (iEnto) * 0.01); const double vib = valor (iVibr) * 0.01; const double onda = vib > 0 ? vib * 1.6 * (std::sin (2 * kPi * reloj * valor (iVibv)) + 0.35 * std::sin (2 * kPi * reloj * valor (iVibv) * 0.37)) : 0.0; const int modo = (int) valor (iModo); if (modo == 1) o.fijo = aHz (valor (iRobotNota)); else if (modo == 2) { if (! orden.empty()) ultimaTecla = orden.back(); if (ultimaTecla >= 0) o.fijo = aHz (ultimaTecla); }
-            const double tono = justo (std::pow (2.0, (valor (iTono) + valor (iFino) * 0.01 + onda) / 12.0) * cin), forma = justo (std::pow (2.0, valor (iFormante) / 12.0) * cin); auto* L = voz.getWritePointer (0); auto* R = voz.getWritePointer (1);
-            auto dar = [&] (int k, double st, double fst, float gan, float pan, double ms, float* l, float* r) { if (gan < 0.001f) return; Orden q = o; q.tono = std::abs (st) < 1e-9 ? tono : tono * std::pow (2.0, st / 12.0); q.formante = std::abs (fst) < 1e-9 ? forma : forma * std::pow (2.0, fst / 12.0); q.ganancia = gan; q.izq = juce::jmin (1.f, 1.f - pan); q.der = juce::jmin (1.f, 1.f + pan); q.retraso = ms * sr * 0.001; cabezas[(size_t) k].sumar (*c, p0, v, q, l, r, n, azar); };
+            double tono = justo (std::pow (2.0, (valor (iTono) + valor (iFino) * 0.01 + onda) / 12.0) * cin), forma = justo (std::pow (2.0, valor (iFormante) / 12.0) * cin); auto* L = voz.getWritePointer (0); auto* R = voz.getWritePointer (1);
+            if (const double af = valor (iAfina) * 0.01; af > 0 && o.fijo <= 0) // la nota que saldria, y lo que le falta para la de la escala
+            {
+                if (f0 > 0) { const double nota = 69 + 12 * std::log2 (f0 * tono / 440.0) + 12 * (o.entonacion - 1) * std::log2 (f0 / media); double falta = aEscala (nota) - nota; if (const double otra = afinando - nota; std::abs (otra) < 0.6 && aEscala (afinando) == afinando) falta = otra; else afinando = aEscala (nota); const double tarda = valor (iAfinaV) * 0.001; corrige += (tarda < 0.002 ? 1.0 : 1.0 - std::exp (-n / (tarda * sr))) * (falta - corrige); } tono *= std::pow (2.0, corrige * af / 12.0);
+            }
+            else corrige = 0;
+            const int tipo_ = (int) valor (iMotor); const bool musica = o.fijo <= 0 && (tipo_ == 2 || (tipo_ == 0 && suena && g->conMusica)); if (musica != antesMusica) { antesMusica = musica; soltarCabezas(); } if (musica && o.entonacion != 1.0 && f0 > 0) o.tono = std::pow (f0 / media, o.entonacion - 1.0); const double extra = musica ? o.tono : 1.0;
+            auto dar = [&] (int k, double st, double fst, float gan, float pan, double ms, float* l, float* r) { if (gan < 0.001f) return; Orden q = o; q.tono = std::abs (st) < 1e-9 ? tono : tono * std::pow (2.0, st / 12.0); q.formante = std::abs (fst) < 1e-9 ? forma : forma * std::pow (2.0, fst / 12.0); q.ganancia = gan; q.izq = juce::jmin (1.f, 1.f - pan); q.der = juce::jmin (1.f, 1.f + pan); q.retraso = ms * sr * 0.001; if (musica) { q.tono *= extra; espectros[(size_t) k]->sumar (*c, p0, v, q, l, r, n); } else cabezas[(size_t) k].sumar (*c, p0, v, q, l, r, n, azar); };
             if (lv > 0)
             {
                 const float doble = valor (iDoble) * 0.01f, coro = valor (iCNivel) * 0.01f, sep = valor (iCSep) * 0.01f, ancho = valor (iCAncho) * 0.01f, abajo = valor (iAbajo) * 0.01f, arriba = valor (iArriba) * 0.01f; auto lenta = [this] (double hz, double f) { return std::sin (2 * kPi * (reloj * hz + f)); };
@@ -228,7 +239,7 @@ private:
             {
                 Timbre t; t.onda = (int) valor (iVOnda); t.unison = juce::roundToInt (valor (iVUnison)); t.detune = valor (iVDet) * 0.01f; t.sub = valor (iVSub) * 0.01f; t.ruido = 0; t.glide = valor (iVGlide) * 0.001f; t.vibrato = valor (iVVib) * 0.01f; portaV.sonar (nv, t, l, r, n);
                 const float aire = valor (iVRuido) * 0.01f; if (aire > 0) for (int i = 0; i < n; ++i) { l[i] = l[i] * (1.f - aire) + aire * 0.4f * (azar.nextFloat() * 2 - 1); r[i] = r[i] * (1.f - aire) + aire * 0.4f * (azar.nextFloat() * 2 - 1); }
-                Vocoder::Ajuste a; a.bandas = juce::roundToInt (valor (iVBandas)); a.ataque = valor (iVAtaque) * 0.001f; a.soltar = valor (iVSoltar) * 0.001f; a.nitidez = valor (iVNitidez) * 0.01f; a.aire = valor (iVAire) * 0.01f; a.ancho = valor (iVAncho) * 0.01f; a.congela = valor (iVCongela) > 0.5f; vocoder.pasar (m, l, r, n, a); grupos[0].pasar (l, r, n, valor (iVDoble) * 0.01f, valor (iVCoro) * 0.01f);
+                Vocoder::Ajuste a; a.bandas = juce::roundToInt (valor (iVBandas)); a.ataque = valor (iVAtaque) * 0.001f; a.soltar = valor (iVSoltar) * 0.001f; a.nitidez = valor (iVNitidez) * 0.01f; a.aire = valor (iVAire) * 0.01f; a.ancho = valor (iVAncho) * 0.01f; a.congela = valor (iVCongela) > 0.5f; a.fuerza = valor (iVFuerza) * 0.01f; vocoder.pasar (m, l, r, n, a); grupos[0].pasar (l, r, n, valor (iVDoble) * 0.01f, valor (iVCoro) * 0.01f);
             });
             if (lt > 0) hablar (cModT, iTFormante, tal, [&] (const float* m, float* l, float* r)
             {
@@ -237,12 +248,12 @@ private:
         }
         // Mezcla y efectos
         auto* L = b.getWritePointer (0, desde); auto* R = b.getWritePointer (1, desde); std::fill (L, L + n, 0.f); std::fill (R, R + n, 0.f); auto suma = [&] (juce::AudioBuffer<float>& x, float gan, int pan) { const float q = valor (pan) * 0.01f, gi = gan * juce::jmin (1.f, 1.f - q), gd = gan * juce::jmin (1.f, 1.f + q); for (int i = 0; i < n; ++i) { L[i] += x.getSample (0, i) * gi; R[i] += x.getSample (1, i) * gd; } }; if (lv > 0) suma (voz, lv, iPVoz); if (lo > 0) suma (voc, lo, iPVoc); if (lt > 0) suma (tal, lt, iPTalk); if (ls > 0) suma (seca, ls, iPSeca);
-        Efectos::Ajuste e; e.robot = valor (iRobot) * 0.01f; e.robotHz = valor (iRobotHz); e.radio = valor (iRadio) * 0.01f; e.sat = valor (iSat) * 0.01f; e.graves = valor (iGraves); e.agudos = valor (iAgudos); e.comp = valor (iComp) * 0.01f; e.temblor = valor (iTemb) * 0.01f; e.temblorHz = valor (iTembV); e.dt = valor (iDt) * 0.001f; e.dfb = valor (iDfb) * 0.01f; e.dmix = valor (iDMix) * 0.01f; e.ping = valor (iPing) > 0.5f; e.rtam = valor (iRTam) * 0.01f; e.rbrillo = valor (iRBrillo) * 0.01f; e.rmix = valor (iRMix) * 0.01f; efectos.pasar (L, R, n, e);
+        Efectos::Ajuste e; e.robot = valor (iRobot) * 0.01f; e.robotHz = valor (iRobotHz); e.radio = valor (iRadio) * 0.01f; e.sat = valor (iSat) * 0.01f; e.graves = valor (iGraves); e.agudos = valor (iAgudos); e.comp = valor (iComp) * 0.01f; e.temblor = valor (iTemb) * 0.01f; e.temblorHz = valor (iTembV); e.dt = valor (iDt) * 0.001f; e.dfb = valor (iDfb) * 0.01f; e.dmix = valor (iDMix) * 0.01f; e.ping = valor (iPing) > 0.5f; e.rtam = valor (iRTam) * 0.01f; e.rbrillo = valor (iRBrillo) * 0.01f; e.rmix = valor (iRMix) * 0.01f; e.puerta = valor (iPuerta) * 0.01f; e.eses = valor (iEses) * 0.01f; e.filtro = valor (iFiltro) * 0.01f; e.filtroMueve = valor (iFiltroM) * 0.01f; e.bits = valor (iBits) * 0.01f; e.tarta = valor (iTarta) * 0.01f; e.tartaSeg = valor (iTartaV) * 0.001f; e.chorus = valor (iChorus) * 0.01f; e.flanger = valor (iFlanger) * 0.01f; e.phaser = valor (iPhaser) * 0.01f; e.ancho = valor (iAnchoE) * 0.01f; e.rtipo = juce::roundToInt (valor (iRTipo)); e.rpre = valor (iRPre); e.brilla = valor (iRBrilla) * 0.01f; e.aparta = valor (iRAparta) * 0.01f; efectos.pasar (L, R, n, e);
         const float gf = juce::Decibels::decibelsToGain (valor (iVol)); auto techo = [] (float y) { const float a = std::abs (y); return a < 0.8f ? y : std::copysign (0.8f + 0.19f * std::tanh ((a - 0.8f) * 4.f), y); }; float mi = 0, md = 0; for (int i = 0; i < n; ++i) { L[i] = techo (L[i] * gf); R[i] = techo (R[i] * gf); if (! std::isfinite (L[i]) || ! std::isfinite (R[i])) { L[i] = R[i] = 0; } mi = juce::jmax (mi, std::abs (L[i])); md = juce::jmax (md, std::abs (R[i])); } picoI = juce::jmax (picoI.load(), mi); picoD = juce::jmax (picoD.load(), md);
-        if (suena) { leePos += n * v; pos = juce::jmax (0.0, leePos / sr); if (! daw && leePos >= (double) g->cinta.escritas + (bucle ? 0.0 : 0.3 * sr * v)) { if (bucle) { leePos = 0; for (auto& k : cabezas) k.reiniciar(); callar(); } else { tocando = false; leePos = 0; pos = 0; } } }
+        if (suena) { leePos += n * v; pos = juce::jmax (0.0, leePos / sr); if (! daw && leePos >= (double) g->cinta.escritas + (bucle ? 0.0 : 0.3 * sr * v)) { if (bucle) { leePos = 0; soltarCabezas(); callar(); } else { tocando = false; leePos = 0; pos = 0; } } }
     }
 
     std::array<std::atomic<float>*, kParams> crudo {}; GrabacionPtr clip, ultimo; std::vector<GrabacionPtr> guardadas; mutable juce::SpinLock cerrojo, cerrojoNotas; std::vector<Evento> melodia; juce::AudioBuffer<float> toma, voz, voc, tal, seca, modulador, entrada; bool copiado = false; int fijaPrueba = -1;
-    Cinta viva; Analizador oido; std::array<Cabeza, kCabezas> cabezas; Portador portaV, portaT; Vocoder vocoder; TalkBox talk; std::array<Grupo, 2> grupos; Efectos efectos; juce::Random azar { 5 }; int retraso = 3600, antes = 0, siguiendo = -1, candidata = -1, aguanta = 0, ultimaTecla = -1; double leePos = 0, reloj = 0, mediaViva = 150; std::array<int, 128> teclas {}; std::vector<int> orden; std::array<int, 8> ranura { -1, -1, -1, -1, -1, -1, -1, -1 };
+    Cinta viva; Analizador oido; std::array<Cabeza, kCabezas> cabezas; std::array<std::unique_ptr<Espectro>, kCabezas> espectros; double corrige = 0, afinando = -99; bool antesMusica = false; Portador portaV, portaT; Vocoder vocoder; TalkBox talk; std::array<Grupo, 2> grupos; Efectos efectos; juce::Random azar { 5 }; int retraso = 3600, antes = 0, siguiendo = -1, candidata = -1, aguanta = 0, ultimaTecla = -1; double leePos = 0, reloj = 0, mediaViva = 150; std::array<int, 128> teclas {}; std::vector<int> orden; std::array<int, 8> ranura { -1, -1, -1, -1, -1, -1, -1, -1 };
 };
 }
