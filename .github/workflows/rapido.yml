@@ -1,0 +1,18 @@
+name: Rapido
+on: { push: { branches: ['rapido'] } }
+concurrency: { group: rapido, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Medir
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p s salida
+          { g++ -std=c++17 -O2 -Wall -Wno-misleading-indentation -Wno-unused-function "_inst/nivel.cpp" -o medir 2>&1 | grep -E 'error|warning' -A3 | head -60; for a in 0; do ( ./medir $a > s_$a.txt 2>&1; echo "codigo $?" >> s_$a.txt ) & done; wait; cat s_*.txt; } > s/salida.txt 2>&1 || true
+          cp -r salida s/
+          echo 3005321624 >> s/salida.txt
+          cd s && git init -q -b salida-rapida && git config user.name "Reverb Suave" && git config user.email "noreply@users.noreply.github.com" && git add . && git commit -q -m salida && git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" salida-rapida

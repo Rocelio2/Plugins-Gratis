@@ -19,6 +19,7 @@ bool tiene (const String& s, std::initializer_list<const char*> l) { for (auto* 
 int claseDe (const String& f, const String& n)
 {
     if (tiene (n, { "Batería" })) return cBateria; if (tiene (n, { "Bajo", "Subgrave", "Sub limpio", "Sub con", "Ladrillo", "Pedal gigante" }) || tiene (f, { "Bajos" })) return cBajo;
+    if (n.startsWith ("Pad ")) return cPad; if (n.startsWith ("Teclas ")) return cTeclas; if (tiene (n, { "Violín", "Violonchelo" })) return cCuerdas; if (n.startsWith ("Pluck ")) return cSolo;
     if (tiene (f, { "Percusión" }) || tiene (n, { "Bombo de", "Tom esp", "Timbal", "Palmas" })) return cEfecto; if (tiene (f, { "Efectos" })) return cEfecto; if (tiene (n, { "Arpegio", "Acorde burbujeante", "Acorde en un canal" }) || tiene (f, { "Arpegios" })) return cArpegio;
     if (tiene (n, { "Flauta", "Flautín", "Ocarina", "Armónica", "Acordeón", "Silbido" })) return cVientos; if (tiene (n, { "Trompeta", "Metal ", "Metales", "Fanfarria", "Metal" }) && ! tiene (n, { "Dual" })) return cMetales; if (tiene (f, { "Metales" })) return cMetales;
     if (tiene (n, { "Guitarra", "Arpa", "Koto", "Pizzicato", "Pulsado", "Punteo" })) return cPulsado; if (tiene (n, { "Campan", "Marimba", "Xilófono", "Vibráfono", "Gong", "Tambor de acero", "Cristal de hielo", "Vidrio", "Caja de música", "Castillo", "Fantasía de cristal" })) return cCampana;
@@ -27,6 +28,8 @@ int claseDe (const String& f, const String& n)
 }
 unsigned estilosDe (const String& inst, const String& f, const String& n, int c)
 {
+    // Las familias que son un genero mandan
+    if (f == "Pop") return bit (ePop); if (f == "Trap") return bit (eTrap) | bit (eUrbano); if (f == "House") return bit (eHouse) | bit (eElectronica); if (f == "Progressive house") return bit (eProgresivo) | bit (eElectronica); if (f == "Synthwave") return bit (eSynthwave) | bit (eOchentas);
     unsigned e = 0; if (tiene (n + f, { "funk", "disco", "slap", "clavi", "mute" })) e |= bit (eFunk); if (tiene (n, { "house", "ácido", "electro", "neón", "sync", "ladrillo", "unison", "latido", "resonante" })) e |= bit (eElectronica); if (tiene (n, { "balada", "suave", "redond", "eléctrico", "cálid" }) && c != cBajo) e |= bit (eBalada);
     if (tiene (n, { "película", "cine", "niebla", "nube", "terror", "oeste", "orquesta", "coro", "lluvia", "tormenta", "mansión", "cuerdas" })) e |= bit (eCine); if (tiene (n, { "jazz", "contrabajo", "boogaloo", "vibráfono", "órgano de barras", "órgano de combo", "humo" })) e |= bit (eJazz); if (tiene (n, { "rock", "distorsión", "guitarra", "órgano de combo", "inglés", "púa", "corcheas" })) e |= bit (eRock);
     if (tiene (n, { "sub", "marimba", "koto", "flauta", "tambor de acero", "reggae", "campana", "caja de música", "808", "calle" })) e |= bit (eUrbano); if (tiene (n, { "mugre", "casete", "clásico", "eléctrico", "bruma", "rota", "vibráfono", "piano" })) e |= bit (eLofi);
@@ -37,7 +40,7 @@ unsigned estilosDe (const String& inst, const String& f, const String& n, int c)
 }
 unsigned estilosKit (const String& n)
 {
-    if (n == "Funk") return bit (eFunk); if (n == tx ("Reguetón") || n == "Trap") return bit (eUrbano); if (n == "Synthwave") return bit (eOchentas) | bit (eElectronica); if (n == "Rock") return bit (eRock); if (n == "Lo-fi") return bit (eLofi) | bit (eJazz); if (n == "Boom bap") return bit (eLofi) | bit (eUrbano); if (n == "House") return bit (eElectronica) | bit (eFunk); return bit (eElectronica);
+    if (n == "Funk") return bit (eFunk); if (n == tx ("Reguetón")) return bit (eUrbano); if (n == "Trap") return bit (eUrbano) | bit (eTrap); if (n == "Synthwave") return bit (eOchentas) | bit (eElectronica) | bit (eSynthwave); if (n == "Rock") return bit (eRock); if (n == "Lo-fi") return bit (eLofi) | bit (eJazz); if (n == "Boom bap") return bit (eLofi) | bit (eUrbano); if (n == "House") return bit (eElectronica) | bit (eFunk) | bit (eHouse); return bit (eElectronica);
 }
 std::vector<Timbre> hacer()
 {

@@ -194,7 +194,7 @@ int main()
         for (int m = 0; m < kModels; ++m) for (int i = 0; i < kPresetCount[m]; ++i)
         {
             const std::string family = presetFamily (m, i), name = presetName (m, i);
-            Rig r (m, i); const bool bass = family == "Bajos", solo = bass || family == "Solos" || m == mini;
+            Rig r (m, i); const bool bass = family == "Bajos" || name.rfind ("Bajo", 0) == 0, solo = bass || family == "Solos" || m == mini;
             std::vector<int> play; if (bass) play = { m == fm ? 45 : m == mini ? 45 : 45 }; else if (solo) play = { 60 }; else play = { 55, 60, 64, 67 };
             for (int n : play) r.on (n); r.go (3.f);
             float top = 0; bool fine = true; for (float v : r.l) { fine &= std::isfinite (v); top = std::max (top, std::abs (v)); }
@@ -205,7 +205,7 @@ int main()
             for (int n : play) r.off (n); r.go (0.5f);
             std::printf ("NIVEL|%d|%d|%s|%.1f|%.2f|brillo %.0f|1s %.0f|suelta %.0f\n", m, i, name.c_str(), loud - goal, top, std::pow (2.0, lo / std::max (1e-20, all)), db (late / std::max (1e-9f, early)), db (rms (r.l, 3.4f, 3.5f) / std::max (1e-9f, rms (r.l, 2.9f, 3.f))));
             if (! fine || top > 1.f || loud - goal > 2.5 || (loud - goal < -2.5 && top < 0.75f)) { ++bad; std::printf ("  fuera de nivel: %s\n", name.c_str()); }
-            if (family != "Efectos" && family != "Campanas" && name.find ("quintas") == std::string::npos)
+            if (family != "Efectos" && family != "Campanas" && name.rfind ("Campana", 0) != 0 && name.find ("quintas") == std::string::npos)
             {
                 Rig t (m, i); t.on (69).go (1.3f); double best = 0, off = 99; for (double f : { 110.0, 220.0, 440.0, 880.0, 1760.0 }) { const double h = findHz (t.l, f, 0.3f, 1.2f, 0.04), a = amp (t.l, h, 0.3f, 1.2f); if (a > best) { best = a; off = cents (h, f); } }
                 if (std::abs (off) > 14) { std::printf ("  %s: %.0f centesimas\n", name.c_str(), off); check (false, "preset desafinado"); }
