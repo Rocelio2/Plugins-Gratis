@@ -3992,6 +3992,8 @@ Psicodelia	Psychedelia
 Guitarras eléctricas y acústicas: nota por nota, rasgueo, arpegio, funk y quintas.	Electric and acoustic guitars: note by note, strumming, arpeggio, funk and power chords.
 34 efectos y una pedalera de guitarra: reverb, delay, EQ, afinador, distorsión, efectos raros y máster.	34 effects and a guitar pedalboard: reverb, delay, EQ, tuner, distortion, weird effects and mastering.
 todo en uno	all in one
+Fuerza de la mano	Picking force
+Rueda de tono	Bend range
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar

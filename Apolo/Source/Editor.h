@@ -154,7 +154,7 @@ public:
     explicit ApoloContent (ApoloProcessor& p) : proc (p), neck (p), rhythm (p), keys (p.keyboard)
     {
         const auto guitars = optionsOf (ap::defs[ap::pGuitar]), ways = optionsOf (ap::defs[ap::pTech]);
-        for (int b = 0; b < ap::kGuitars; ++b) { tabs.push_back (std::make_unique<FlatButton> (guitars[b], styleOf (b).accent)); addAndMakeVisible (*tabs.back()); tabs.back()->setTooltip (u8 (ap::bodies[b].help)); tabs.back()->onClick = [this, b] { proc.set (ap::pGuitar, (float) b); build(); }; }
+        for (int b = 0; b < ap::kGuitars; ++b) { tabs.push_back (std::make_unique<FlatButton> (guitars[b], styleOf (b).accent)); addAndMakeVisible (*tabs.back()); tabs.back()->setTooltip (u8 (ap::bodies[b].help)); tabs.back()->onClick = [this, b] { proc.chooseGuitar (b); build(); }; }
         for (int t = 0; t < ap::kTechniques; ++t) { ways_.push_back (std::make_unique<FlatButton> (ways[t].toUpperCase(), styleOf (0).accent)); addAndMakeVisible (*ways_.back()); ways_.back()->onClick = [this, t] { proc.setTechnique (t); refresh(); }; }
         static const char* modes[] = { "NOTAS", "RASGUEO", "ARPEGIO", "FUNK", "QUINTAS" }; static const char* helps[] = { "Cada tecla es una nota", "Mantén un acorde y la mano lo rasguea", "Mantén un acorde y toca sus cuerdas una a una", "Golpes cortos y cuerdas apagadas en las cuatro finas", "Acordes de dos notas para distorsión: basta una tecla" };
         for (int m = 0; m < 5; ++m) { modes_.push_back (std::make_unique<FlatButton> (modes[m], styleOf (0).accent)); addAndMakeVisible (*modes_.back()); modes_.back()->setTooltip (u8 (helps[m])); modes_.back()->onClick = [this, m] { if (ap::patterns[proc.pattern.load()].mode != m) proc.setPattern (ap::Player::patternFor (m)); refresh(); }; }

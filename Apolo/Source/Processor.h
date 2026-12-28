@@ -107,6 +107,13 @@ public:
         if (std::abs (x - p->getValue()) > 1e-7f) p->setValueNotifyingHost (x);
     }
     void setTechnique (int t) { set (ap::pTech, (float) t); forget = true; technique = t; }
+    // Una electrica sin ampli suena apagada, y una acustica con ampli no parece acustica
+    void chooseGuitar (int g)
+    {
+        const bool was = guitar() >= ap::kElectrics, is = g >= ap::kElectrics;
+        if (was != is) { set (ap::pAmpT, is ? 0.f : 1.f); if (is) set (ap::pDriveT, 0.f); }
+        set (ap::pGuitar, (float) g);
+    }
     void setPattern (int i) { set (ap::pPlay, (float) i); forget = true; pattern = i; }
     float value (int i) const { return raw[i]->load(); }
     int guitar() const { return juce::jlimit (0, ap::kGuitars - 1, juce::roundToInt (value (ap::pGuitar))); }

@@ -17,7 +17,7 @@ int main (int, char** argv)
     using M = juce::MidiMessage;
     auto play = [&] (std::vector<M> events, int blocks) { float top = 0; for (int b = 0; b < blocks; ++b) { juce::MidiBuffer m; if (b == 0) for (auto& e : events) m.addEvent (e, 100); p.processBlock (audio, m); top = juce::jmax (top, audio.getMagnitude (0, 512)); } return top; };
     auto shot = [&] (const juce::String& name) { content.refresh(); auto image = base->createComponentSnapshot (base->getLocalBounds()); auto file = folder.getChildFile (name); file.deleteFile(); juce::FileOutputStream stream (file); juce::PNGImageFormat().writeImageToStream (image, stream); };
-    check (play ({}, 5) == 0.f, "empieza en silencio");
+    check (play ({}, 5) == 0.f, "empieza en silencio"); content.modes_[0]->onClick();
     for (int b = 0; b < ap::kGuitars; ++b)
     {
         content.tabs[(size_t) b]->onClick(); check (p.guitar() == b && content.shown == b, "elegir guitarra");
@@ -47,7 +47,7 @@ int main (int, char** argv)
     const auto file = folder.getChildFile ("prueba.apolo"); check (p.saveSound (file), "guardar un sonido"); p.applyPreset (0);
     check (p.loadSound (file) && std::abs (p.value (ap::pPick) - nail) < 1e-4f, "abrir un sonido"); file.replaceWithText ("roto"); check (! p.loadSound (file), "un archivo malo no se abre"); file.deleteFile();
     content.after(); content.step (1); check (p.chosen == 1, "siguiente preset");
-    for (int i = 0; i < ap::kPresets; ++i) { content.choose (i); play ({}, 12); if (play ({ M::noteOn (1, 45, 0.8f) }, 20) < 0.03f) check (false, ap::presets[i].name); play ({ M::allSoundOff (1) }, 4); }
+    for (int i = 0; i < ap::kPresets; ++i) { content.choose (i); check (p.name == u8 (ap::presets[i].name), "nombre del preset"); play ({}, 12); if (play ({ M::noteOn (1, 45, 0.8f) }, 20) < 0.03f) check (false, ap::presets[i].name); play ({ M::allSoundOff (1) }, 4); }
     content.choose (0); play ({}, 4);
     p.keyboard.noteOn (1, 40, 0.8f); check (play ({}, 20) > 0.01f, "suena con el teclado de la ventana"); p.keyboard.noteOff (1, 40, 0.f); play ({}, 10);
     std::printf (failures ? "HAY %d FALLOS\n" : "TODO BIEN\n", failures);

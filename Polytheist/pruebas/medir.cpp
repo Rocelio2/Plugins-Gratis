@@ -525,7 +525,7 @@ int main (int argc, char** argv)
       if (std::abs (diff) > 6 || peak (x.l) > 1) std::printf ("PRESET DE EFECTO %c %s: %+.1f dB, pico %.2f\n", p.module, p.name, diff, peak (x.l)); check (peak (x.l) < 1.6f, p.name); }
     for (int m = 0; m < kNumModules; ++m) if (m != mTune) check (count[m] >= 3, kModules[m].name);
     // Bateria: a buen volumen, y el paralelo conserva el golpe seco
-    for (auto& p : getPresets()) if (std::strcmp (p.category, getPresets().back().category) == 0)
+    for (auto& p : getPresets()) if (std::strncmp (p.category, "Bater", 5) == 0)
     { const Signal in = [] (float t) { return 0.8f * drum (t) + 0.004f * rng.bi(); }; const auto x = run (Setup (p.active, p.values, p.order), in, 3), d = run ({ "", "" }, in, 3); const float diff = rms (x.l, 0, 3) - rms (d.l, 0, 3);
       std::printf ("PRESET DE BATERIA %s: %+.1f dB, pico %.2f (entra %.2f)\n", p.name, diff, peak (x.l), peak (d.l)); check (peak (x.l) < 1.6f && diff < 7 && diff > -5, p.name); }
     { const Signal in = [] (float t) { return 0.8f * drum (t); }; const auto d = run ({ "", "" }, in, 3); for (auto& p : getModulePresets()) if (p.module == 'K' && p.group != nullptr && std::strstr (p.values, "cpdry=100") != nullptr)

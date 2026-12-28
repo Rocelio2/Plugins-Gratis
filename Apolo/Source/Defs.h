@@ -43,7 +43,7 @@ static const Def defs[kParams] =
     { "tuning", "Afinación de cuerdas", 'c', 0, 0, 5, "Normal|Re grave|Medio tono abajo|Sol abierto|Re abierto|Re La Re" },
 
     { "where",  "Dónde tocas",     'n', 0.45f, 0, 1, "" },
-    { "force",  "Fuerza",          'n', 0.5f, 0, 1, "" },
+    { "force",  "Fuerza de la mano", 'n', 0.5f, 0, 1, "" },
     { "pick",   "Blando / duro",   'n', 0.5f, 0, 1, "" },
     { "buzz",   "Trasteo",         'n', 0.25f, 0, 1, "" },
     { "mute",   "Apagar",          'n', 0.5f, 0, 1, "" },
@@ -58,7 +58,7 @@ static const Def defs[kParams] =
     { "legato", "Ligar notas",     'c', 0, 0, 1, "No|Sí" },
     { "glide",  "Deslizar",        'x', 0.01f, 0.01f, 1, "s" },
     { "rel",    "Soltar",          'x', 0.12f, 0.03f, 3, "s" },
-    { "bend",   "Palanca",         'i', 2, 0, 12, "st" },
+    { "bend",   "Rueda de tono",   'i', 2, 0, 12, "st" },
 
     { "bright", "Viejas / nuevas", 'n', 0.55f, 0, 1, "" },
     { "sus",    "Duración",        'n', 0.5f, 0, 1, "" },
