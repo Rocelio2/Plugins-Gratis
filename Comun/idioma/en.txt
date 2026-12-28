@@ -4058,6 +4058,7 @@ Ritmos ya hechos, arpegio, cuadrar y corregir a la escala	Ready-made rhythms, ar
 Que suene como tocado a mano: separa un poco las notas de cada acorde y cambia su volumen. Elige unas notas para hacerlo solo en ellas	Makes it sound hand-played: slightly spreads the notes of each chord and varies their volume. Select some notes to change only those
 Biblioteca de sonidos	Sound library
 Todos los sonidos de Olimpo en una pista: varios instrumentos a la vez, con sus efectos.	All the Olimpo sounds on one track: several instruments at once, with their effects.
+ARPEGIADOR	ARPEGGIATOR
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar
