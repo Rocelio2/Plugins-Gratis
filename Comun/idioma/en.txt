@@ -3994,6 +3994,61 @@ Guitarras eléctricas y acústicas: nota por nota, rasgueo, arpegio, funk y quin
 todo en uno	all in one
 Fuerza de la mano	Picking force
 Rueda de tono	Bend range
+Piano pop suave	Soft pop piano
+Piano pop largo	Long pop piano
+Piano pop apagado	Muted pop piano
+Piano pop cálido	Warm pop piano
+Piano pop brillante	Bright pop piano
+Pluck pop cortito	Tiny pop pluck
+Pluck pop redondo	Round pop pluck
+Pluck pop de cristal	Glass pop pluck
+Pluck pop largo	Long pop pluck
+Pad pop que crece	Swelling pop pad
+Pad pop de aire	Airy pop pad
+Pad pop con vaivén	Wobbly pop pad
+Pad pop que se apaga	Fading pop pad
+Violín pop brillante	Bright pop violin
+Violonchelo pop	Pop cello
+Sinte pop abierto	Open pop synth
+Sinte pop de casete	Cassette pop synth
+Sinte pop gastado	Worn pop synth
+Bajo pop corto	Short pop bass
+Bajo pop con golpe	Punchy pop bass
+Pad trap flotante	Floating trap pad
+Campana trap clara	Clear trap bell
+Campana trap ancha	Wide trap bell
+Campana trap grave	Low trap bell
+Pad trap nublado	Cloudy trap pad
+Pad trap oscuro	Dark trap pad
+Bajo trap que crece	Swelling trap bass
+Bajo trap con cuerpo	Full trap bass
+Bajo trap áspero	Rough trap bass
+Bajo trap denso	Dense trap bass
+Bajo trap rugoso	Gritty trap bass
+Bajo house con chispa	Sparky house bass
+Bajo house hondo	Deep house bass
+Bajo house que cae	Falling house bass
+Bajo house mordido	Biting house bass
+Bajo progressive corto	Short progressive bass
+Bajo progressive abisal	Abyssal progressive bass
+Bajo progressive firme	Firm progressive bass
+Bajo progressive redondo	Round progressive bass
+Bajo progressive brillante	Bright progressive bass
+Bajo progressive constante	Steady progressive bass
+Bajo progressive clásico	Classic progressive bass
+Bajo synthwave digital	Digital synthwave bass
+Bajo synthwave eterno	Endless synthwave bass
+Bajo synthwave nocturno	Night synthwave bass
+Bajo synthwave de carretera	Highway synthwave bass
+Bajo synthwave seco	Dry synthwave bass
+Bajo synthwave que se apaga	Fading synthwave bass
+Bajo synthwave con filtro	Filtered synthwave bass
+Bajo synthwave de neón	Neon synthwave bass
+Bajo synthwave apretado	Tight synthwave bass
+Progressive house	Progressive house
+House	House
+Trap	Trap
+Synthwave	Synthwave
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar
@@ -4041,6 +4096,7 @@ Rueda de tono	Bend range
 ~ nota	 note
 ~ (primeros 60 s)	 (first 60 s)
 ~No pude abrir ese archivo. Sigue: 	I couldn't open that file. Still using: 
+~Teclas 	Keys 
 ~Metal 	Metal 
 ~SoundFont de tu carpeta. 	SoundFont from your folder. 
 ~ De 	 By 

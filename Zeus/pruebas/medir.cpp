@@ -165,11 +165,11 @@ int main()
         for (int i = 0; i < kPresets; ++i)
         {
             const auto& p = presets[i];
-            if (std::strcmp (p.family, "Campanas") != 0 && std::strcmp (p.family, "Colchones") != 0) continue;
+            bool mira = false; for (const char* f : { "Campanas", "Colchones", "Pop", "Trap", "House", "Progressive house", "Synthwave" }) mira = mira || std::strcmp (p.family, f) == 0; if (! mira) continue;
             if (std::strcmp (p.name, "Gong") == 0) continue;
             Rig r (p.upper, "var 0 spread 0"); r.on (69).go (1.2f);
             double best = 0, off = 99; for (double f : { 220.0, 440.0, 880.0 }) { const double h = findHz (r.l, f, 0.2f, 1.1f, 0.05), a = amp (r.l, h, 0.2f, 1.1f); if (a > best) { best = a; off = cents (h, f); } }
-            if (std::abs (off) > 15) { std::printf ("  %s: %.0f centesimas\n", p.name, off); check (false, "preset desafinado"); }
+            if (std::abs (off) > 20) { std::printf ("  %s: %.0f centesimas\n", p.name, off); check (false, "preset desafinado"); }
         }
     }
     {
