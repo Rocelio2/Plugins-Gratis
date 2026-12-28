@@ -141,6 +141,17 @@ inline const std::vector<Preset>& getPresets()
         { "Bater\xc3\xad" "a por estilo", "Lo-fi", "NBWEK", "NBWEKYTA2IXS3OFMHVCQDRGJU1LPZ", "nlevel=30 btype=1 bmix=60 wdepth=15 high=-4 highf=7000 low=1.5 lowf=90 cmod=2 comp=35" },
         { "Bater\xc3\xad" "a por estilo", "Compresi\xc3\xb3n paralela", "K", "KYTA2INXS3OFWBMHVCQDRGEJU1LPZ", "cmod=1 cratio=8 comp=70 catk=4 crel=60 cpdry=100 cpar=35 cmake=-6" },
         { "Bater\xc3\xad" "a por estilo", "Compresi\xc3\xb3n paralela con grave y brillo", "KE", "KEYTA2INXS3OFWBMHVCQDRGJU1LPZ", "cmod=1 cratio=8 comp=70 catk=4 crel=60 cpdry=100 cpar=40 cmake=-6 low=1.5 lowf=70 high=1.5 highf=9000" },
+
+        { "Raros", "Gigante en la cueva", "4R", nullptr, "thform=-8 thchar=120 rtype=4 rmix=38 decay=5 lowcut=140" },
+        { "Raros", "Coro de cristal", "75R", nullptr, "rotype=6 rochord=3 ronote=60 romix=35 esmode=0 esamt=70 esdry=60 esmix=40 rmix=35 decay=6" },
+        { "Raros", "Sue\xc3\xb1o derretido", "5DR", nullptr, "esmode=7 esamt=36 esdry=45 esmix=60 sync=3 dfb=50 dlevel=35 rmix=40 decay=6" },
+        { "Raros", "Radio de otro planeta", "6OD", nullptr, "frmode=1 frhz=65 frdry=0 frmix=100 otype=0 odrive=40 sync=3 dfb=45 dlevel=35" },
+        { "Raros", "Jard\xc3\xadn de granos", "8R", nullptr, "nbsemi=12 nbton=55 nbscat=900 nbmix=45 rmix=40 decay=7 size=65" },
+        { "Raros", "M\xc3\xa1quina rota", "9B6", nullptr, "glmode=0 gldiv=3 glprob=70 bbits=8 brate=11000 bmix=60 frmode=3 frhz=180 frdry=75 frmix=30" },
+        { "Raros", "Fantasma que susurra", "5R", nullptr, "esmode=1 esamt=95 estone=85 rtype=4 rmix=45 decay=8 lowcut=250" },
+        { "Raros", "Criatura", "4X", nullptr, "thform=-6 thmove=3 thdepth=9 thrate=4 thchar=150 xtype=3 xdrive=35 xmix=50" },
+        { "Raros", "Orquesta de latas", "79", nullptr, "rotype=7 rochord=7 ronote=50 rotime=1 rodry=40 romix=60 glmode=1 gldiv=2 glprob=30" },
+        { "Raros", "Escalera sin fin", "6DR", nullptr, "frmode=4 frhz=0.7 frfb=80 frdel=7 frdry=0 frmix=100 sync=2 dfb=40 dlevel=30 rmix=30 decay=4" },
     };
     return presets;
 }

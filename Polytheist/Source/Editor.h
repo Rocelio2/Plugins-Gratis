@@ -1,4 +1,5 @@
 #pragma once
+#include "Board.h"
 #include "Panels.h"
 #include "SampleView.h"
 #include "../../Comun/idioma/BotonIdioma.h"
@@ -255,54 +256,6 @@ private:
     std::array<std::unique_ptr<Strip>, kNumModules> strips;
 };
 
-// Lista que aparece al buscar
-class EffectList : public juce::Component
-{
-public:
-    std::function<void (int, const juce::MouseEvent&)> onPick, onDrag, onRelease;
-    std::vector<int> items;
-    static constexpr int kRow = 40;
-
-    void paint (juce::Graphics& g) override
-    {
-        const auto r = getLocalBounds().toFloat();
-        g.setColour (col::cream);
-        g.fillRoundedRectangle (r, 7.f);
-        if (items.empty())
-        {
-            g.setColour (col::ink);
-            g.setFont (juce::FontOptions (14.f));
-            g.drawText (utf8 ("Ning\xc3\xban efecto con ese nombre"), getLocalBounds(), juce::Justification::centred);
-        }
-        const int columns = columnCount();
-        for (int i = 0; i < (int) items.size(); ++i)
-        {
-            const auto cell = juce::Rectangle<int> ((i % columns) * (getWidth() / columns), (i / columns) * kRow, getWidth() / columns, kRow).reduced (4);
-            g.setColour (juce::Colour (kModules[items[(size_t) i]].colour).brighter (i == hover ? 0.25f : 0.f));
-            g.fillRoundedRectangle (cell.toFloat(), 5.f);
-            drawIcon (g, items[(size_t) i], cell.toFloat().removeFromLeft (34.f).reduced (6.f), col::cream);
-            g.setColour (col::cream);
-            g.setFont (juce::FontOptions (14.f, juce::Font::bold));
-            g.drawFittedText (utf8 (kModules[items[(size_t) i]].name), cell.withTrimmedLeft (38), juce::Justification::centredLeft, 1);
-        }
-    }
-    static int columnCount() { return 3; }
-    static int heightFor (int n) { return juce::jmax (1, (n + columnCount() - 1) / columnCount()) * kRow; }
-    int itemAt (juce::Point<int> p) const
-    {
-        const int i = p.y / kRow * columnCount() + juce::jlimit (0, columnCount() - 1, p.x * columnCount() / juce::jmax (1, getWidth()));
-        return p.y >= 0 && i >= 0 && i < (int) items.size() ? i : -1;
-    }
-    void mouseMove (const juce::MouseEvent& e) override { const int i = itemAt (e.getPosition()); if (i != hover) { hover = i; repaint(); } }
-    void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
-    void mouseDown (const juce::MouseEvent& e) override { const int i = itemAt (e.getPosition()); picked = i < 0 ? -1 : items[(size_t) i]; if (picked >= 0) onPick (picked, e); }
-    void mouseDrag (const juce::MouseEvent& e) override { if (picked >= 0) onDrag (picked, e); }
-    void mouseUp (const juce::MouseEvent& e) override { if (picked >= 0) onRelease (picked, e); picked = -1; }
-
-private:
-    int hover = -1, picked = -1;
-};
-
 // Los controles que se ven ahora, en el orden en que se leen en el equipo
 inline std::vector<ParamControl*> visibleControls (const ReverbProcessor& p, juce::OwnedArray<ParamControl>& controls)
 {
@@ -404,7 +357,7 @@ public:
         g.drawText (utf8 (kModules[module].name), 96, 14, 500, 32, juce::Justification::centredLeft);
         g.setFont (juce::FontOptions (15.f));
         const int model = module == mEq ? juce::roundToInt (processor.value (pEqModel)) : module == mComp ? juce::roundToInt (processor.value (pCompModel)) : 0;
-        g.drawFittedText (utf8 (model == 0 ? kModules[module].help : module == mEq ? eqModelHelp (model) : compModelHelp (model)), 96, 46, getWidth() - (ReverbProcessor::hasMeter (module) ? 420 : 160), 22, juce::Justification::centredLeft, 1, 0.75f);
+        g.drawFittedText (utf8 (model == 0 ? helpNow (processor, module) : module == mEq ? eqModelHelp (model) : compModelHelp (model)), 96, 46, getWidth() - (ReverbProcessor::hasMeter (module) ? 420 : 160), 22, juce::Justification::centredLeft, 1, 0.75f);
         if (ReverbProcessor::hasMeter (module)) drawModuleMeter (g, meterArea().toFloat(), processor, module, false);
         if (module == mPump) drawPumpShape (g, meterArea().translated (0, 28).withHeight (44).toFloat(), juce::roundToInt (processor.value (pPShape)), 0.01f * processor.value (pPCurve), 0.01f * processor.value (pPDepth));
     }
@@ -630,14 +583,14 @@ class Content : public juce::Component, private juce::Timer
 public:
     static constexpr int kWidth = 1200, kHeight = 740;
 
-    explicit Content (ReverbProcessor& p) : song (p), processor (p), edit (p), master (p),
+    explicit Content (ReverbProcessor& p) : song (p), processor (p), edit (p), master (p), board (p),
         mix (p, pMix, col::ink, true), out (p, pOut, col::ink, true)
     {
-        const char* names[] = { "Principal", "Editar", "M\xc3\xa1ster" };
-        for (int i = 0; i < 3; ++i)
+        const char* names[] = { "Principal", "Editar", "M\xc3\xa1ster", "Pedalera" };
+        for (int i = 0; i < 4; ++i)
         {
             tabs[i].setButtonText (utf8 (names[i]));
-            tabs[i].setConnectedEdges ((i > 0 ? juce::Button::ConnectedOnLeft : 0) | (i < 2 ? juce::Button::ConnectedOnRight : 0));
+            tabs[i].setConnectedEdges ((i > 0 ? juce::Button::ConnectedOnLeft : 0) | (i != 2 ? juce::Button::ConnectedOnRight : 0));
             tabs[i].onClick = [this, i] { showPage (i); };
             addAndMakeVisible (tabs[i]);
         }
@@ -645,7 +598,7 @@ public:
         next.setButtonText (">");
         previous.onClick = [this] { stepPreset (-1); };
         next.onClick = [this] { stepPreset (1); };
-        presetButton.onClick = [this] { openPresets(); };
+        presetButton.onClick = [this] { if (page == 3) openBoardPresets(); else openPresets(); };
         masterPresets.onClick = [this] { openMasterPresets(); };
         for (auto* b : { &previous, &next, &presetButton }) addAndMakeVisible (b);
         addChildComponent (masterPresets);
@@ -655,7 +608,7 @@ public:
         saveChain.setTooltip (utf8 ("Guarda la fila de efectos completa como preset tuyo"));
         saveMaster.setTooltip (utf8 ("Guarda el máster como preset tuyo"));
         analyse.setTooltip (utf8 ("Escucha la canción y propone una masterización"));
-        saveChain.onClick = [this] { askToSave (UserPresets::chain, -1); };
+        saveChain.onClick = [this] { askToSave (page == 3 ? UserPresets::board : UserPresets::chain, -1); };
         saveMaster.onClick = [this] { askToSave (UserPresets::master, -1); };
         analyse.onClick = [this] { song.open(); };
         song.onApply = [this] { refresh(); };
@@ -685,7 +638,7 @@ public:
         search.setFont (juce::FontOptions (16.f));
         search.setIndents (12, 7);
         search.onTextChange = [this] { openList(); };
-        search.onReturnKey = [this] { if (list.isVisible() && ! list.items.empty()) { const int m = list.items.front(); closeList(); startCarry (m, getMouseXYRelative(), true); } };
+        search.onReturnKey = [this] { if (list.isVisible() && ! list.getTiles().empty()) { const int m = list.getTiles().front().id; closeList(); startCarry (m, getMouseXYRelative(), true); } };
         search.onEscapeKey = [this] { closeList(); };
         search.addMouseListener (this, true);
 
@@ -701,7 +654,7 @@ public:
         ghost.setInterceptsMouseClicks (false, false);
         catcher.owner = this;
 
-        for (auto* c : std::initializer_list<juce::Component*> { &rowView, &edit, &master, &search, &mix, &out }) addAndMakeVisible (c);
+        for (auto* c : std::initializer_list<juce::Component*> { &rowView, &edit, &master, &board, &search, &mix, &out }) addAndMakeVisible (c);
         for (auto* c : std::initializer_list<juce::Component*> { &list, &catcher, &ghost, &song, &prompt }) addChildComponent (c);
         setWantsKeyboardFocus (true);
         setSize (kWidth, kHeight);
@@ -713,11 +666,13 @@ public:
     void showPage (int i)
     {
         page = i;
-        for (int t = 0; t < 3; ++t) tabs[t].setToggleState (t == i, juce::dontSendNotification);
+        for (int t = 0; t < 4; ++t) tabs[t].setToggleState (t == i, juce::dontSendNotification);
         rowView.setVisible (i == 0);
         search.setVisible (i == 0);
         edit.setVisible (i == 1);
         master.setVisible (i == 2);
+        board.setVisible (i == 3);
+        saveChain.setTooltip (utf8 (i == 3 ? "Guarda la pedalera como preset tuyo" : "Guarda la fila de efectos completa como preset tuyo"));
         for (auto* b : { &masterPresets, &saveMaster, &analyse }) b->setVisible (i == 2);
         if (song.isVisible()) song.dismiss();
         closeList();
@@ -734,12 +689,13 @@ public:
             fitRow();
         }
         edit.update (chain);
-        const auto chosen = processor.chainName(), chosenMaster = processor.masterName();
-        presetButton.setButtonText (chosen.isNotEmpty() ? chosen : juce::String ("Elegir preset"));
+        const auto chosen = page == 3 ? processor.boardName() : processor.chainName(), chosenMaster = processor.masterName();
+        presetButton.setButtonText (chosen.isNotEmpty() ? chosen : juce::String (page == 3 ? "Elegir pedalera" : "Elegir preset"));
         masterPresets.setButtonText (chosenMaster.isNotEmpty() ? chosenMaster : utf8 ("Presets de máster y mezcla"));
         song.refresh();
         analyse.setButtonText (song.status());
         if (page == 2) master.refresh();
+        if (page == 3) board.refresh();
         repaint (kMeter);
     }
 
@@ -783,17 +739,19 @@ public:
     // Otras palabras con las que se puede buscar
     static juce::String alias (int m)
     {
-        return m == mFilter ? " wah vocales palabras talkbox peine" : m == mSampler ? " instrumento muestra adsr teclado zampler" : m == mPitch ? " robot formante garganta tono bajar subir octava transponer" : m == mMulti ? " compresor por bandas" : m == mPump ? " bombeo ducking" : m == mSat ? " saturador saturacion" : m == mReverb ? " plate spring shimmer vintage enorme" : m == mAuto ? " afinacion corregir voz cantar robot natural" : m == mDelay ? " eco" : m == mGate ? " gate" : m == mWobble ? " wow flutter" : m == mEq ? " ecualizador" : m == mOtt ? " compresion arriba multibanda" : m == mWide ? " estereo ancho wider" : m == mAir ? " brillo agudos excitador" : m == mDeEss ? " eses sibilancia deesser voz silbido" : m == mCrush ? " destruir machacar bateria compresor" : m == mCrystal ? " reversa granular eco pitch shimmer" : "";
+        return m == mFilter ? " wah vocales palabras talkbox peine" : m == mSampler ? " instrumento muestra adsr teclado zampler" : m == mPitch ? " robot formante garganta tono bajar subir octava transponer" : m == mMulti ? " compresor por bandas" : m == mPump ? " bombeo ducking" : m == mSat ? " saturador saturacion" : m == mReverb ? " plate spring shimmer vintage enorme" : m == mAuto ? " afinacion corregir voz cantar robot natural" : m == mDelay ? " eco" : m == mGate ? " gate" : m == mWobble ? " wow flutter" : m == mEq ? " ecualizador" : m == mOtt ? " compresion arriba multibanda" : m == mWide ? " estereo ancho wider" : m == mAir ? " brillo agudos excitador" : m == mDeEss ? " eses sibilancia deesser voz silbido" : m == mCrush ? " destruir machacar bateria compresor" : m == mCrystal ? " reversa granular eco pitch shimmer" : m == mThroat ? " formante voz boca vocal gigante duende raro" : m == mSpectral ? " congelar freeze susurro robot borroso derretir raro" : m == mFreq ? " anillo ring desplazador fantasma metalico raro" : m == mReson ? " cuerdas campana sitar piano botella raro" : m == mCloud ? " granular granos freeze textura raro" : m == mGlitch ? " stutter repetir cortar reversa raro" : "";
     }
-    static juce::String aliasEn (int m) { return m == mFilter ? " wah vowels words comb" : m == mSampler ? " instrument sample keyboard" : m == mPitch ? " throat formant octave transpose" : m == mComp ? " compressor" : juce::String(); }
+    static juce::String aliasEn (int m) { return m == mFilter ? " wah vowels words comb" : m == mSampler ? " instrument sample keyboard" : m == mPitch ? " throat formant octave transpose" : m == mComp ? " compressor" : m == mThroat ? " formant mouth vowel giant weird" : m == mSpectral ? " freeze whisper blur melt spectral weird" : m == mFreq ? " ring mod shifter weird" : m == mReson ? " strings bell body weird" : m == mCloud ? " granular grains texture weird" : m == mGlitch ? " stutter reverse chop weird" : juce::String(); }
     void openList()
     {
         const auto wanted = plain (search.getText());
-        list.items.clear();
+        std::vector<TileGrid::Tile> found;
         for (int m = 0; m < kNumModules; ++m)
             if (m != mTune && ! processor.isPresent (m) && (plain (utf8 (kModules[m].name)) + " " + plain (juce::Idioma::enIngles (utf8 (kModules[m].name))) + alias (m) + aliasEn (m)).contains (wanted))
-                list.items.push_back (m);
-        list.setBounds (search.getX(), search.getBottom() + 4, 560, EffectList::heightFor ((int) list.items.size()));
+                found.push_back ({ m, utf8 (kModules[m].name), utf8 (kModules[m].help), juce::Colour (kModules[m].colour), m });
+        list.empty = utf8 ("Ning\xc3\xban efecto con ese nombre");
+        list.setBounds (search.getX(), search.getBottom() + 4, TileGrid::kWide, TileGrid::heightFor ((int) found.size()));
+        list.setTiles (std::move (found));
         list.setVisible (true);
         list.toFront (false);
         list.repaint();
@@ -841,7 +799,7 @@ public:
 
     void resized() override
     {
-        for (int i = 0; i < 3; ++i) tabs[i].setBounds (330 + i * 110, 13, 110, 32);
+        for (int i = 0, x = 322; i < 4; ++i) { auto& t = tabs[(i == 2 ? 3 : i == 3 ? 2 : i)]; t.setBounds (x, 13, 116, 32); x += 116; } // la Pedalera va antes que el Master
         idioma.setBounds (236, 16, 76, 26);
         previous.setBounds (800, 13, 32, 32);
         presetButton.setBounds (836, 13, 216, 32);
@@ -852,6 +810,7 @@ public:
         fitRow();
         edit.setBounds (16, 76, kWidth - 32, kHeight - 84 - 76 - 10);
         master.setBounds (12, 70, kWidth - 24, kHeight - 84 - 70 - 6);
+        board.setBounds (14, 72, kWidth - 28, kHeight - 84 - 72 - 6);
         analyse.setBounds (464, kHeight - 60, 144, 36);
         masterPresets.setBounds (616, kHeight - 60, 250, 36);
         saveMaster.setBounds (872, kHeight - 60, 84, 36);
@@ -864,7 +823,7 @@ public:
     //== Presets propios
     void askToSave (UserPresets::Kind kind, int module)
     {
-        const juce::String heading = kind == UserPresets::chain ? utf8 ("Guardar todos los efectos") : kind == UserPresets::master ? utf8 ("Guardar el máster") : "Guardar " + utf8 (kModules[module].name);
+        const juce::String heading = kind == UserPresets::chain ? utf8 ("Guardar todos los efectos") : kind == UserPresets::master ? utf8 ("Guardar el máster") : kind == UserPresets::board ? juce::String ("Guardar la pedalera") : "Guardar " + utf8 (kModules[module].name);
         prompt.ask (heading, {}, [kind, module] (const juce::String& n) { return UserPresets::fileFor (kind, module, n).existsAsFile(); },
                     [this, kind, module] (const juce::String& n) { const bool ok = processor.saveUserPreset (kind, module, n); refresh(); return ok; });
     }
@@ -875,7 +834,7 @@ public:
         menu.addItem ("Guardar como preset...", [safe, kind, module] { if (safe != nullptr) safe->askToSave (kind, module); });
         const auto files = UserPresets::list (kind, module);
         juce::PopupMenu own, trash;
-        const auto now = kind == UserPresets::chain ? processor.chainName() : kind == UserPresets::master ? processor.masterName() : juce::String();
+        const auto now = kind == UserPresets::chain ? processor.chainName() : kind == UserPresets::master ? processor.masterName() : kind == UserPresets::board ? processor.boardName() : juce::String();
         for (const auto& file : files)
         {
             const auto name = file.getFileNameWithoutExtension();
@@ -955,6 +914,13 @@ private:
     }
     void stepPreset (int d)
     {
+        if (page == 3)
+        {
+            const int count = (int) getBoardPresets().size(), at = processor.currentBoardPreset();
+            processor.applyBoardPreset (at < 0 ? (d > 0 ? 0 : count - 1) : (at + d + count) % count);
+            refresh();
+            return;
+        }
         const int n = (int) getPresets().size(), now = processor.currentPreset();
         processor.applyPreset (now < 0 ? (d > 0 ? 0 : n - 1) : (now + d + n) % n);
         refresh();
@@ -978,6 +944,21 @@ private:
         menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (presetButton),
             [safe] (int result)
             { if (safe != nullptr && result > 0) { safe->processor.applyPreset (result - 1); safe->refresh(); } });
+    }
+    void openBoardPresets()
+    {
+        juce::PopupMenu menu, sub;
+        addOwnPresets (menu, UserPresets::board, -1);
+        const auto& all = getBoardPresets();
+        for (size_t i = 0; i < all.size(); ++i)
+        {
+            sub.addItem ((int) i + 1, utf8 (all[i].name), true, (int) i == processor.currentBoardPreset());
+            if (i + 1 == all.size() || std::strcmp (all[i].group, all[i + 1].group) != 0) { menu.addSubMenu (utf8 (all[i].group), sub); sub.clear(); }
+        }
+        menu.setLookAndFeel (&getLookAndFeel());
+        const juce::Component::SafePointer<Content> safe (this);
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (presetButton),
+            [safe] (int result) { if (safe != nullptr && result > 0) { safe->processor.applyBoardPreset (result - 1); safe->refresh(); } });
     }
     void openMasterPresets()
     {
@@ -1020,14 +1001,19 @@ private:
     const juce::Rectangle<int> kMeter { 24, kHeight - 40, 420, 14 };
     ReverbProcessor& processor;
     juce::BotonIdioma idioma;
-    juce::TextButton tabs[3], previous, next, presetButton, masterPresets, saveChain, saveMaster, analyse;
+    juce::TextButton tabs[4], previous, next, presetButton, masterPresets, saveChain, saveMaster, analyse;
     juce::TextEditor search;
     ChainRow row;
     juce::Viewport rowView; // despues de row: se destruye antes que ella
     EditPage edit;
     MasterPage master;
+public:
+    BoardPage board;
+private:
     ParamControl mix, out;
-    EffectList list;
+public:
+    TileGrid list;
+private:
     Catcher catcher;
     Ghost ghost;
     int page = 0, carried = -1;

@@ -167,6 +167,12 @@ inline void drawIcon (juce::Graphics& g, int m, juce::Rectangle<float> r, juce::
         case mDeEss:  p.startNewSubPath (cx + s * 0.22f, y + s * 0.2f); p.cubicTo (cx + s * 0.05f, y, cx - s * 0.34f, y + s * 0.12f, cx - s * 0.2f, y + s * 0.36f); p.cubicTo (cx - s * 0.08f, y + s * 0.54f, cx + s * 0.3f, y + s * 0.48f, cx + s * 0.22f, y + s * 0.76f); p.cubicTo (cx + s * 0.1f, y + s * 1.02f, cx - s * 0.2f, y + s * 0.94f, cx - s * 0.26f, y + s * 0.8f); p.startNewSubPath (x + s * 0.05f, y + s * 0.95f); p.lineTo (x + s * 0.95f, y + s * 0.05f); break;
         case mCrush:  p.addRectangle (x + s * 0.08f, y + s * 0.04f, s * 0.84f, s * 0.2f); p.startNewSubPath (cx, y + s * 0.24f); p.lineTo (cx, y + s * 0.44f); p.startNewSubPath (x, y + s * 0.95f); p.lineTo (x + s, y + s * 0.95f); p.startNewSubPath (x + s * 0.12f, y + s * 0.72f); for (int i = 1; i <= 6; ++i) p.lineTo (x + s * (0.12f + 0.127f * (float) i), y + s * ((i & 1) ? 0.56f : 0.76f)); break;
         case mCrystal: p.startNewSubPath (cx, y); p.lineTo (x + s * 0.8f, y + s * 0.34f); p.lineTo (cx, y + s); p.lineTo (x + s * 0.2f, y + s * 0.34f); p.closeSubPath(); p.startNewSubPath (x + s * 0.2f, y + s * 0.34f); p.lineTo (x + s * 0.8f, y + s * 0.34f); p.startNewSubPath (cx, y); p.lineTo (x + s * 0.4f, y + s * 0.34f); p.lineTo (cx, y + s); p.lineTo (x + s * 0.6f, y + s * 0.34f); p.closeSubPath(); break;
+        case mThroat: p.startNewSubPath (x + s * 0.12f, y + s * 0.3f); p.quadraticTo (cx, y - s * 0.05f, x + s * 0.88f, y + s * 0.3f); p.quadraticTo (cx, y + s * 1.25f, x + s * 0.12f, y + s * 0.3f); p.closeSubPath(); p.startNewSubPath (x + s * 0.2f, y + s * 0.42f); p.quadraticTo (cx, y + s * 0.3f, x + s * 0.8f, y + s * 0.42f); p.startNewSubPath (cx - s * 0.16f, y + s * 0.72f); p.quadraticTo (cx, y + s * 0.5f, cx + s * 0.16f, y + s * 0.72f); break;
+        case mSpectral: { const float h[] = { 0.3f, 0.7f, 1.f, 0.55f, 0.8f, 0.35f, 0.5f, 0.2f, 0.12f }; for (int i = 0; i < 9; ++i) { const float xx = x + s * (0.05f + 0.1125f * (float) i); p.startNewSubPath (xx, y + s * 0.95f); p.lineTo (xx, y + s * (0.95f - 0.85f * h[i])); } } break;
+        case mFreq: for (int i = 0; i < 4; ++i) { const float xx = x + s * (0.1f + 0.2f * (float) i); p.startNewSubPath (xx, y + s * 0.95f); p.lineTo (xx, y + s * (0.45f + 0.08f * (float) i)); } p.startNewSubPath (x + s * 0.1f, y + s * 0.2f); p.lineTo (x + s * 0.95f, y + s * 0.2f); p.lineTo (x + s * 0.76f, y + s * 0.04f); p.startNewSubPath (x + s * 0.95f, y + s * 0.2f); p.lineTo (x + s * 0.76f, y + s * 0.36f); break;
+        case mReson: p.startNewSubPath (x + s * 0.1f, y + s * 0.82f); p.quadraticTo (x + s * 0.26f, y + s * 0.7f, x + s * 0.26f, y + s * 0.42f); p.quadraticTo (cx, y - s * 0.24f, x + s * 0.74f, y + s * 0.42f); p.quadraticTo (x + s * 0.74f, y + s * 0.7f, x + s * 0.9f, y + s * 0.82f); p.closeSubPath(); g.fillEllipse (cx - s * 0.08f, y + s * 0.84f, s * 0.16f, s * 0.16f); break;
+        case mCloud: { juce::Random rnd (11); for (int i = 0; i < 26; ++i) { const float a = rnd.nextFloat() * 6.283f, d = std::sqrt (rnd.nextFloat()) * s * 0.44f, q = s * (0.05f + 0.1f * rnd.nextFloat()); g.fillEllipse (cx + d * std::cos (a) - q * 0.5f, cy + 0.6f * d * std::sin (a) - q * 0.5f, q, q); } } break;
+        case mGlitch: for (int i = 0; i < 4; ++i) { const float yy = y + s * (0.05f + 0.24f * (float) i), dx = (i == 1 ? 0.16f : i == 2 ? -0.02f : 0.07f); p.addRectangle (x + s * (dx + 0.02f), yy, s * 0.74f, s * 0.17f); } break;
         case mMRes:   p.startNewSubPath (x, y + s * 0.75f); p.lineTo (x + s * 0.4f, y + s * 0.7f); p.lineTo (cx, y + s * 0.1f); p.lineTo (x + s * 0.6f, y + s * 0.7f); p.lineTo (x + s, y + s * 0.8f); p.startNewSubPath (x + s * 0.2f, y + s * 0.4f); p.lineTo (x + s * 0.8f, y + s * 0.4f); break;
         case mMLim:   p.startNewSubPath (x, y + s * 0.2f); p.lineTo (x + s, y + s * 0.2f); p.startNewSubPath (x, y + s * 0.9f); p.lineTo (x + s * 0.3f, y + s * 0.3f); p.lineTo (x + s * 0.7f, y + s * 0.3f); p.lineTo (x + s, y + s * 0.9f); break;
         default: break;
@@ -212,6 +218,12 @@ inline bool showsNow (const ReverbProcessor& p, int param)
         case pHStage: return p.value (pHType) < 0.5f;
         case pFWord: case pFVowel: return juce::roundToInt (p.value (pFType)) == 7;
         case pDColor: return p.value (pDStyle) > 0.5f;
+        case pThDepth: return p.value (pThMove) > 0.5f;
+        case pThRate: { const int m = juce::roundToInt (p.value (pThMove)); return m == 1 || m == 3; }
+        case pThVAmt: return p.value (pThVowel) > 0.5f;
+        case pEsNote: return juce::roundToInt (p.value (pEsMode)) == Spectral::kRobot;
+        case pEsRate: { const int m = juce::roundToInt (p.value (pEsMode)); return m == Spectral::kMelt || m == Spectral::kArp || m == Spectral::kSwap; }
+        case pGlParts: { const int m = juce::roundToInt (p.value (pGlMode)); return m == Glitch::kRepeat || m == Glitch::kCut; }
         default:      return modelLink (param).model < 0 || modelShows (modelLink (param).role, modelNow (p, param));
     }
 }
@@ -231,11 +243,55 @@ inline int layoutKey (const ReverbProcessor& p, int module)
         case mPitch:  add ({ pIMode }); break;
         case mPhaser: add ({ pHType }); break;
         case mFilter: add ({ pFType }); break;
+        case mThroat: add ({ pThMove, pThVowel }); break;
+        case mSpectral: add ({ pEsMode }); break;
+        case mReson:  add ({ pRoType }); break;
+        case mFreq:   add ({ pFrMode }); break;
+        case mGlitch: add ({ pGlMode }); break;
         case mMEq:    add ({ pQModel }); break;
         case mMComp:  add ({ pKModel }); break;
         default: break;
     }
     return key;
+}
+// Que hace un efecto en el modo en que esta
+inline const char* helpNow (const ReverbProcessor& p, int module)
+{
+    static constexpr const char* spectral[] = {
+        "Borroso: las notas se derraman unas sobre otras y quedan flotando. Cantidad dice cu\xc3\xa1nto duran.",
+        "Susurro: le quita la voz al sonido y deja el aire. Con Cantidad a tope, fantasmas.",
+        "Robot: tu sonido habla con una sola nota fija. El\xc3\xadgela en Nota del robot.",
+        "Estirar arm\xc3\xb3nicos: los separa o los junta. Cantidad en el centro no cambia nada; hacia arriba, campanas de cristal.",
+        "Voltear: lo grave pasa arriba y lo agudo abajo, como un espejo. Color mueve el espejo.",
+        "Solo las notas: borra golpes y ruido, y deja lo que canta.",
+        "Solo los golpes: borra las notas y deja p\xc3\xba" "as, clics y bater\xc3\xad" "a.",
+        "Derretir: todo se escurre hacia abajo. Con Cantidad por encima de la mitad, se evapora hacia arriba.",
+        "Arpegio de arm\xc3\xb3nicos: una luz salta por el sonido y lo toca a trozos. Velocidad la mueve.",
+        "Mala se\xc3\xb1" "al: como una llamada que se corta. Quedan pocos tonos y se atascan.",
+        "Barajar: cambia de sitio las zonas del sonido, como cartas. Velocidad las vuelve a barajar." };
+    static constexpr const char* freq[] = {
+        "Subir: suma los mismos hercios a todo. Con 1 o 2 Hz y algo de Regreso gira despacio; con cientos, metal.",
+        "Bajar: resta los mismos hercios a todo. Vuelve oscuro y raro cualquier acorde.",
+        "Abrir a los lados: a la izquierda sube y a la derecha baja. Con muy pocos hercios ensancha sin que se note.",
+        "Anillo: multiplica por un tono. Robots, campanas y radios de otro planeta.",
+        "Espiral: parece que sube y sube sin llegar nunca. Usa pocos hercios y mucho Regreso." };
+    static constexpr const char* reson[] = {
+        "Cuerdas de piano: como cantar dentro de un piano con el pedal pisado.", "Sitar: cuerdas que rozan un puente ancho y zumban cuando vibran fuerte.",
+        "Tubo: hueco y soplado, como hablar por una tuber\xc3\xad" "a.", "Campana: cada golpe despierta una campana afinada.",
+        "Madera: marimba y caja de madera, seco y c\xc3\xa1lido.", "Metal: una plancha que retumba y brilla.",
+        "Copa de cristal: tonos puros que quedan sonando.", "Lata: corto, barato y con mucha gracia en bater\xc3\xad" "as." };
+    static constexpr const char* glitch[] = {
+        "De todo un poco: en cada pulso elige al azar una travesura distinta.", "Repetir: atrapa un pedacito y lo tartamudea. Pedazos dice en cu\xc3\xa1ntos parte el pulso.",
+        "Al rev\xc3\xa9s: ese pulso suena de atr\xc3\xa1s hacia delante.", "Frenar: la cinta se detiene en cada pulso elegido.",
+        "A media velocidad: una octava abajo y arrastrado.", "Cortar: abre y cierra el sonido en pedazos iguales.", "Saltar atr\xc3\xa1s: vuelve a sonar algo de hace unos pulsos." };
+    switch (module)
+    {
+        case mSpectral: return spectral[juce::jlimit (0, 10, juce::roundToInt (p.value (pEsMode)))];
+        case mFreq:     return freq[juce::jlimit (0, 4, juce::roundToInt (p.value (pFrMode)))];
+        case mReson:    return reson[juce::jlimit (0, 7, juce::roundToInt (p.value (pRoType)))];
+        case mGlitch:   return glitch[juce::jlimit (0, 6, juce::roundToInt (p.value (pGlMode)))];
+        default:        return kModules[module].help;
+    }
 }
 inline juce::Colour panelColour (const ReverbProcessor& p, int module)
 {

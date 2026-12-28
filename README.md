@@ -1,5 +1,7 @@
 # Olimpo
 
+*English? [Jump to the English guide](#in-english).*
+
 Plugins de audio gratuitos y de código abierto, en formato VST3 para Windows. Cada uno lleva el nombre de un dios y está en su propia carpeta.
 
 ## [Olimpo, el estudio](Launcher)
@@ -44,7 +46,7 @@ Sampler que corta voces, canciones y ritmos en trozos y te deja tocarlos con el 
 
 ## [Hermes](Hermes)
 
-Modulador de voz: tono, formante, velocidad, de hombre a mujer y al revés, vocoder, talk box, coros y voces de dios. Graba con tu micrófono y exporta en MP3. También limpia el ruido de fondo.
+Modulador de voz: tono, formante, velocidad, de hombre a mujer y al revés, vocoder, talk box, coros y voces de dios, demonio y robot. Guarda tus propios presets, graba con tu micrófono y exporta en MP3. También limpia el ruido de fondo.
 
 **[Descargar Hermes.exe](../../releases/download/hermes-v1.2.0/Hermes.exe)** · [Plugin VST3](../../releases/download/hermes-v1.2.0/Hermes-1.2.0-VST3.zip) · [Cómo se usa](Hermes#cómo-se-usa)
 
@@ -82,6 +84,10 @@ Sintetizador inspirado en los polifónicos analógicos de principios de los 80.
 
 [![Zeus](Zeus/captura.png)](Zeus)
 
+## Idioma
+
+Todos los plugins se abren en inglés y tienen un botón para pasarlos a español. El programa de escritorio usa el idioma de tu Windows.
+
 ## Instalación
 
 **Todos juntos:** descarga [Olimpo.zip](../../raw/main/Olimpo/Olimpo.zip) y descomprímelo dentro de `C:\Program Files\Common Files\VST3`. Si Windows pide permiso, acéptalo.
@@ -91,6 +97,24 @@ Sintetizador inspirado en los polifónicos analógicos de principios de los 80.
 Después, vuelve a escanear los plugins en tu DAW.
 
 Todas las versiones están en [Releases](../../releases).
+
+## In English
+
+Free and open-source audio plugins for Windows (VST3). They open in English, and each one has a button to switch to Spanish.
+
+| Plugin | What it is |
+| --- | --- |
+| [Olimpo](Launcher#in-english) | A studio for making complete songs, and a plugin with every sound in one library |
+| [Polytheist](Polytheist#in-english) | 28 effects in one, with a mastering section |
+| [Hefesto](Hefesto#in-english) | Drum designer with a step sequencer |
+| [Dioniso](Dioniso#in-english) | Sampler that slices audio by itself |
+| [Hermes](Hermes#in-english) | Voice changer: gods, demons, robots, vocoder and talk box |
+| [Synth Atenea](SynthAtenea#in-english) | Four classic-style synthesizers |
+| [Bajo Hades](BajoHades#in-english) | Electric and double bass, made for funk |
+| [Retro Loki](RetroLoki#in-english) | Video game sounds by era |
+| [Zeus](Zeus#in-english) | 80s-style analog polysynth |
+
+**Install:** [download them all](../../raw/main/Olimpo/Olimpo.zip) and extract the ZIP into `C:\Program Files\Common Files\VST3`, or download a single one from its section above. Then rescan plugins in your DAW.
 
 ## Licencia
 

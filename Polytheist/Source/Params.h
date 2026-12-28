@@ -10,9 +10,11 @@ enum Module
     mReverb, mDelay, mChorus, mSat, mEq, mComp, mGate, mAuto, mTune, mDist, mNoise, mWobble, mDigital, mMagnet,
     mTrem, mFilter, mSpeaker, mPump, mPhaser, mBrake, mMulti, mPitch, mSampler,
     mOtt, mWide, mAir, mDeEss, mCrush, mCrystal,
+    mThroat, mSpectral, mFreq, mReson, mCloud, mGlitch,
     kNumModules,
     mMRes = kNumModules, mMEq, mMComp, mMLim,
     kAllModules,
+    mBoard = 98, // la pedalera: no es un efecto de la fila
     mGlobal = 99
 };
 enum Kind { kFloat, kStep, kBool, kChoice };
@@ -56,9 +58,25 @@ enum Param
     pSsHz, pSsThr, pSsAmt, pSsWide, pSsHear,
     pCrCrush, pCrCrunch, pCrDark, pCrSlow, pCrDry, pCrMix,
     pGrPitch, pGrSplice, pGrSync, pGrDelay, pGrFb, pGrBack, pGrTone, pGrDuck, pGrDry, pGrMix,
+    pThForm, pThChar, pThMove, pThDepth, pThRate, pThVowel, pThVAmt, pThDry, pThMix,
+    pEsMode, pEsAmt, pEsTone, pEsRate, pEsNote, pEsHold, pEsDry, pEsMix,
+    pFrMode, pFrHz, pFrFollow, pFrFb, pFrDelay, pFrDry, pFrMix,
+    pRoType, pRoNote, pRoChord, pRoTime, pRoBright, pRoWide, pRoDry, pRoMix,
+    pNbSize, pNbDens, pNbScat, pNbSemi, pNbTones, pNbRev, pNbFb, pNbWide, pNbHold, pNbDry, pNbMix,
+    pGlMode, pGlDiv, pGlProb, pGlParts, pGlMix,
     pOnReverb, pOnDelay, pOnChorus, pOnSat, pOnEq, pOnComp, pOnGate,
     pOnAuto, pOnTune, pOnDist, pOnNoise, pOnWobble, pOnDigital, pOnMagnet,
-    pOnTrem, pOnFilter, pOnSpeaker, pOnPump, pOnPhaser, pOnBrake, pOnMulti, pOnPitch, pOnSampler, pOnOtt, pOnWide, pOnAir, pOnDeEss, pOnCrush, pOnCrystal, pOnMRes, pOnMEq, pOnMComp, pOnMLim,
+    pOnTrem, pOnFilter, pOnSpeaker, pOnPump, pOnPhaser, pOnBrake, pOnMulti, pOnPitch, pOnSampler, pOnOtt, pOnWide, pOnAir, pOnDeEss, pOnCrush, pOnCrystal, pOnThroat, pOnSpectral, pOnFreq, pOnReson, pOnCloud, pOnGlitch, pOnMRes, pOnMEq, pOnMComp, pOnMLim,
+    pBoardOn, pBoardAfter,
+    // Seis por hueco y seguidos: tipo, encendido y cuatro perillas
+    pPd1T, pPd1On, pPd1A, pPd1B, pPd1C, pPd1D,
+    pPd2T, pPd2On, pPd2A, pPd2B, pPd2C, pPd2D,
+    pPd3T, pPd3On, pPd3A, pPd3B, pPd3C, pPd3D,
+    pPd4T, pPd4On, pPd4A, pPd4B, pPd4C, pPd4D,
+    pPd5T, pPd5On, pPd5A, pPd5B, pPd5C, pPd5D,
+    pPd6T, pPd6On, pPd6A, pPd6B, pPd6C, pPd6D,
+    pPd7T, pPd7On, pPd7A, pPd7B, pPd7C, pPd7D,
+    pPd8T, pPd8On, pPd8A, pPd8B, pPd8C, pPd8D,
     kNumParams
 };
 
@@ -73,6 +91,7 @@ struct ParamInfo
     const char* choices = "";
 };
 
+inline constexpr const char* kPedalNames = "Vac\xc3\xado" "|" "Compresor" "|" "Impulso" "|" "Impulso agudo" "|" "Overdrive suave" "|" "Overdrive claro" "|" "Distorsi\xc3\xb3n" "|" "Distorsi\xc3\xb3n con filo" "|" "Muro de fuzz" "|" "Fuzz roto" "|" "Fuzz con octava" "|" "Metal" "|" "Puerta de ruido" "|" "Wah" "|" "Auto-wah" "|" "Pedal que habla" "|" "Ecualizador" "|" "Vibe giratorio" "|" "Phaser" "|" "Flanger" "|" "Chorus" "|" "Vibrato" "|" "Tr\xc3\xa9molo" "|" "Cortador" "|" "Anillo" "|" "Octavador" "|" "Armonizador" "|" "L\xc3\xa1tigo de tono" "|" "Sinte de guitarra" "|" "Eco de cinta" "|" "Eco anal\xc3\xb3gico" "|" "Eco digital" "|" "Eco al rev\xc3\xa9s" "|" "Muelle" "|" "Sala" "|" "Subida lenta" "|" "Realimentaci\xc3\xb3n" "|" "Ac\xc3\xbastica" "|" "Sitar" "|" "Doce cuerdas" "|" "Ampli limpio" "|" "Ampli crujiente" "|" "Ampli pesado" "|" "Altavoz";
 inline constexpr ParamInfo kParams[kNumParams] = {
     { "mix",     "Mezcla",             0, 100, 100, 50, " %", mGlobal, 1 },
     { "out",     "Volumen",            -24, 12, 0, -3, " dB", mGlobal, 1 },
@@ -451,6 +470,60 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "grdry", "Seco", 0, 100, 100, 50, " %", mCrystal, 1 },
     { "grmix",   "Efecto",             0, 100, 35, 50, " %", mCrystal, 2 },
 
+    { "thform", "Garganta", -12, 12, -4, 0, " st", mThroat, 2 },
+    { "thchar", "Car\xc3\xa1" "cter", 0, 200, 100, 100, " %", mThroat, 1 },
+    { "thmove", "Movimiento", 0, 3, 0, 1, "", mThroat, 1, kChoice, "Quieta|Va y viene|Sigue el volumen|Al azar" },
+    { "thdepth", "Cu\xc3\xa1nto se mueve", -12, 12, 5, 0, " st", mThroat, 1 },
+    { "thrate", "Velocidad", 0.05f, 12, 0.6f, 1.5f, " Hz", mThroat, 0 },
+    { "thvow", "Vocal", 0, 5, 0, 2, "", mThroat, 1, kChoice, "La suya|A|E|I|O|U" },
+    { "thvamt", "Cu\xc3\xa1nta vocal", 0, 100, 70, 50, " %", mThroat, 0 },
+    { "thdry", "Seco", 0, 100, 0, 50, " %", mThroat, 0 },
+    { "thmix", "Efecto", 0, 100, 100, 50, " %", mThroat, 0 },
+
+    { "esmode", "Qu\xc3\xa9 hace", 0, 10, 0, 5, "", mSpectral, 1, kChoice, "Borroso|Susurro|Robot|Estirar arm\xc3\xb3nicos|Voltear|Solo las notas|Solo los golpes|Derretir|Arpegio de arm\xc3\xb3nicos|Mala se\xc3\xb1" "al|Barajar" },
+    { "esamt", "Cantidad", 0, 100, 60, 50, " %", mSpectral, 2 },
+    { "estone", "Color", 0, 100, 65, 50, " %", mSpectral, 1 },
+    { "esrate", "Velocidad", 0.05f, 8, 0.5f, 1, " Hz", mSpectral, 0 },
+    { "esnote", "Nota del robot", 24, 72, 45, 48, " nota", mSpectral, 0, kStep },
+    { "eshold", "Congelar", 0, 1, 0, 0.5f, "", mSpectral, 1, kBool },
+    { "esdry", "Seco", 0, 100, 0, 50, " %", mSpectral, 1 },
+    { "esmix", "Efecto", 0, 100, 100, 50, " %", mSpectral, 1 },
+
+    { "frmode", "Direcci\xc3\xb3n", 0, 4, 0, 2, "", mFreq, 1, kChoice, "Subir|Bajar|Abrir a los lados|Anillo|Espiral" },
+    { "frhz", "Hercios", 0, 3000, 90, 150, " Hz", mFreq, 2 },
+    { "frfol", "Seguir el volumen", -100, 100, 0, 0, " %", mFreq, 0 },
+    { "frfb", "Regreso", 0, 95, 0, 45, " %", mFreq, 1 },
+    { "frdel", "Retraso", 1, 700, 60, 120, " ms", mFreq, 1 },
+    { "frdry", "Seco", 0, 100, 40, 50, " %", mFreq, 1 },
+    { "frmix", "Efecto", 0, 100, 60, 50, " %", mFreq, 1 },
+
+    { "rotype", "Objeto", 0, 7, 0, 3, "", mReson, 1, kChoice, "Cuerdas de piano|Sitar|Tubo|Campana|Madera|Metal|Copa de cristal|Lata" },
+    { "ronote", "Nota", 24, 72, 45, 48, " nota", mReson, 1, kStep },
+    { "rochord", "Acorde", 0, 7, 3, 3, "", mReson, 1, kChoice, "Una nota|Octavas|Quintas|Mayor|Menor|Suspendido|Mayor s\xc3\xa9ptima|Menor s\xc3\xa9ptima" },
+    { "rotime", "Duraci\xc3\xb3n", 0.1f, 15, 2.5f, 2, " s", mReson, 1 },
+    { "robri", "Brillo", 0, 100, 60, 50, " %", mReson, 0 },
+    { "rowid", "Ancho", 0, 100, 40, 50, " %", mReson, 0 },
+    { "rodry", "Seco", 0, 100, 65, 50, " %", mReson, 1 },
+    { "romix", "Efecto", 0, 100, 35, 50, " %", mReson, 2 },
+
+    { "nbsize", "Grano", 10, 500, 110, 90, " ms", mCloud, 1 },
+    { "nbdens", "Densidad", 0, 100, 60, 50, " %", mCloud, 1 },
+    { "nbscat", "Desorden", 0, 3000, 350, 500, " ms", mCloud, 1 },
+    { "nbsemi", "Tono", -24, 24, 0, 0, " st", mCloud, 0, kStep },
+    { "nbton", "Octavas y quintas", 0, 100, 25, 50, " %", mCloud, 0 },
+    { "nbrev", "Al rev\xc3\xa9s", 0, 100, 20, 50, " %", mCloud, 0 },
+    { "nbfb", "Regreso", 0, 95, 20, 45, " %", mCloud, 0 },
+    { "nbwid", "Ancho", 0, 100, 75, 50, " %", mCloud, 0 },
+    { "nbhold", "Congelar", 0, 1, 0, 0.5f, "", mCloud, 1, kBool },
+    { "nbdry", "Seco", 0, 100, 55, 50, " %", mCloud, 1 },
+    { "nbmix", "Efecto", 0, 100, 45, 50, " %", mCloud, 2 },
+
+    { "glmode", "Qu\xc3\xa9 hace", 0, 6, 0, 3, "", mGlitch, 1, kChoice, "De todo un poco|Repetir|Al rev\xc3\xa9s|Frenar|A media velocidad|Cortar|Saltar atr\xc3\xa1s" },
+    { "gldiv", "Cada", 0, 5, 2, 2, "", mGlitch, 1, kChoice, "Comp\xc3\xa1s|1/2|1/4|1/8|1/8 tresillo|1/16" },
+    { "glprob", "Con qu\xc3\xa9 frecuencia", 0, 100, 50, 50, " %", mGlitch, 2 },
+    { "glparts", "Pedazos", 1, 16, 4, 6, "", mGlitch, 1, kStep },
+    { "glmix", "Mezcla", 0, 100, 100, 50, " %", mGlitch, 1 },
+
     { "onrev",   "Reverb activa",      0, 1, 1, 0.5f, "", mGlobal, 0, kBool },
     { "ondel",   "Delay activo",       0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "oncho",   "Chorus activo",      0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
@@ -480,10 +553,35 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "oness", "De-esser activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "oncru", "Aplastador activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "oncry", "Cristales activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
+    { "onthr", "Garganta activa", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
+    { "onspc", "Espectro activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
+    { "onfrq", "Frecuencias activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
+    { "onres", "Resonador activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
+    { "onclo", "Nube activa", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
+    { "ongli", "Glitch activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmre", "Supresor activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmeq", "EQ m\xc3\xa1ster activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmco", "Compresor m\xc3\xa1ster activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
     { "onmli", "Limitador activo", 0, 1, 0, 0.5f, "", mGlobal, 0, kBool },
+
+    { "bdon", "Pedalera encendida", 0, 1, 1, 0.5f, "", mGlobal, 0, kBool },
+    { "bdpost", "Pedalera", 0, 1, 0, 0.5f, "", mGlobal, 0, kChoice, "Antes de la fila|Despu\xc3\xa9s de la fila" },
+    { "pd1t", "Hueco 1: pedal", 0, 43, 0, 20, "", mBoard, 0, kChoice, kPedalNames }, { "pd1on", "Hueco 1: encendido", 0, 1, 1, 0.5f, "", mBoard, 0, kBool },
+    { "pd1a", "Hueco 1: perilla 1", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd1b", "Hueco 1: perilla 2", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd1c", "Hueco 1: perilla 3", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd1d", "Hueco 1: perilla 4", 0, 100, 50, 50, " %", mBoard, 0 },
+    { "pd2t", "Hueco 2: pedal", 0, 43, 0, 20, "", mBoard, 0, kChoice, kPedalNames }, { "pd2on", "Hueco 2: encendido", 0, 1, 1, 0.5f, "", mBoard, 0, kBool },
+    { "pd2a", "Hueco 2: perilla 1", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd2b", "Hueco 2: perilla 2", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd2c", "Hueco 2: perilla 3", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd2d", "Hueco 2: perilla 4", 0, 100, 50, 50, " %", mBoard, 0 },
+    { "pd3t", "Hueco 3: pedal", 0, 43, 0, 20, "", mBoard, 0, kChoice, kPedalNames }, { "pd3on", "Hueco 3: encendido", 0, 1, 1, 0.5f, "", mBoard, 0, kBool },
+    { "pd3a", "Hueco 3: perilla 1", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd3b", "Hueco 3: perilla 2", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd3c", "Hueco 3: perilla 3", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd3d", "Hueco 3: perilla 4", 0, 100, 50, 50, " %", mBoard, 0 },
+    { "pd4t", "Hueco 4: pedal", 0, 43, 0, 20, "", mBoard, 0, kChoice, kPedalNames }, { "pd4on", "Hueco 4: encendido", 0, 1, 1, 0.5f, "", mBoard, 0, kBool },
+    { "pd4a", "Hueco 4: perilla 1", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd4b", "Hueco 4: perilla 2", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd4c", "Hueco 4: perilla 3", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd4d", "Hueco 4: perilla 4", 0, 100, 50, 50, " %", mBoard, 0 },
+    { "pd5t", "Hueco 5: pedal", 0, 43, 0, 20, "", mBoard, 0, kChoice, kPedalNames }, { "pd5on", "Hueco 5: encendido", 0, 1, 1, 0.5f, "", mBoard, 0, kBool },
+    { "pd5a", "Hueco 5: perilla 1", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd5b", "Hueco 5: perilla 2", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd5c", "Hueco 5: perilla 3", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd5d", "Hueco 5: perilla 4", 0, 100, 50, 50, " %", mBoard, 0 },
+    { "pd6t", "Hueco 6: pedal", 0, 43, 0, 20, "", mBoard, 0, kChoice, kPedalNames }, { "pd6on", "Hueco 6: encendido", 0, 1, 1, 0.5f, "", mBoard, 0, kBool },
+    { "pd6a", "Hueco 6: perilla 1", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd6b", "Hueco 6: perilla 2", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd6c", "Hueco 6: perilla 3", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd6d", "Hueco 6: perilla 4", 0, 100, 50, 50, " %", mBoard, 0 },
+    { "pd7t", "Hueco 7: pedal", 0, 43, 0, 20, "", mBoard, 0, kChoice, kPedalNames }, { "pd7on", "Hueco 7: encendido", 0, 1, 1, 0.5f, "", mBoard, 0, kBool },
+    { "pd7a", "Hueco 7: perilla 1", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd7b", "Hueco 7: perilla 2", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd7c", "Hueco 7: perilla 3", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd7d", "Hueco 7: perilla 4", 0, 100, 50, 50, " %", mBoard, 0 },
+    { "pd8t", "Hueco 8: pedal", 0, 43, 0, 20, "", mBoard, 0, kChoice, kPedalNames }, { "pd8on", "Hueco 8: encendido", 0, 1, 1, 0.5f, "", mBoard, 0, kBool },
+    { "pd8a", "Hueco 8: perilla 1", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd8b", "Hueco 8: perilla 2", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd8c", "Hueco 8: perilla 3", 0, 100, 50, 50, " %", mBoard, 0 }, { "pd8d", "Hueco 8: perilla 4", 0, 100, 50, 50, " %", mBoard, 0 },
 };
 
 struct ModuleInfo { char letter; const char* name; std::uint32_t colour; const char* help; };
@@ -518,13 +616,19 @@ inline constexpr ModuleInfo kModules[kAllModules] = {
     { '2', "De-esser",    0xffb0607a, "Baja las eses y los silbidos de la voz solo cuando aparecen." },
     { '3', "Aplastador",  0xff8f2f2f, "Compresi\xc3\xb3n salvaje con crujido. Enorme en bater\xc3\xad" "as; m\xc3\xa9zclala para no perder el golpe." },
     { 'Q', "Cristales",   0xff6a5fb0, "Eco hecho de trozos al rev\xc3\xa9s y en otro tono. Reciclar hace que sigan subiendo." },
+    { '4', "Garganta",    0xffc05a4a, "Cambia el tama\xc3\xb1o de la garganta sin tocar la nota: el mismo sonido lo canta un gigante o un duende. Tambi\xc3\xa9n con acordes." },
+    { '5', "Espectro",    0xff5a4fb8, "Desarma el sonido en cientos de tonos y los cambia uno a uno. Elige qu\xc3\xa9 les hace." },
+    { '6', "Frecuencias", 0xff2f8f6f, "Suma los mismos hercios a todo: los arm\xc3\xb3nicos dejan de encajar. Pocos hercios giran; muchos suenan a metal o a fantasma." },
+    { '7', "Resonador",   0xffa8793a, "Tu sonido hace vibrar un objeto afinado: un piano abierto, una campana, una botella. Elige nota y acorde." },
+    { '8', "Nube",        0xff4f8fb8, "Pica el sonido en granos y los suelta flotando. Congelar deja sonando el momento para siempre." },
+    { '9', "Glitch",      0xffb83a7a, "Trocea el ritmo al tempo: repite, da la vuelta, frena o corta pedazos. Cada vez sale distinto." },
     { 's', "Supresor de resonancias", 0xff3f9c86, "Busca frecuencias \xc3\xa1speras que sobresalen y baja solo esas, solo mientras molestan." },
     { 'q', "Ecualizador", 0xffc98a1b, "Cuatro bandas y corte de graves. Anal\xc3\xb3gico a\xc3\xb1" "ade arm\xc3\xb3nicos, sobre todo en los graves." },
     { 'k', "Compresor",   0xffc7622f, "Une la mezcla. Anal\xc3\xb3gico suelta seg\xc3\xban la m\xc3\xbasica y da calidez al comprimir." },
     { 'l', "Limitador",   0xffb23a3a, "Sube el volumen sin que ninguna muestra pase del techo." },
 };
 
-inline constexpr const char* kDefaultOrder = "YTA2INXS3OFWBMHVCQDRGEKJU1LPZ";
+inline constexpr const char* kDefaultOrder = "YTA24INXS3O6FWBM5HVC7Q8DRGEKJU1LP9Z";
 
 inline int moduleFromLetter (char c)
 {
@@ -532,6 +636,8 @@ inline int moduleFromLetter (char c)
         if (kModules[m].letter == c) return m;
     return -1;
 }
+
+inline constexpr std::uint64_t bitOf (int m) { return (std::uint64_t) 1 << m; }
 
 // Orden de la cadena: el modulo que va en cada casilla
 using OrderList = std::array<int, kNumModules>;
@@ -542,17 +648,17 @@ inline bool packOrder (const char* text, Order& packed)
 {
     if (text == nullptr || *text == 0) return false;
     OrderList list {};
-    std::uint32_t seen = 0;
+    std::uint64_t seen = 0;
     int n = 0;
     for (const char* t = text; *t != 0; ++t)
     {
         const int m = moduleFromLetter (*t);
-        if (m < 0 || m >= kNumModules || (seen & (1u << m)) != 0) return false;
-        seen |= 1u << m;
+        if (m < 0 || m >= kNumModules || (seen & bitOf (m)) != 0) return false;
+        seen |= bitOf (m);
         list[(std::size_t) n++] = m;
     }
     for (const char* t = kDefaultOrder; *t != 0; ++t)
-        if (const int m = moduleFromLetter (*t); (seen & (1u << m)) == 0) { seen |= 1u << m; list[(std::size_t) n++] = m; }
+        if (const int m = moduleFromLetter (*t); (seen & bitOf (m)) == 0) { seen |= bitOf (m); list[(std::size_t) n++] = m; }
     packed = list;
     return n == kNumModules;
 }

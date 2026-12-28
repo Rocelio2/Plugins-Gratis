@@ -1,5 +1,7 @@
 # Olimpo
 
+*English? [Jump to the English guide](#in-english).*
+
 Son dos cosas con el mismo nombre:
 
 - **Programa de Windows:** un estudio para hacer canciones completas con los plugins de esta página.
@@ -19,12 +21,18 @@ No hay que registrarse, y solo usa internet para descargar plugins.
 - [El plugin para tu DAW](#el-plugin-para-tu-daw)
 - [El programa de escritorio](#el-programa-de-escritorio)
 
+## Idioma
+
+El programa de escritorio usa el idioma de Windows: español si tu PC está en español, e inglés en los demás casos. Se cambia en **Proyecto → Idioma**.
+
+El plugin se abre en inglés, y se cambia a español en **Más**. El cambio vale para todos los plugins de esta página.
+
 ## El plugin para tu DAW
 
 ![Olimpo como plugin](captura-plugin.png)
 
 1. Ponlo en una pista de instrumento.
-2. Haz clic en un sonido de la lista: se carga y toca una frase corta para que lo oigas.
+2. Haz clic en un sonido de la lista: suena una frase corta y sus instrumentos se abren como pestañas. Al elegir otro, las pestañas cambian.
 3. Tócalo con tu teclado MIDI, con las teclas de abajo o con las letras del ordenador.
 
 [Hefesto](../Hefesto) y [Dioniso](../Dioniso) ya vienen dentro. Los demás instrumentos tienen que estar instalados; si falta uno, Olimpo te ofrece descargarlo.
@@ -40,7 +48,7 @@ No hay que registrarse, y solo usa internet para descargar plugins.
 
 - Con **+ Capa** suenan hasta ocho instrumentos a la vez. Cada uno tiene volumen, lado, octava, canal MIDI y su zona del teclado.
 - **Repartir el teclado** da un trozo de teclas a cada capa.
-- **+ Añadir efecto** pone [Polytheist](../Polytheist) o [Hermes](../Hermes) con sus presets.
+- **Efectos**, arriba, abre [Polytheist](../Polytheist) completo dentro de Olimpo.
 - **Abrir** muestra el instrumento completo, con todas sus perillas.
 
 ### Pestañas
@@ -48,6 +56,14 @@ No hay que registrarse, y solo usa internet para descargar plugins.
 Al elegir un instrumento en la lista de la izquierda, o al pulsar **Abrir**, se abre en una pestaña dentro de la misma ventana de Olimpo. Puedes tener varias a la vez, también de efectos como Hermes.
 
 Arrastra una pestaña fuera de Olimpo para que tenga su propia ventana.
+
+### Hermes, para tu voz
+
+[Hermes](../Hermes) está en la lista como un instrumento más. Para cambiar una voz de tu proyecto, envía esa pista a la entrada **Voz** de Olimpo desde tu DAW.
+
+### ADSR
+
+**Ataque, Caída, Sostener y Soltar** mueven la envolvente real del instrumento elegido. Si un instrumento no tiene alguna de las cuatro, esa perilla sale apagada.
 
 ### Las seis perillas
 
@@ -172,6 +188,38 @@ Pulsa **Exportar** y marca todo lo que quieras sacar de una vez:
 - **Extras:** volumen al tope, con o sin los efectos del Master.
 
 Después puedes arrastrar los archivos desde debajo de la canción hasta tu DAW. En el plugin, los samples y las grabaciones van a `Documentos\Olimpo`.
+
+## In English
+
+Olimpo is two things with the same name:
+
+- **Windows program:** a studio for making complete songs with the plugins on this page.
+- **Plugin for your DAW:** a library with every sound, to search, hear and layer.
+
+**Download**
+
+- [Olimpo for PC](../../../releases/download/olimpo-v2.2.0/Olimpo-2.2.0-PC.zip): extract the folder and open `Olimpo.exe`. Nothing gets installed. The first time, Windows may show a warning because the signature is our own: choose **More info → Run anyway**.
+- [Plugin for your DAW](../../../releases/download/olimpo-v2.2.0/Olimpo-2.2.0-VST3.zip): copy the whole `VST3/Olimpo.vst3` folder to `C:\Program Files\Common Files\VST3` and rescan your plugins.
+
+**The plugin**
+
+1. Put it on an instrument track and click a sound in the list. It plays a short phrase and its instruments open as tabs.
+2. Play it with a MIDI keyboard, the keys at the bottom or your computer keyboard.
+3. Use **ADSR** to change the instrument's envelope, and the six macro knobs for the overall sound.
+4. Press **Effects** to open Polytheist. Hermes, for voices, is in the instrument list.
+
+[Hefesto](../Hefesto) and [Dioniso](../Dioniso) are built in. The other instruments must be installed; if one is missing, Olimpo offers to download it.
+
+**The Windows program**
+
+1. Choose a template or start from scratch.
+2. Drag an instrument from **VST**, on the right, to the song.
+3. Double-click the track to write its notes.
+4. Press the space bar to listen, and **Export** when you finish.
+
+It has a 40-channel mixer, automation, recording with sounds by genre, scales and chords explained, and it reads the VST3 plugins you already have installed.
+
+**Language:** the Windows program follows your Windows language: Spanish or English. Change it in the **Project** menu. The plugin opens in English; change it in **More**.
 
 ## Licencia
 

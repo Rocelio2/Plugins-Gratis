@@ -1,5 +1,7 @@
 # Synth Atenea
 
+*English? [Jump to the English guide](#in-english).*
+
 Cuatro sintetizadores en un solo plugin VST3 para Windows. Eliges uno arriba y cambian la ventana, las perillas y los sonidos.
 
 ![Ventana de Synth Atenea](captura.png)
@@ -48,6 +50,10 @@ Abajo está la barra del piano roll, dentro del propio plugin:
 
 Tiene arpegiador con 26 formas, cambios de fuerza al azar, escalas, y divisiones con tresillos. Un arpegio ya hecho se puede cambiar por otro o volver a sus acordes cuando quieras.
 
+## Idioma
+
+El plugin se abre en inglés. Para verlo en español, pulsa **ES** abajo, en la barra del piano roll. El cambio vale para todos los plugins de Olimpo de tu ordenador.
+
 ## Compilar
 
 Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.
@@ -63,6 +69,25 @@ Las mediciones de sonido (afinación, aliasing, filtros, envolventes, chorus y F
 
 - Los tiempos de las envolventes y del chorus del Poly 82 siguen las [mediciones de un polifónico de 1982 publicadas por pendragon-andyh](https://github.com/pendragon-andyh).
 - Los algoritmos y las curvas del FM 83 siguen la documentación de [music-synthesizer-for-android](https://github.com/google/music-synthesizer-for-android) (Google, licencia Apache 2.0).
+
+## In English
+
+Synth Atenea is four synthesizers in one VST3 plugin for Windows. Choose one at the top and the window, the knobs and the sounds change.
+
+- **Mono 70:** inspired by American monosynths of the 70s. Best for basses and leads.
+- **Poly 82:** inspired by Japanese polysynths of 1982 to 1984, with its own chorus I, II and I + II.
+- **Five 78:** inspired by American polysynths of 1978. Brass, strings and poly-mod sounds.
+- **FM 83:** inspired by digital FM synths of 1983, with six operators and 32 algorithms.
+
+The engine is original, built from public information. It contains no samples, banks or code from the manufacturers, and it is not affiliated with them.
+
+**Install:** download the ZIP from the link above, extract it and copy the whole `VST3/Synth Atenea.vst3` folder to `C:\Program Files\Common Files\VST3`. Then rescan plugins in your DAW.
+
+**Use:** put it on a MIDI track, choose a synthesizer and click the sound name to see its presets. There are 97. Save your own in **My sounds**.
+
+**Piano roll:** open it from the bar at the bottom of the plugin, write or record notes, or pick a rhythm. Press **Freeze** and drag **Audio** or **Notes** to a track in your DAW.
+
+**Language:** the plugin opens in English. The **ES / EN** button switches it to Spanish and back.
 
 ## Licencia
 

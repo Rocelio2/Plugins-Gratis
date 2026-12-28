@@ -5,7 +5,7 @@
 
 struct UserPresets
 {
-    enum Kind { chain, master, effect };
+    enum Kind { chain, master, effect, board };
     static constexpr const char* kExtension = ".mepreset";
 
     static juce::File& root()
@@ -34,6 +34,7 @@ struct UserPresets
     {
         if (kind == chain) return root().getChildFile ("Generales");
         if (kind == master) return root().getChildFile (juce::String::fromUTF8 ("Máster"));
+        if (kind == board) return root().getChildFile ("Pedalera");
         return root().getChildFile ("Efectos").getChildFile (juce::String::fromUTF8 (kModules[module].name));
     }
     static juce::String cleanName (const juce::String& name)
@@ -51,18 +52,20 @@ struct UserPresets
     {
         const int m = kParams[p].module;
         const bool isMaster = (m >= mMRes && m <= mMLim) || (p >= pOnMRes && p <= pOnMLim);
+        if (kind == board) return m == mBoard;
+        if (m == mBoard || p == pBoardOn || p == pBoardAfter) return false; // la pedalera tiene sus presets
         if (kind == master) return isMaster;
         if (kind == chain) return ! isMaster && p != pOut && m != mSampler && p != pOnSampler && p != pZGo;
         return m == module && p < pOnReverb && p != pZGo && p != pYRoot && p != pYStart && p != pYEnd && p != pYLStart;
     }
-    static const char* tag (Kind kind) { return kind == chain ? "general" : kind == master ? "master" : "efecto"; }
+    static const char* tag (Kind kind) { return kind == chain ? "general" : kind == master ? "master" : kind == board ? "pedalera" : "efecto"; }
 
-    static bool write (const juce::File& file, Kind kind, int module, const EffectChain::Values& v, const juce::String& order, std::uint32_t present)
+    static bool write (const juce::File& file, Kind kind, int module, const EffectChain::Values& v, const juce::String& order, std::uint64_t present)
     {
         juce::XmlElement xml ("MultiEfectoPreset");
         xml.setAttribute ("clase", tag (kind));
         if (kind == effect) xml.setAttribute ("efecto", juce::String::charToString ((juce::juce_wchar) kModules[module].letter));
-        if (kind == chain) { xml.setAttribute ("orden", order); xml.setAttribute ("puestos", (int) present); }
+        if (kind == chain) { xml.setAttribute ("orden", order); xml.setAttribute ("puestos", juce::String ((juce::int64) present)); }
         for (int p = 0; p < kNumParams; ++p)
             if (holds (kind, module, p))
             {
@@ -73,7 +76,7 @@ struct UserPresets
         return file.getParentDirectory().createDirectory().wasOk() && xml.writeTo (file);
     }
     // Lo que el archivo no traiga queda en su valor inicial; lo que no se entienda se ignora
-    static bool read (const juce::File& file, Kind kind, int module, EffectChain::Values& v, juce::String& order, std::uint32_t& present)
+    static bool read (const juce::File& file, Kind kind, int module, EffectChain::Values& v, juce::String& order, std::uint64_t& present)
     {
         if (file.getSize() > 1024 * 1024) return false;
         const auto xml = juce::parseXML (file);
@@ -93,7 +96,7 @@ struct UserPresets
         for (const auto& pair : EffectChain::kMixPairs)
             if (! given[pair.dry]) EffectChain::fillDry (v, pair);
         order = xml->getStringAttribute ("orden");
-        present = (std::uint32_t) xml->getIntAttribute ("puestos");
+        present = (std::uint64_t) xml->getStringAttribute ("puestos").getLargeIntValue();
         return true;
     }
 };

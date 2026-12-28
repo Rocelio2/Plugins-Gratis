@@ -3270,7 +3270,7 @@ Azul verdoso	Teal
 Azul	Blue
 Violeta	Violet
 añadido a	added to
-Cambiar	Change
+Cambiar	Replace
 Que suenen los dos a la vez	Play both at once
 Ponerlo en una pista nueva	Put it on a new track
 Arrastra aquí un audio	Drag an audio file here
@@ -3416,6 +3416,69 @@ Más opciones...	Show advanced settings...
 Canales de salida:	Active output channels:
 Opciones	Options
 Caída libre	Free fall
+Dios todopoderoso	Almighty god
+Dios cercano	Close-up god
+Semidiós	Demigod
+Voz de la creación	Voice of creation
+Dios de la guerra	God of war
+Dios del sol	Sun god
+Dios del mar	Sea god
+Dios de hielo	Ice god
+Dios de la muerte	God of death
+Dios antiguo	Ancient god
+Dios del tiempo	God of time
+Tres dioses a la vez	Three gods at once
+Dios que susurra	Whispering god
+Titán	Titan
+Diosa del amanecer	Dawn goddess
+Diosa de la noche	Night goddess
+Señor del infierno	Lord of hell
+Poseído	Possessed
+Legión de demonios	Demon legion
+Demonio que susurra	Whispering demon
+Diablillo	Little devil
+Bestia de la cueva	Cave beast
+Demonio de fuego	Fire demon
+Demonio elegante	Elegant demon
+Demonesa	Demoness
+Sombra	Shadow
+Androide amable	Friendly android
+Robot de combate	Battle robot
+Ordenador de la nave	Ship computer
+Mitad robot	Half robot
+Robot averiado	Broken robot
+Robot gigante	Giant robot
+Robot de juguete	Toy robot
+Robot que canta	Singing robot
+Demonios	Demons
+Robots	Robots
+Guardar preset	Save preset
+Voz anterior	Previous voice
+Voz siguiente	Next voice
+Voces de dioses	God voices
+Voces de demonios	Demon voices
+Voces de robots	Robot voices
+Gigantes, hadas, ardillas y otros	Giants, fairies, chipmunks and more
+Cantar, vocoder, talk box, limpiar y más	Singing, vocoder, talk box, cleaning and more
+Los que has guardado tú y los que añadas de otras personas	The ones you saved and the ones you add from other people
+Guarda la voz como está ahora, con todos sus ajustes	Saves the voice as it is now, with all its settings
+Guardar esta voz	Save this voice
+Se guarda con todos sus ajustes y sale en Mis presets.	It is saved with all its settings and appears in My presets.
+Mi voz	My voice
+Guardar la voz de ahora...	Save the current voice...
+Añadir un preset de un archivo...	Add a preset from a file...
+Abrir la carpeta de mis presets	Open my presets folder
+Todavía no has guardado ninguno	You haven't saved any yet
+Ya tienes un preset con ese nombre	You already have a preset with that name
+¿Quieres cambiarlo por la voz de ahora?	Replace it with the current voice?
+Escribe un nombre para guardarlo.	Type a name to save it.
+No se pudo guardar el preset.	The preset could not be saved.
+Ese archivo no es un preset de Hermes.	That file is not a Hermes preset.
+Preset guardado en Mis presets.	Preset saved in My presets.
+Preset añadido a Mis presets.	Preset added to My presets.
+Preset enviado a la papelera.	Preset moved to the recycle bin.
+No se pudo borrar el preset.	The preset could not be deleted.
+Añadir un preset	Add a preset
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar
@@ -3524,7 +3587,7 @@ Caída libre	Free fall
 ~ está en la papelera.	 is in the Recycle Bin.
 ~ borrado.	 removed.
 ~ añadido a 	 added to 
-~Cambiar 	Change 
+~Cambiar 	Replace 
 ~Pista nueva con 	New track with 
 ~  (descargar)	  (download)
 ~Tono: 	Key: 

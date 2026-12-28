@@ -53,7 +53,7 @@ public:
                 out.push_back (m);
         return out;
     }
-    bool isPresent (int m) const { return isOn (m) || ((present.load() >> m) & 1u) != 0; }
+    bool isPresent (int m) const { return isOn (m) || (present.load() & bitOf (m)) != 0; }
 
     void place (int module, int position)
     {
@@ -90,12 +90,12 @@ public:
         if (! readPreset (preset, v, o))
             return false;
         for (int p = 0; p < kNumParams; ++p)
-            if (p != pOut && kParams[p].module != mSampler && p != pOnSampler && ! (kParams[p].module >= mMRes && kParams[p].module <= mMLim) && p < pOnMRes)
+            if (p != pOut && kParams[p].module != mSampler && p != pOnSampler && ! (kParams[p].module >= mMRes && kParams[p].module <= mMLim) && p < pOnMRes && kParams[p].module != mBoard)
                 setParam (p, v[(size_t) p]);
         // El Sampler es tu instrumento: sigue puesto, delante de los efectos del preset
         std::stable_partition (o.begin(), o.end(), [] (int m) { return m == mSampler; });
         order = o;
-        present = present.load() & (1u << mSampler);
+        present = present.load() & bitOf (mSampler);
         nameIt (UserPresets::chain, index, name);
         return true;
     }
@@ -134,8 +134,8 @@ public:
         EffectChain::Values v;
         for (int p = 0; p < kNumParams; ++p) v[(size_t) p] = value (p);
         const auto file = UserPresets::fileFor (kind, module, name);
-        std::uint32_t mask = 0;
-        for (int m : chain()) mask |= 1u << m;
+        std::uint64_t mask = 0;
+        for (int m : chain()) mask |= bitOf (m);
         if (UserPresets::cleanName (name).isEmpty() || ! UserPresets::write (file, kind, module, v, orderText(), mask)) return false;
         if (kind != UserPresets::effect) nameIt (kind, -1, file.getFileNameWithoutExtension());
         return true;
@@ -144,7 +144,7 @@ public:
     {
         EffectChain::Values v;
         juce::String text;
-        std::uint32_t mask = 0;
+        std::uint64_t mask = 0;
         if (! UserPresets::read (file, kind, module, v, text, mask)) return false;
         Order o {};
         if (kind == UserPresets::chain && ! packOrder (text.toRawUTF8(), o)) return false;
@@ -153,7 +153,7 @@ public:
         if (kind == UserPresets::effect) { setParam (pOnReverb + module, 1.f); return true; }
         if (kind == UserPresets::chain)
         {
-            const std::uint32_t sampler = 1u << mSampler;
+            const std::uint64_t sampler = bitOf (mSampler);
             // El Sampler es tu instrumento: si estaba puesto se queda, delante cuando el preset no lo tenia
             if ((mask & sampler) == 0) std::stable_partition (o.begin(), o.end(), [] (int m) { return m == mSampler; });
             order = o;
@@ -162,6 +162,57 @@ public:
         nameIt (kind, -1, file.getFileNameWithoutExtension());
         return true;
     }
+
+    //== Pedalera
+    static int slotParam (int slot) { return pPd1T + 6 * slot; }
+    int pedalAt (int slot) const { return juce::jlimit (0, kPedalTypes - 1, juce::roundToInt (value (slotParam (slot)))); }
+    void putPedal (int slot, int type)
+    {
+        const int first = slotParam (slot);
+        if (type != pedalAt (slot)) for (int k = 0; k < kPedalKnobs; ++k) setParam (first + 2 + k, kPedals[type].def[k]);
+        setParam (first, (float) type);
+        setParam (first + 1, 1.f);
+    }
+    PedalBoard::Slots boardNow() const
+    {
+        PedalBoard::Slots s;
+        for (int i = 0; i < kPedalSlots; ++i)
+        {
+            s[(size_t) i].type = pedalAt (i); s[(size_t) i].on = value (slotParam (i) + 1) > 0.5f;
+            for (int k = 0; k < kPedalKnobs; ++k) s[(size_t) i].knob[(size_t) k] = value (slotParam (i) + 2 + k);
+        }
+        return s;
+    }
+    void putBoard (const PedalBoard::Slots& s)
+    {
+        for (int i = 0; i < kPedalSlots; ++i)
+        {
+            const auto& one = s[(size_t) i];
+            for (int k = 0; k < kPedalKnobs; ++k) setParam (slotParam (i) + 2 + k, one.type > 0 ? one.knob[(size_t) k] : 50.f);
+            setParam (slotParam (i), (float) one.type);
+            setParam (slotParam (i) + 1, one.on ? 1.f : 0.f);
+        }
+    }
+    // Lleva un pedal a otro hueco y corre los demas
+    void movePedal (int from, int to)
+    {
+        auto s = boardNow();
+        const auto one = s[(size_t) from];
+        if (from < to) for (int i = from; i < to; ++i) s[(size_t) i] = s[(size_t) i + 1];
+        else for (int i = from; i > to; --i) s[(size_t) i] = s[(size_t) i - 1];
+        s[(size_t) to] = one;
+        putBoard (s);
+    }
+    void applyBoardPreset (int index)
+    {
+        PedalBoard::Slots s;
+        if (! readBoard (getBoardPresets()[(size_t) index].pedals, s)) return;
+        putBoard (s);
+        setParam (pBoardOn, 1.f);
+        nameIt (UserPresets::board, index, {});
+    }
+    int currentBoardPreset() const { return (int) state.state.getProperty ("boardPreset", -1); }
+    juce::String boardName() const { return nameOf ("boardName", currentBoardPreset(), getBoardPresets()); }
     int currentMasterPreset() const { return (int) state.state.getProperty ("masterPreset", -1); }
     int currentPreset() const { return (int) state.state.getProperty ("preset", -1); }
     // Nombre de lo ultimo que se cargo, sea de fabrica o tuyo
@@ -227,6 +278,7 @@ public:
         for (int b = 0; b < 3; ++b) bandCuts[(size_t) b] = chainEngine.bandDb (b);
         for (; event != midi.cend(); ++event) handleMidi ((*event).getMessage());
         samplePosition = chainEngine.samplePosition();
+        throatNow = chainEngine.throatNow();
         inUse = playing;
         compMeter = chainEngine.compReduction();
         limitMeter = juce::jmax (limited, limitMeter.load() * 0.9f);
@@ -264,7 +316,7 @@ public:
     {
         auto copy = state.copyState();
         copy.setProperty ("order", orderText(), nullptr);
-        copy.setProperty ("present", (int) present.load(), nullptr);
+        copy.setProperty ("present", (juce::int64) present.load(), nullptr);
         {
             const juce::ScopedLock lock (sampleLock);
             if (encoded.isNotEmpty())
@@ -289,7 +341,7 @@ public:
         Order o {};
         if (packOrder (tree.getProperty ("order").toString().toRawUTF8(), o))
             order = o;
-        present = (std::uint32_t) (int) tree.getProperty ("present", 0);
+        present = (std::uint64_t) (juce::int64) tree.getProperty ("present", 0);
         addMissingDry (tree);
         state.replaceState (tree);
     }
@@ -320,7 +372,7 @@ public:
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
         return true;
     }
-    std::atomic<float> samplePosition { -1.f };
+    std::atomic<float> samplePosition { -1.f }, throatNow { 0.f };
     juce::MidiKeyboardState keyboard;
 
     juce::AudioProcessorValueTreeState state;
@@ -367,9 +419,9 @@ private:
     }
     void nameIt (UserPresets::Kind kind, int index, const juce::String& name)
     {
-        const bool isMaster = kind == UserPresets::master;
-        state.state.setProperty (isMaster ? "masterPreset" : "preset", index, nullptr);
-        const juce::Identifier id (isMaster ? "masterName" : "presetName");
+        const bool isMaster = kind == UserPresets::master, isBoard = kind == UserPresets::board;
+        state.state.setProperty (isMaster ? "masterPreset" : isBoard ? "boardPreset" : "preset", index, nullptr);
+        const juce::Identifier id (isMaster ? "masterName" : isBoard ? "boardName" : "presetName");
         if (name.isEmpty()) state.state.removeProperty (id, nullptr); else state.state.setProperty (id, name, nullptr);
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
@@ -417,13 +469,13 @@ private:
     void setChain (const std::vector<int>& list)
     {
         OrderList all {};
-        std::uint32_t mask = 0;
+        std::uint64_t mask = 0;
         size_t n = 0;
-        auto add = [&] (int m) { all[n++] = m; mask |= 1u << m; };
+        auto add = [&] (int m) { all[n++] = m; mask |= bitOf (m); };
         for (int m : list) add (m);
-        const std::uint32_t visible = mask;
+        const std::uint64_t visible = mask;
         for (int m : order.load())
-            if (((mask >> m) & 1u) == 0) add (m);
+            if ((mask & bitOf (m)) == 0) add (m);
         order = all;
         present = visible;
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
@@ -534,7 +586,7 @@ private:
         Order value {};
     };
     SharedOrder order;
-    std::atomic<std::uint32_t> present { 0 };
+    std::atomic<std::uint64_t> present { 0 };
     std::atomic<int> wantedLatency { 0 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ReverbProcessor)

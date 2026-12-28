@@ -1,5 +1,7 @@
 # Polytheist
 
+*English? [Jump to the English guide](#in-english).*
+
 Multiefectos en formato VST3 para Windows: 28 efectos que ordenas como quieras en una sola fila, una sección de máster y 117 presets por clase de instrumento.
 
 ![Ventana de Polytheist](captura.png)
@@ -22,7 +24,7 @@ Sampler, Afinador (natural o con efecto), Pitch, Distorsión (11 modos, cinco de
 
 - **Sampler:** carga un audio (hasta 60 s) y tócalo con notas MIDI o con el teclado en pantalla. Tiene ADSR, bucle, cortes por tecla, filtro, deslizamiento y vibrato. El audio se guarda dentro del proyecto.
 - **Versiones clásicas dentro de cada efecto:** se eligen en su lista de tipo.
-  - *Chorus:* los botones I, II y I + II de un sintetizador japonés de los 80, un pedal de 1976 y un conjunto de cuerdas.
+  - *Chorus:* los botones I, II y I + II de un sintetizador japonés de los 80, un pedal de 1976, un conjunto de cuerdas y *Cálido* I, II y I + II, más ancho y suave.
   - *Phaser:* tres pedales de los 60 y 70, un flanger eléctrico y uno de cinta.
   - *Trémolo:* válvula, armónico y óptico. *Vaivén:* tocadiscos, VHS y altavoz giratorio.
   - *Digital:* sampler de 12 bits, consolas de 8 y 16 bits y llamada digital. *Magnético:* carrete, casete y microcasete.
@@ -76,6 +78,10 @@ Otros consejos:
 - **Sidechain con otra pista:** elige esa pista en la entrada *Sidechain* que te ofrece tu DAW.
 - **Afinador:** en *Natural* corrige la voz sin que se note; en *Con efecto* clava cada nota de golpe y suena a voz procesada. Úsalo con una sola voz o instrumento, no con acordes.
 
+## Idioma
+
+El plugin se abre en inglés. Para verlo en español, pulsa **Español** arriba, junto al nombre. El cambio vale para todos los plugins de Olimpo de tu ordenador.
+
 ## Compilar
 
 Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.
@@ -86,6 +92,27 @@ cmake --build build --config Release
 ```
 
 Cada cambio subido al repositorio se compila también en GitHub Actions y se prueba con pluginval. Las mediciones de sonido están en `pruebas/medir.cpp`.
+
+## In English
+
+Polytheist is a multi-effect VST3 plugin for Windows: 28 effects you arrange in any order in a single row, plus a mastering section and hundreds of presets.
+
+**Install:** download the ZIP from the link above, extract it and copy the whole `VST3/Polytheist.vst3` folder to `C:\Program Files\Common Files\VST3`. Then rescan plugins in your DAW.
+
+**Use:**
+
+1. Put it as an effect on the track you want to change.
+2. In **Main**, search for an effect and drag it into a slot. Sound goes from left to right; drag the strips to change the order.
+3. Double-click a strip to see all its controls in **Edit**.
+4. To start from something ready-made, choose a preset at the top or in each effect.
+
+**Mastering:** put it last on your master track, open **Master** and analyze the song. It recommends a preset for its genre and loudness.
+
+**Your own presets** are saved as files in `Documents/Polytheist`, for one effect, the whole row or the master.
+
+All the classic-gear models are our own approximations, built from public information and not affiliated with any brand.
+
+**Language:** the plugin opens in English. The **Español** button at the top switches it to Spanish.
 
 ## Licencia
 

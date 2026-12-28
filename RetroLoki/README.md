@@ -1,5 +1,7 @@
 # Retro Loki
 
+*English? [Jump to the English guide](#in-english).*
+
 Instrumentos de videojuego por épocas, de los 8 bits a las portátiles de 2004. Es un sintetizador VST3 para Windows especializado en eso: imita cómo generaba el sonido cada tipo de consola.
 
 ![Ventana de Retro Loki](captura.png)
@@ -59,6 +61,10 @@ Abajo está la barra del piano roll, dentro del propio plugin:
 
 Tiene arpegiador con 26 formas, cambios de fuerza al azar, escalas, y divisiones con tresillos. Un arpegio ya hecho se puede cambiar por otro o volver a sus acordes cuando quieras.
 
+## Idioma
+
+El plugin se abre en inglés. Para verlo en español, pulsa **ES** abajo, en la barra del piano roll. El cambio vale para todos los plugins de Olimpo de tu ordenador.
+
 ## Compilar
 
 Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.
@@ -75,6 +81,20 @@ Las mediciones de sonido están en `pruebas/medir.cpp`.
 El funcionamiento de los chips de sonido sale de documentación técnica pública hecha por aficionados.
 
 Los timbres de los instrumentos y los filtros de salida son aproximaciones propias, no medidas en consolas reales.
+
+## In English
+
+Retro Loki plays video game sounds by era, from 8-bit computers and consoles to the handhelds of 2004. It has 87 sounds, plus drums on the keyboard from C2.
+
+It contains no recordings, samples, melodies or data from any game or console, and it is not affiliated with any manufacturer or studio.
+
+**Install:** download the ZIP from the link above, extract it and copy the whole `VST3/Retro Loki.vst3` folder to `C:\Program Files\Common Files\VST3`. Then rescan plugins in your DAW.
+
+**Use:** put it on a MIDI track, choose an era at the top and click the sound name to see the rest. The grit control sets how much the sound is broken up: at zero it is clean. For an 8-bit song, use few tracks and one note at a time, and let the arpeggio play the chords.
+
+**Piano roll:** open it from the bar at the bottom of the plugin, write or record notes, or pick a rhythm. Press **Freeze** and drag **Audio** or **Notes** to a track in your DAW.
+
+**Language:** the plugin opens in English. The **ES / EN** button switches it to Spanish and back.
 
 ## Licencia
 

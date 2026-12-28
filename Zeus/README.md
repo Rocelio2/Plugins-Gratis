@@ -1,5 +1,7 @@
 # Zeus
 
+*English? [Jump to the English guide](#in-english).*
+
 Sintetizador en formato VST3 para Windows, inspirado en los polifónicos analógicos de principios de los 80. El motor es propio, hecho a partir de información pública y sin relación con ninguna marca.
 
 ![Ventana de Zeus](captura.png)
@@ -39,6 +41,10 @@ Abajo está la barra del piano roll, dentro del propio plugin:
 
 Tiene arpegiador con 26 formas, cambios de fuerza al azar, escalas, y divisiones con tresillos. Un arpegio ya hecho se puede cambiar por otro o volver a sus acordes cuando quieras.
 
+## Idioma
+
+El plugin se abre en inglés. Para verlo en español, pulsa **ES** abajo, en la barra del piano roll. El cambio vale para todos los plugins de Olimpo de tu ordenador.
+
 ## Compilar
 
 Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.
@@ -47,6 +53,23 @@ Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga 
 cmake -S Zeus -B build -A x64
 cmake --build build --config Release
 ```
+
+## In English
+
+Zeus is a VST3 synthesizer for Windows inspired by the analog polysynths of the early 80s. The engine is original, built from public information, and it is not affiliated with any brand.
+
+- Two oscillators with sync and cross modulation, VCF and HPF filters, and two envelopes.
+- 8 or 16 voices, with Solo, Unison and two polyphonic modes.
+- Two layers: whole, dual or split keyboard.
+- Arpeggiator, portamento, bender and mod wheel.
+
+**Install:** download the ZIP from the link above, extract it and copy the whole `VST3/Zeus.vst3` folder to `C:\Program Files\Common Files\VST3`. Then rescan plugins in your DAW.
+
+**Use:** put it on a MIDI track and click the sound name to choose a preset. Start changing it with the filter cutoff and resonance; the second envelope controls the volume. Save your own in **My sounds**.
+
+**Piano roll:** open it from the bar at the bottom of the plugin, write or record notes, or pick a rhythm. Press **Freeze** and drag **Audio** or **Notes** to a track in your DAW.
+
+**Language:** the plugin opens in English. The **ES / EN** button switches it to Spanish and back.
 
 ## Licencia
 

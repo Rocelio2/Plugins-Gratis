@@ -1,5 +1,7 @@
 # Hefesto
 
+*English? [Jump to the English guide](#in-english).*
+
 Crea tus propios kicks, cajas, claps, hats y subidas, y móntalos en un secuenciador de pasos. Todo el sonido se genera al momento: no lleva grabaciones. También viene dentro de [Olimpo](../Launcher).
 
 ![Hefesto](captura.png)
@@ -37,7 +39,12 @@ Hay 71 sonidos hechos: kicks de EDM, house, techno, reguetón, hardcore, trap, f
 
 Cada sonido tiene su propio volumen en la lista de la izquierda. Al abrir la lista de sonidos puedes escuchar cada uno antes de elegirlo.
 
-Para usar un sample propio, arrástralo sobre un sonido o pulsa **Cargar sample**. Se guarda dentro del proyecto.
+Para usar un sample propio, arrástralo a la fila del sonido que quieras cambiar, en la lista o en las casillas, o pulsa **Cargar sample**. Se guarda dentro del proyecto.
+
+## Poner el ritmo en tu canción
+
+- **En tu DAW:** arrastra la ficha del ritmo a una pista. Puede ir como notas o como audio.
+- **En el programa de escritorio de Olimpo:** pulsa **Poner en la playlist** y el ritmo aparece en la pista, a continuación del anterior.
 
 ## Desde el teclado
 
@@ -52,6 +59,31 @@ Abajo está la barra del piano roll, dentro del propio plugin:
 3. Pulsa **Congelar** y arrastra **Audio** a una pista de tu DAW. **Notas** arrastra el MIDI.
 
 Si no escribes notas, se congela el patrón del secuenciador. Tiene arpegiador con 26 formas, cambios de fuerza al azar, escalas, y divisiones con tresillos. Un arpegio ya hecho se puede cambiar por otro o volver a sus acordes cuando quieras.
+
+## Idioma
+
+El plugin se abre en inglés. Para verlo en español, pulsa **ES** abajo, en la barra del piano roll. El cambio vale para todos los plugins de Olimpo de tu ordenador.
+
+## In English
+
+Hefesto creates kicks, snares, claps, hats and risers, and arranges them in a step sequencer. All sound is generated on the spot, with no recordings: 71 sounds and 12 kits.
+
+**Install:** download the ZIP from the link above, extract it and copy the whole `VST3/Hefesto.vst3` folder to `C:\Program Files\Common Files\VST3`. Then rescan plugins in your DAW.
+
+**Use:**
+
+1. Choose a kit at the top right. It loads eight sounds, a rhythm and a tempo.
+2. Press **Play**. If your DAW is playing, Hefesto follows the song.
+3. Click the steps to add or remove hits. Drag a step up or down to change its strength.
+4. Click a sound on the left to hear it and change it with the knobs.
+
+To use your own sample, drag it onto the row of the sound you want to replace.
+
+To put the rhythm in your song, drag the rhythm chip to a track in your DAW. In the Olimpo desktop app, press **Add to playlist**.
+
+**Piano roll:** open it from the bar at the bottom of the plugin, write or record notes, or pick a rhythm. Press **Freeze** and drag **Audio** or **Notes** to a track in your DAW.
+
+**Language:** the plugin opens in English. The **ES / EN** button switches it to Spanish and back.
 
 ## Licencia
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "Params.h"
+#include "Mios.h"
 #include "Garganta.h"
 #include "Limpia.h"
 #include "Exportar.h"
@@ -82,8 +83,18 @@ public:
         // El limpiador y el repaso final son de tu voz: se quedan como estaban si el preset no dice otra cosa
         for (int i = 0; i < kParams; ++i) if (tuyo (i)) v[(size_t) i] = valor (i); for (auto& t : juce::StringArray::fromTokens (juce::String (q.valores), " ", {})) if (const int i = buscarParam (t.upToFirstOccurrenceOf ("=", false, false)); i >= 0) v[(size_t) i] = t.fromFirstOccurrenceOf ("=", false, false).getFloatValue();
         // El tono y la escala son de tu cancion: se quedan como estaban
-        v[iNTono] = valor (iNTono); v[iNEscala] = valor (iNEscala); for (int i = 0; i < kParams; ++i) if (std::abs (valor (i) - v[(size_t) i]) > 1e-4f) poner (i, v[(size_t) i]); elegido = k;
+        v[iNTono] = valor (iNTono); v[iNEscala] = valor (iNEscala); for (int i = 0; i < kParams; ++i) if (std::abs (valor (i) - v[(size_t) i]) > 1e-4f) poner (i, v[(size_t) i]); elegido = k; mio = {};
     }
+    // Los de cada persona guardan todo menos el tono y la escala de la cancion y el boton de apagar
+    static bool deLaCancion (int i) { return i == iNTono || i == iNEscala || i == iApaga; }
+    bool guardarMio (const juce::String& n) { juce::StringArray s; for (int i = 0; i < kParams; ++i) if (! deLaCancion (i)) s.add (juce::String (kDefs[i].id) + "=" + juce::String (valor (i), 4)); if (! mios::guardar (n, s.joinIntoString (" "))) return false; elegido = -1; mio = mios::limpio (n); return true; }
+    bool ponerMio (const juce::String& n)
+    {
+        const auto s = mios::leer (mios::archivo (n)); if (s.isEmpty()) return false; std::array<float, kParams> v; for (int i = 0; i < kParams; ++i) v[(size_t) i] = kDefs[i].def;
+        for (auto& t : juce::StringArray::fromTokens (s, " ", {})) if (const int i = buscarParam (t.upToFirstOccurrenceOf ("=", false, false)); i >= 0) if (const float x = t.fromFirstOccurrenceOf ("=", false, false).getFloatValue(); std::isfinite (x)) v[(size_t) i] = juce::jlimit (kDefs[i].min, kDefs[i].max, x);
+        v[iApaga] = 0; for (int i = 0; i < kParams; ++i) if (i != iNTono && i != iNEscala && std::abs (valor (i) - v[(size_t) i]) > 1e-4f) poner (i, v[(size_t) i]); elegido = -1; mio = mios::limpio (n); return true;
+    }
+    juce::String mio; // el preset propio elegido. Solo desde la ventana y al cargar
     static bool tuyo (int i) { return i == iLimpia || i == iLimpiaA || i == iLimpiaM || i == oLimpia || (i >= iPCorte && i <= iPCompM); }
     void ponerSolo (const Preset& q) { for (auto& t : juce::StringArray::fromTokens (juce::String (q.valores), " ", {})) if (const int i = buscarParam (t.upToFirstOccurrenceOf ("=", false, false)); i >= 0) poner (i, t.fromFirstOccurrenceOf ("=", false, false).getFloatValue()); }
     bool esta (const Preset& q) const { for (auto& t : juce::StringArray::fromTokens (juce::String (q.valores), " ", {})) if (const int i = buscarParam (t.upToFirstOccurrenceOf ("=", false, false)); i >= 0 && std::abs (valor (i) - t.fromFirstOccurrenceOf ("=", false, false).getFloatValue()) > 0.06f) return false; return true; }
@@ -167,12 +178,12 @@ public:
 
     void getStateInformation (juce::MemoryBlock& d) override
     {
-        juce::ValueTree v ("HermesEstado"); v.setProperty ("elegido", elegido.load(), nullptr); v.setProperty ("sigue", sigue.load(), nullptr); v.setProperty ("bucle", bucle.load(), nullptr); v.appendChild (arbol.copyState(), nullptr); juce::String m; for (auto& e : notasGrabadas()) m << juce::String (e.seg, 4) << "," << e.nota << "," << juce::String (e.vel, 2) << ";"; v.setProperty ("notas", m, nullptr);
+        juce::ValueTree v ("HermesEstado"); v.setProperty ("elegido", elegido.load(), nullptr); v.setProperty ("mio", mio, nullptr); v.setProperty ("sigue", sigue.load(), nullptr); v.setProperty ("bucle", bucle.load(), nullptr); v.appendChild (arbol.copyState(), nullptr); juce::String m; for (auto& e : notasGrabadas()) m << juce::String (e.seg, 4) << "," << e.nota << "," << juce::String (e.vel, 2) << ";"; v.setProperty ("notas", m, nullptr);
         if (const auto g = grabacion()) { v.setProperty ("nombre", g->nombre, nullptr); v.setProperty ("voz", g->flac, nullptr); } juce::MemoryOutputStream o (d, false); v.writeToStream (o);
     }
     void setStateInformation (const void* x, int n) override
     {
-        const auto v = juce::ValueTree::readFromData (x, (size_t) n); if (! v.hasType ("HermesEstado")) return; if (const auto a = v.getChildWithName ("Hermes"); a.isValid()) arbol.replaceState (a.createCopy()); elegido = juce::jlimit (-1, (int) presets().size() - 1, (int) v.getProperty ("elegido", -1)); sigue = (bool) v["sigue"]; bucle = (bool) v["bucle"];
+        const auto v = juce::ValueTree::readFromData (x, (size_t) n); if (! v.hasType ("HermesEstado")) return; if (const auto a = v.getChildWithName ("Hermes"); a.isValid()) arbol.replaceState (a.createCopy()); elegido = juce::jlimit (-1, (int) presets().size() - 1, (int) v.getProperty ("elegido", -1)); mio = elegido < 0 ? v["mio"].toString() : juce::String(); sigue = (bool) v["sigue"]; bucle = (bool) v["bucle"];
         std::vector<Evento> m; for (auto& t : juce::StringArray::fromTokens (v["notas"].toString(), ";", {})) { const auto p = juce::StringArray::fromTokens (t, ",", {}); if (p.size() == 3 && m.size() < 20000) m.push_back ({ juce::jlimit (0.0, 3600.0, p[0].getDoubleValue()), juce::jlimit (0, 127, p[1].getIntValue()), juce::jlimit (0.f, 1.f, p[2].getFloatValue()) }); } std::sort (m.begin(), m.end(), [] (auto& a, auto& b) { return a.seg < b.seg; }); { const juce::SpinLock::ScopedLockType l (cerrojoNotas); melodia = m; }
         GrabacionPtr g; if (auto* f = v["voz"].getBinaryData(); f != nullptr && f->getSize() > 64) { g = Grabacion::leer (juce::FlacAudioFormat().createReaderFor (new juce::MemoryInputStream (*f, false), true), v["nombre"].toString()); if (g != nullptr) g->flac = *f; } ponerGrabacion (g);
     }

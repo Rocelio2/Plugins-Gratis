@@ -1,5 +1,7 @@
 # Dioniso
 
+*English? [Jump to the English guide](#in-english).*
+
 Un sampler que corta una canción, una voz o un ritmo en trozos y te deja tocarlos con el teclado. Sirve para samplear al estilo hip-hop y para las voces cortadas del EDM. También viene dentro de [Olimpo](../Launcher).
 
 ![Dioniso](captura.png)
@@ -52,6 +54,27 @@ Para darle a un trozo otra tecla o nota, pulsa **Tecla** y luego la que quieras,
 **Seguir el tempo** ajusta los trozos a tu canción. **Melodía** toca el trozo elegido con todas las notas del teclado.
 
 El audio se guarda dentro del proyecto. Usa audios que tengas permiso para usar.
+
+## Idioma
+
+El plugin se abre en inglés. Para verlo en español, pulsa **ES** abajo, en la barra del piano roll. El cambio vale para todos los plugins de Olimpo de tu ordenador.
+
+## In English
+
+Dioniso is a sampler that chops a song, a voice or a rhythm into slices you can play. It works for hip-hop sampling and for EDM vocal chops.
+
+**Install:** download the ZIP from the link above, extract it and copy the whole `VST3/Dioniso.vst3` folder to `C:\Program Files\Common Files\VST3`. Then rescan plugins in your DAW.
+
+**Use:**
+
+1. Drag audio onto the window. Dioniso finds the hits and the tempo, and slices it by itself.
+2. Play the slices with **A S D F G H J K L**, or with a MIDI keyboard from C1.
+3. Write the slices to the piano roll in order, at random or as a stutter, and edit them there.
+4. Press **Freeze** and drag the audio to a track in your DAW.
+
+Double-click the wave to add a cut and drag a line to move it. Each slice has its own pitch, formant, length, reverse, volume, pan and filter. Only use audio you have permission to use.
+
+**Language:** the plugin opens in English. The **ES / EN** button switches it to Spanish and back.
 
 ## Licencia
 

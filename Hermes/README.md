@@ -1,5 +1,7 @@
 # Hermes
 
+*English? [Jump to the English guide](#in-english).*
+
 Un modulador de voz: cambia el tono, la formante y la velocidad, convierte una voz en otra, la hace cantar como un robot o la vuelve la de un dios. Funciona como programa de Windows y como plugin. También viene dentro de [Olimpo](../Launcher).
 
 ![Hermes](captura.png)
@@ -12,11 +14,22 @@ Un modulador de voz: cambia el tono, la formante y la velocidad, convierte una v
 ## Cómo se usa
 
 1. Elige tu micrófono y pulsa **Grabar**. Pulsa otra vez para terminar. También puedes soltar un audio en la ventana.
-2. Elige una voz en la lista de arriba. Hay 106: dioses, personajes, voces para cantar, vocoder y talk box para hombre y para mujer, reverbs, aparatos y cambios de voz.
+2. Elige una voz en **Presets**, arriba. Hay 140: dioses, demonios, robots, personajes, voces para cantar, vocoder y talk box para hombre y para mujer, reverbs, aparatos y cambios de voz.
 3. Mueve las perillas mientras suena.
 4. Pulsa **Exportar** y elige MP3, WAV, FLAC u OGG.
 
 Tu grabación no se modifica: puedes cambiar de voz las veces que quieras.
+
+### Presets
+
+Cada botón de arriba abre una clase de voz: **Dioses**, **Demonios**, **Robots**, **Personajes** y **Más**. Las flechas pasan a la anterior y a la siguiente.
+
+Para crear los tuyos:
+
+1. Deja la voz como te guste y pulsa **Guardar preset**.
+2. Escribe un nombre. Lo encuentras en **Mis presets**.
+
+Cada preset es un archivo `.hermes` en `Documentos/Hermes`, y puedes compartirlo. Para añadir el de otra persona, suéltalo en la ventana o usa **Mis presets → Añadir un preset de un archivo**.
 
 ### Encender y apagar
 
@@ -76,6 +89,29 @@ A la derecha están el volumen y el paneo de la voz, el vocoder, el talk box y l
 ### Dentro de un DAW
 
 Pon Hermes como efecto en la pista de la voz. Para tocar el vocoder, envíale notas MIDI. Si grabas o cargas un audio en Hermes, **Seguir la canción** lo reproduce junto con tu proyecto.
+
+## Idioma
+
+Hermes se abre en inglés. Para verlo en español, pulsa **Español** arriba. El cambio vale para todos los plugins de Olimpo de tu ordenador.
+
+## In English
+
+Hermes is a voice changer: pitch, formant, speed, male to female and back, vocoder, talk box, choirs, gods, demons and robots. It runs as a Windows program and as a plugin.
+
+**Download:** [Hermes.exe](../../../releases/download/hermes-v1.2.0/Hermes.exe) needs no installation. The first time, Windows may show a warning because the signature is our own: choose **More info → Run anyway**. For your DAW, download the [VST3](../../../releases/download/hermes-v1.2.0/Hermes-1.2.0-VST3.zip) and copy the whole `VST3/Hermes.vst3` folder to `C:\Program Files\Common Files\VST3`.
+
+**Use:**
+
+1. Choose your microphone and press **Record**. Press it again to stop. You can also drop audio onto the window.
+2. Choose a voice in **Presets**, at the top. There are 140: gods, demons, robots, characters, singing, vocoder, talk box and more.
+3. Turn the knobs while it plays.
+4. Press **Export** and choose MP3, WAV, FLAC or OGG.
+
+**Your own presets:** press **Save preset** and give it a name. It appears in **My presets**, and it is saved as a `.hermes` file in `Documents/Hermes` that you can share. To add someone else's, drop the file onto the window.
+
+**In a DAW:** put Hermes as an effect on the voice track. To play the vocoder, send MIDI notes to it.
+
+**Language:** Hermes opens in English. The **Español** button at the top switches it to Spanish.
 
 ## Licencia
 

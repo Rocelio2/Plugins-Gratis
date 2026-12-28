@@ -1,5 +1,7 @@
 # Bajo Hades
 
+*English? [Jump to the English guide](#in-english).*
+
 Bajo eléctrico y contrabajo para Windows (VST3). No usa grabaciones: calcula cómo vibra cada cuerda, cómo choca con los trastes y qué recogen las pastillas. Está pensado sobre todo para funk.
 
 ![Ventana de Bajo Hades](captura.png)
@@ -66,6 +68,10 @@ Abajo está la barra del piano roll, dentro del propio plugin:
 
 Tiene arpegiador con 26 formas, cambios de fuerza al azar, escalas, y divisiones con tresillos. Un arpegio ya hecho se puede cambiar por otro o volver a sus acordes cuando quieras.
 
+## Idioma
+
+El plugin se abre en inglés. Para verlo en español, pulsa **ES** abajo, en la barra del piano roll. El cambio vale para todos los plugins de Olimpo de tu ordenador.
+
 ## Compilar
 
 Necesitas CMake 3.22 o posterior, Git y Visual Studio con C++. JUCE se descarga solo.
@@ -83,6 +89,20 @@ Las mediciones de sonido (afinación, duración, formas de tocar, aliasing y vol
 - La división por formas de tocar sigue el [trabajo de síntesis de bajo de Fraunhofer IDMT](https://www.idmt.fraunhofer.de/en/publications/datasets/bass_synthesis.html).
 - La idea del slap como una cuerda que choca con los trastes viene de [Rank y Kubin (1997)](https://www2.spsc.tugraz.at/people/franklyn/ICASSP97/pdf/author/ic970443.pdf).
 - La rigidez y el desgaste de las cuerdas son valores propios, ajustados con las pruebas y no medidos en bajos reales.
+
+## In English
+
+Bajo Hades is an electric and double bass for Windows (VST3). It uses no recordings: it calculates how each string vibrates, how it hits the frets and what the pickups capture. It is designed mainly for funk, with eight basses, 34 sounds and three playing styles: fingers, mute and slap.
+
+**Install:** download the ZIP from the link above, extract it and copy the whole `VST3/Bajo Hades.vst3` folder to `C:\Program Files\Common Files\VST3`. Then rescan plugins in your DAW.
+
+**Use:** put it on a MIDI track and choose a preset, or a bass and a playing style. The low keys change the style while you play: **C0** fingers, **D0** mute, **E0** slap, **F0** pop, **G0** ghost note and **A0** harmonic (middle C is C4). Drag the hand over the strings to change where they are plucked.
+
+For funk, place very soft notes between the loud ones: they come out as ghost notes. Two overlapping notes that are close together become a hammer-on.
+
+**Piano roll:** open it from the bar at the bottom of the plugin, write or record notes, or pick a rhythm. Press **Freeze** and drag **Audio** or **Notes** to a track in your DAW.
+
+**Language:** the plugin opens in English. The **ES / EN** button switches it to Spanish and back.
 
 ## Licencia
 

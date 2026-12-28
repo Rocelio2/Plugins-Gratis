@@ -5,7 +5,9 @@
 #include "Listener.h"
 #include "Color.h"
 #include "LoFi.h"
+#include "Pedals.h"
 #include "Pitch.h"
+#include "Rare.h"
 #include "Sampler.h"
 #include "Spectrum.h"
 #include "Studio.h"
@@ -45,7 +47,8 @@ public:
     struct MixPair { int module, dry, wet; };
     static constexpr MixPair kMixPairs[] = { { mReverb, pRDry, pRMix }, { mDelay, pDDry, pDLevel }, { mChorus, pCDry, pCMix }, { mSat, pSDry, pSMix }, { mDist, pXDry, pXMix },
                                              { mDigital, pBDry, pBMix }, { mFilter, pFDry, pFMix }, { mSpeaker, pODry, pOMix }, { mPhaser, pHDry, pHMix }, { mPitch, pIDry, pIMix },
-                                             { mComp, pCDryC, pCPar }, { mCrush, pCrDry, pCrMix }, { mCrystal, pGrDry, pGrMix } };
+                                             { mComp, pCDryC, pCPar }, { mCrush, pCrDry, pCrMix }, { mCrystal, pGrDry, pGrMix },
+                                             { mThroat, pThDry, pThMix }, { mSpectral, pEsDry, pEsMix }, { mFreq, pFrDry, pFrMix }, { mReson, pRoDry, pRoMix }, { mCloud, pNbDry, pNbMix } };
     // Parte del sonido original que cada efecto ya deja pasar con su perilla Efecto en "a".
     // Es tambien el valor de Seco de lo guardado antes de que existiera esa perilla: asi suena igual.
     static float dryInside (int module, float a, int chorusType, int phaserType)
@@ -106,6 +109,8 @@ public:
         widener.prepare (fs);
         crusher.prepare (fs);
         crystals.prepare (fs);
+        throat.prepare (fs); spectral.prepare (fs); freqShift.prepare (fs); resonator.prepare (fs); cloud.prepare (fs); glitch.prepare (fs); board.prepare (fs);
+        for (auto& l : lateDry) l.allocate (2 * Slices::sizeFor (fs) + 16);
         for (auto& v : voices) v.prepare (fs);
         for (int k = 0; k < 4; ++k) for (int c = 0; c < 2; ++c) smear[(size_t) c][(size_t) k].allocate ((int) (0.02f * fs) + 8);
         vintage.set (vintageParams());
@@ -127,6 +132,8 @@ public:
         for (auto& d : ducked) d = 0.f;
         counter = 0;
         sampler.reset();
+        board.reset();
+        for (auto& l : lateDry) l.clear();
         pingNow = target[pPing];
         for (int m = 0; m < kAllModules; ++m)
         {
@@ -177,6 +184,11 @@ public:
     {
         if (counter == 0) control();
         counter = (counter + 1) % 16;
+        const bool boardOn = target[pBoardOn] > 0.5f, boardAfter = target[pBoardAfter] > 0.5f;
+        if (counter == 1) board.set (pedalSlots());
+        if (boardAfter != boardWasAfter) { board.reset(); boardWasAfter = boardAfter; }
+        const bool playing = board.busy (boardOn);
+        if (playing && ! boardAfter) { float y[2] = { left, right }; board.process (y, boardOn, beat, (float) (1.0 / beatStep)); left = y[0]; right = y[1]; }
         float dry[2] = { left, right };
         // El Sampler cuenta como sonido original: tambien activa el ducking y la puerta
         if (isOn (mSampler) || amount[mSampler] > 0.f)
@@ -227,14 +239,20 @@ public:
 
         const float mix = 0.01f * cur[pMix] * orderFade;
         float out[2];
+        // El original espera a los efectos que necesitan ver el futuro: asi la Mezcla no los desfasa
+        const int late = rowLatency();
+        for (int c = 0; c < 2; ++c) { lateDry[c].push (dry[c]); if (late > 0) dry[c] = lateDry[c].read ((float) late); }
         for (int c = 0; c < 2; ++c) out[c] = dry[c] + mix * (w[c] + tail[c] - dry[c]);
+        if (playing && boardAfter) board.process (out, boardOn, beat, (float) (1.0 / beatStep));
         runMaster (out);
         left = outGain * out[0];
         right = outGain * out[1];
     }
 
-    // Retraso que añade la pestaña Master, para que el programa lo compense
-    int latency() const { return (isOn (mMRes) ? ResonanceTamer::kLatency : 0) + (isOn (mMLim) ? limiter.latency (target[pLTrue] > 0.5f) : 0); }
+    // Retraso que añaden Garganta, Espectro y la pestaña Master, para que el programa lo compense
+    int rowLatency() const { return (isOn (mThroat) ? throat.latency() : 0) + (isOn (mSpectral) ? spectral.latency() : 0); }
+    float throatNow() const { return throat.position(); }
+    int latency() const { return rowLatency() + (isOn (mMRes) ? ResonanceTamer::kLatency : 0) + (isOn (mMLim) ? limiter.latency (target[pLTrue] > 0.5f) : 0); }
 
     float cutAt (float hz) const { return tamer.reductionAt (std::min (ResonanceTamer::N / 2, (int) (hz * (float) ResonanceTamer::N / fs + 0.5f))); }
     float compReduction() const { return isOn (mMComp) ? masterComp.reduction : 0.f; }
@@ -323,6 +341,39 @@ private:
                                   std::cos (angle), std::sin (angle) * duckGain (mCrystal, 2, cur[pGrDuck]));
                 break;
             }
+            case mThroat:
+            {
+                Throat::Settings s;
+                s.semitones = cur[pThForm]; s.character = 0.01f * cur[pThChar]; s.rate = cur[pThRate]; s.depth = cur[pThDepth]; s.vowelAmount = 0.01f * cur[pThVAmt];
+                s.dry = 0.01f * cur[pThDry]; s.wet = 0.01f * cur[pThMix]; s.move = pick (pThMove); s.vowel = pick (pThVowel);
+                throat.process (x, s);
+                break;
+            }
+            case mSpectral:
+            {
+                Spectral::Settings s;
+                s.mode = version (mSpectral, pEsMode); s.amount = 0.01f * cur[pEsAmt]; s.tone = 0.01f * cur[pEsTone]; s.rate = cur[pEsRate]; s.note = target[pEsNote];
+                s.hold = target[pEsHold] > 0.5f; s.dry = 0.01f * cur[pEsDry]; s.wet = 0.01f * cur[pEsMix];
+                spectral.process (x, s);
+                break;
+            }
+            case mFreq:   freqShift.process (x, version (mFreq, pFrMode), cur[pFrHz], 0.01f * cur[pFrFollow], 0.01f * cur[pFrFb], cur[pFrDelay], 0.01f * cur[pFrMix]); break;
+            case mReson:  resonator.process (x, version (mReson, pRoType), target[pRoNote], pick (pRoChord), cur[pRoTime], 0.01f * cur[pRoBright], 0.01f * cur[pRoWide], 0.01f * cur[pRoMix]); break;
+            case mCloud:
+            {
+                Cloud::Settings s;
+                s.sizeMs = cur[pNbSize]; s.density = 0.01f * cur[pNbDens]; s.scatterMs = cur[pNbScat]; s.semitones = target[pNbSemi]; s.tones = 0.01f * cur[pNbTones]; s.reverse = 0.01f * cur[pNbRev];
+                s.feedback = 0.01f * cur[pNbFb]; s.stereo = 0.01f * cur[pNbWide]; s.hold = target[pNbHold] > 0.5f; s.mix = 0.01f * cur[pNbMix];
+                cloud.process (x, s);
+                break;
+            }
+            case mGlitch:
+            {
+                static constexpr float beats[] = { 4.f, 2.f, 1.f, 0.5f, 1.f / 3.f, 0.25f };
+                const float each = beats[pick (pGlDiv)];
+                glitch.process (x, pick (pGlMode), beatPhase (each), (float) ((double) each / beatStep), 0.01f * cur[pGlProb], pick (pGlParts), 0.01f * cur[pGlMix]);
+                break;
+            }
             case mFilter:
             {
                 static constexpr float beats[] = { 0.f, 4.f, 2.f, 1.f, 0.5f, 1.f / 3.f, 0.25f };
@@ -406,6 +457,12 @@ private:
             case mDeEss:  deEsser.reset(); break;
             case mCrush:  crusher.reset(); break;
             case mCrystal: crystals.reset(); break;
+            case mThroat: throat.reset(); break;
+            case mSpectral: spectral.reset(); break;
+            case mFreq:   freqShift.reset(); break;
+            case mReson:  resonator.reset(); break;
+            case mCloud:  cloud.reset(); break;
+            case mGlitch: glitch.reset(); break;
             case mSpeaker: speaker.reset(); break;
             case mPump:   pump.reset(); break;
             case mPhaser: phaser.reset(); oldPhaser.reset(); break;
@@ -787,6 +844,7 @@ private:
         // Lo que falta o sobra del sonido original para llegar a lo que pide la perilla Seco
         for (const auto& p : kMixPairs)
             dryWanted[p.module] = 0.01f * cur[(size_t) p.dry] - dryInside (p.module, cur[(size_t) p.wet], pick (pCMode), pick (pHType));
+        dryWanted[mThroat] = dryWanted[mSpectral] = 0.f; // mezclan por dentro, con el original retrasado lo mismo
         shiftUp = std::pow (2.f, target[pShift] / 12.f);
         shiftDown = 1.f / shiftUp;
         // Con colas largas o intervalos cortos la energia tarda en salir del bucle: se baja para que siempre se apague
@@ -888,6 +946,19 @@ private:
         }
     }
 
+    PedalBoard::Slots pedalSlots() const
+    {
+        PedalBoard::Slots s;
+        for (int i = 0; i < kPedalSlots; ++i)
+        {
+            const int first = pPd1T + 6 * i;
+            auto& one = s[(size_t) i];
+            one.type = std::min (kPedalTypes - 1, std::max (0, pick (first)));
+            one.on = target[(size_t) (first + 1)] > 0.5f;
+            for (int k = 0; k < kPedalKnobs; ++k) one.knob[(size_t) k] = 0.01f * target[(size_t) (first + 2 + k)];
+        }
+        return s;
+    }
     int pick (int p) const { return (int) (target[(size_t) p] + 0.5f); }
     float beatPhase (float beats) const { const double p = beat / (double) beats; return (float) (p - std::floor (p)); }
     int eqModelAt (int p) const { return std::min (kEqModels - 1, std::max (0, pick (p))); }
@@ -920,6 +991,15 @@ private:
     DeEsser deEsser;
     Crusher crusher;
     Crystals crystals;
+    Throat throat;
+    Spectral spectral;
+    FrequencyShifter freqShift;
+    Resonator resonator;
+    Cloud cloud;
+    Glitch glitch;
+    PedalBoard board;
+    std::array<DelayLine, 2> lateDry;
+    bool boardWasAfter = false;
     std::array<VoiceShifter, 2> voices;     // [0] Pitch, [1] Afinador
     std::array<std::array<DelayLine, 4>, 2> smear;
     struct DynamicBand { Biquad filter; float fast = 0.f, slow = 0.f, now = 0.f; };

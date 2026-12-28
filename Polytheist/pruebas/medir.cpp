@@ -270,8 +270,14 @@ static void versions()
     }
 }
 
-int main()
+#include "raros.h"
+
+int main (int argc, char** argv)
 {
+    const std::string only = argc > 1 ? argv[1] : "";
+    if (only.empty() || only == "raros") rareEffects();
+    if (only.empty() || only == "pedales") pedals();
+    if (! only.empty()) { std::printf ("%d FALLOS\n", failures); return failures > 0; }
     const Signal impulse = [] (float t) { return t == 0.f ? 1.f : 0.f; };
     const Signal noise = [] (float) { return 0.3f * rng.bi(); };
 
