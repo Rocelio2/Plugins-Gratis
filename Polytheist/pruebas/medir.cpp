@@ -177,7 +177,7 @@ static void dryKnobs()
         {
             Setup a (on, ""), b (on, ""); a.v[(size_t) p.wet] = b.v[(size_t) p.wet] = wet; a.v[(size_t) p.dry] = 0.f; b.v[(size_t) p.dry] = 100.f;
             const auto x = run (a, in, 1.5f), y = run (b, in, 1.5f);
-            for (size_t i = 24000; i < x.l.size(); ++i) worst = std::max (worst, std::abs (y.l[i] - x.l[i] - original.l[i]));
+            for (size_t i = 24000; i < x.l.size(); ++i) worst = std::max (worst, std::abs (y.l[i] - x.l[i] - original.l[i - (p.module == mThroat || p.module == mSpectral ? (size_t) (Slices::sizeFor (FS) - 1) : 0)]));
         }
         Setup full (on, ""); full.v[(size_t) p.wet] = 100.f; full.v[(size_t) p.dry] = 100.f; const auto f = run (full, in, 1.5f);
         std::printf ("SECO en %s: error %.5f, con todo arriba pico %.2f\n", kModules[p.module].name, worst, peak (f.l)); check (worst < 0.002f, "Seco suma el original"); check (peak (f.l) < 2.f, "los dos arriba");

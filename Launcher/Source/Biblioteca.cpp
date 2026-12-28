@@ -2,6 +2,7 @@
 #include "../../Zeus/Source/Presets.h"
 #include "../../SynthAtenea/Source/Presets.h"
 #include "../../BajoHades/Source/Presets.h"
+#include "../../Apolo/Source/Presets.h"
 #include "../../RetroLoki/Source/Presets.h"
 #include "../../Hefesto/Source/Motor.h"
 #include "../../Hefesto/Source/Presets.h"
@@ -30,6 +31,7 @@ unsigned estilosDe (const String& inst, const String& f, const String& n, int c)
     if (tiene (n, { "película", "cine", "niebla", "nube", "terror", "oeste", "orquesta", "coro", "lluvia", "tormenta", "mansión", "cuerdas" })) e |= bit (eCine); if (tiene (n, { "jazz", "contrabajo", "boogaloo", "vibráfono", "órgano de barras", "órgano de combo", "humo" })) e |= bit (eJazz); if (tiene (n, { "rock", "distorsión", "guitarra", "órgano de combo", "inglés", "púa", "corcheas" })) e |= bit (eRock);
     if (tiene (n, { "sub", "marimba", "koto", "flauta", "tambor de acero", "reggae", "campana", "caja de música", "808", "calle" })) e |= bit (eUrbano); if (tiene (n, { "mugre", "casete", "clásico", "eléctrico", "bruma", "rota", "vibráfono", "piano" })) e |= bit (eLofi);
     if (inst == "retro-loki") return e | bit (eJuego);
+    if (inst == "apolo") { if (tiene (f, { "Funk" }) || tiene (n, { "Neo soul" })) e |= bit (eFunk); if (tiene (f, { "rock", "Metal", "surf" })) e |= bit (eRock); if (tiene (f, { "Acústicas", "Nailon" })) e |= bit (eBalada); if (tiene (f, { "Limpias" })) e |= bit (eOchentas) | bit (eBalada); if (tiene (f, { "Slide" }) || tiene (n, { "oeste", "Ola", "Post rock" })) e |= bit (eCine); if (tiene (n, { "Bossa", "Bolero", "swing" })) e |= bit (eJazz); if (tiene (n, { "Reguetón", "Reggae", "Rumba" })) e |= bit (eUrbano); if (tiene (n, { "Lo-fi", "Indie" })) e |= bit (eLofi); return e != 0 ? e : bit (eRock); }
     if (inst == "bajo-hades") { if (tiene (f, { "Funk", "Slap", "Mute", "Uau" })) e |= bit (eFunk); if (tiene (f, { "Soul" })) e |= bit (eBalada) | bit (eJazz); if (tiene (f, { "Rock" })) e |= bit (eRock); if (tiene (f, { "trastes" })) e |= bit (eJazz); return e != 0 ? e : bit (eFunk); }
     if (c == cMetales || c == cSolo || c == cArpegio) e |= bit (eOchentas) | bit (eElectronica); if (c == cPad) e |= bit (eCine) | bit (eElectronica) | bit (eOchentas); if (c == cCuerdas) e |= bit (eOchentas) | bit (eBalada); if (c == cBajo) e |= bit (eElectronica) | bit (eOchentas); if (c == cCampana) e |= bit (eBalada) | bit (eUrbano); if (c == cTeclas) e |= bit (eBalada); if (c == cEfecto) e |= bit (eCine) | bit (eElectronica); if (c == cPulsado) e |= bit (eOchentas); return e != 0 ? e : bit (eElectronica);
 }
@@ -43,6 +45,7 @@ std::vector<Timbre> hacer()
     for (int i = 0; i < zeus::kPresets; ++i) pon ("zeus", zeus::presets[i].family, zeus::presets[i].name, i);
     { int i = 0; for (int m = 0; m < ss::kModels; ++m) for (int k = 0; k < ss::kPresetCount[m]; ++k) pon ("synth-atenea", ss::presetFamily (m, k), ss::presetName (m, k), i++); }
     for (int i = 0; i < sb::kPresets; ++i) { pon ("bajo-hades", sb::presets[i].family, sb::presets[i].name, i); v.back().clase = cBajo; v.back().estilos = estilosDe ("bajo-hades", v.back().familia, v.back().nombre, cBajo); }
+    for (int i = 0; i < ap::kPresets; ++i) { pon ("apolo", ap::presets[i].family, ap::presets[i].name, i); v.back().clase = cPulsado; v.back().estilos = estilosDe ("apolo", v.back().familia, v.back().nombre, cPulsado); }
     for (int i = 0; i < sr::kPresets; ++i) pon ("retro-loki", sr::presets[i].family, sr::presets[i].name, i);
     for (int i = 0; i < (int) hefesto::kits().size(); ++i) { Timbre t; t.inst = "hefesto"; t.familia = "Kits"; t.nombre = "Kit " + tx (hefesto::kits()[(size_t) i].nombre); t.indice = i; t.clase = cBateria; t.estilos = estilosKit (tx (hefesto::kits()[(size_t) i].nombre)); v.push_back (t); }
     { int i = 0; for (auto& s : presetsHermes()) { Timbre t; t.inst = "hermes"; t.familia = s.upToFirstOccurrenceOf ("|", false, false); t.nombre = s.fromFirstOccurrenceOf ("|", false, false); t.indice = i++; t.clase = cVoz; t.estilos = bit (eElectronica) | bit (eCine) | bit (eUrbano); v.push_back (t); } }

@@ -2,7 +2,7 @@
 name: Publicar
 on:
   push:
-    tags: ['polytheist-v*', 'zeus-v*', 'synth-atenea-v*', 'bajo-hades-v*', 'retro-loki-v*', 'hefesto-v*', 'dioniso-v*', 'hermes-v*', 'olimpo-v*']
+    tags: ['polytheist-v*', 'zeus-v*', 'synth-atenea-v*', 'bajo-hades-v*', 'apolo-v*', 'retro-loki-v*', 'hefesto-v*', 'dioniso-v*', 'hermes-v*', 'olimpo-v*']
 permissions:
   contents: write
   actions: read
@@ -23,6 +23,7 @@ jobs:
             zeus-v*) flujo=zeus.yml; artefacto=Zeus-Windows; nombre="Zeus"; zip="Zeus-$version-Windows.zip"; ultima=false ;;
             synth-atenea-v*) flujo=synth-atenea.yml; artefacto=SynthAtenea-Windows; nombre="Synth Atenea"; zip="SynthAtenea-$version-Windows.zip"; ultima=false ;;
             bajo-hades-v*) flujo=bajo-hades.yml; artefacto=BajoHades-Windows; nombre="Bajo Hades"; zip="BajoHades-$version-Windows.zip"; ultima=false ;;
+            apolo-v*) flujo=apolo.yml; artefacto=Apolo-Windows; nombre="Apolo"; zip="Apolo-$version-Windows.zip"; ultima=false ;;
             retro-loki-v*) flujo=retro-loki.yml; artefacto=RetroLoki-Windows; nombre="Retro Loki"; zip="RetroLoki-$version-Windows.zip"; ultima=false ;;
             hefesto-v*) flujo=hefesto.yml; artefacto=Hefesto-Windows; nombre="Hefesto"; zip="Hefesto-$version-Windows.zip"; ultima=false ;;
             dioniso-v*) flujo=dioniso.yml; artefacto=Dioniso-Windows; nombre="Dioniso"; zip="Dioniso-$version-Windows.zip"; ultima=false ;;

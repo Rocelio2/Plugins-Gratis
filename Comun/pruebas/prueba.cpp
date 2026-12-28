@@ -13,6 +13,8 @@ juce::AudioProcessorEditor* ZeusProcessor::createEditor() { return new ZeusEdito
 juce::AudioProcessorEditor* SuperProcessor::createEditor() { return new SuperEditor (*this); }
 #elif ES_BajoHades
 juce::AudioProcessorEditor* BajoProcessor::createEditor() { return new BajoEditor (*this); }
+#elif ES_Apolo
+juce::AudioProcessorEditor* ApoloProcessor::createEditor() { return new ApoloEditor (*this); }
 #else
 juce::AudioProcessorEditor* RetroProcessor::createEditor() { return new RetroEditor (*this); }
 #endif

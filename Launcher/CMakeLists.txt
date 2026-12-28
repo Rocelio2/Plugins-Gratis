@@ -16,7 +16,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/../Comun/idioma/idioma.cmake)
 
 # La imagen de cada tarjeta es la captura de su plugin
 set(IMAGENES)
-foreach(p Polytheist Hefesto Hermes Dioniso SynthAtenea BajoHades RetroLoki Zeus)
+foreach(p Polytheist Hefesto Hermes Dioniso SynthAtenea BajoHades Apolo RetroLoki Zeus)
     configure_file(../${p}/captura.png ${CMAKE_BINARY_DIR}/imagenes/${p}.png COPYONLY)
     list(APPEND IMAGENES ${CMAKE_BINARY_DIR}/imagenes/${p}.png)
 endforeach()

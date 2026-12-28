@@ -34,7 +34,7 @@ inline Adsr buscarAdsr (Unidad& u)
         if (m < 3) for (int k = 0; k < 4; ++k) pon (k, de[m] + es[k]);
         else for (int o = 1; o <= 6; ++o) { const String c = "FM 83 Op" + String (o) + " "; pon (0, c + "Vel. 1", true); pon (1, c + "Vel. 2", true); pon (1, c + "Vel. 3", true); pon (2, c + "Nivel 3"); pon (3, c + "Vel. 4", true); }
     }
-    else if (t == "bajo-hades") pon (3, "Soltar");
+    else if (t == "bajo-hades" || t == "apolo") pon (3, "Soltar");
     else if (t == "retro-loki") { pon (0, "Ataque"); pon (1, tx ("Caída")); pon (2, tx ("Sostén")); pon (3, "Soltar"); }
     else if (t == "hefesto") for (int k = 1; k <= 8; ++k) pon (1, String (k) + tx (" Caída"));
     else if (t == "dioniso") { pon (0, "Ataque"); pon (3, "Final"); }
