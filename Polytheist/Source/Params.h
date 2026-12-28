@@ -153,7 +153,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "tuamt",   "Cantidad",           0, 100, 85, 50, " %", mTune, 2 },
 
     { "xtype",   "Modo",               0, 10, 0, 5, "", mDist, 1, kChoice, "Overdrive|Fuzz|Metal|Tubo|Pliegue|Octava|Pedal de medios|Pedal rasposo|Muro de fuzz|Pedal filoso|Fuzz roto" },
-    { "xdrive",  "Fuerza",             0, 100, 40, 50, " %", mDist, 2 },
+    { "xdrive",  "Empuje",             0, 100, 40, 50, " %", mDist, 2 },
     { "xtone",   "Tono",               0, 100, 60, 50, " %", mDist, 0 },
     { "xdry", "Seco", 0, 100, 0, 50, " %", mDist, 1 },
     { "xmix",    "Efecto",             0, 100, 100, 50, " %", mDist, 1 },
@@ -212,7 +212,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "fmix",    "Efecto",             0, 100, 100, 50, " %", mFilter, 0 },
 
     { "otype",   "Aparato",            0, 8, 0, 4, "", mSpeaker, 1, kChoice, "Radio|Tel\xc3\xa9" "fono|Tocadiscos|Meg\xc3\xa1" "fono|Altavocito|Ampli de guitarra|Walkie-talkie|Tele de los 70|Detr\xc3\xa1s de la pared" },
-    { "odrive",  "Fuerza",             0, 100, 25, 50, " %", mSpeaker, 1 },
+    { "odrive",  "Empuje",             0, 100, 25, 50, " %", mSpeaker, 1 },
     { "odry", "Seco", 0, 100, 0, 50, " %", mSpeaker, 1 },
     { "omix",    "Efecto",             0, 100, 100, 50, " %", mSpeaker, 2 },
     { "omono",   "Mono",               0, 100, 100, 50, " %", mSpeaker, 0 },
@@ -321,7 +321,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "cwidth",  "Est\xc3\xa9reo",     0, 100, 100, 50, " %", mChorus, 0 },
     { "cmode",   "Modo",               0, 9, 0, 3, "", mChorus, 1, kChoice, "Cl\xc3\xa1sico|Dimensi\xc3\xb3n|80s I|80s II|80s I + II|Pedal de 1976|Conjunto de cuerdas|C\xc3\xa1lido I|C\xc3\xa1lido II|C\xc3\xa1lido I + II" },
 
-    { "sdrive",  "Fuerza",             0, 100, 30, 50, " %", mSat, 2 },
+    { "sdrive",  "Empuje",             0, 100, 30, 50, " %", mSat, 2 },
     { "sdry", "Seco", 0, 100, 40, 50, " %", mSat, 1 },
     { "smix",    "Efecto"  ,           0, 100, 60, 50, " %", mSat, 1 },
     { "stone",   "Brillo",             0, 100, 60, 50, " %", mSat, 0 },

@@ -2388,7 +2388,7 @@ Seguir sonido	Follow sound
 Origen	Origin
 Vídeo VHS	VHS video
 Altavoz giratorio	Rotary speaker
-Profundo	Deep
+Profundo	Depth
 Aparato	Device
 Consola de 16 bits	16-bit console
 Llamada digital	Digital call

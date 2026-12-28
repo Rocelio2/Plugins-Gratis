@@ -33,7 +33,7 @@ static const Def defs[kParams] =
     { "bass",   "Bajo",            'c', 1, 0, 7, "Partido 57|Dos bobinas 62|Activo 76|Filo 64|Violín 63|Moderno 5|Sin trastes|Contrabajo" },
     { "tech",   "Forma de tocar",  'c', 0, 0, 2, "Dedos|Mute|Slap" },
     { "where",  "Dónde tocas",     'n', 0.45f, 0, 1, "" },
-    { "force",  "Fuerza",          'n', 0.55f, 0, 1, "" },
+    { "force",  "Fuerza de la mano",        'n', 0.55f, 0, 1, "" },
     { "nail",   "Yema / uña",      'n', 0.45f, 0, 1, "" },
     { "buzz",   "Trasteo",         'n', 0.4f, 0, 1, "" },
     { "ghost",  "Fantasmas",       'i', 28, 0, 80, "" },
