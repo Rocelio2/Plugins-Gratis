@@ -33,7 +33,14 @@ bool SoundFont::cargar (const juce::File& a, juce::String& error)
 }
 void SoundFont::medir() { if (f == nullptr) return; tsf_set_output (f, TSF_STEREO_UNWEAVED, (int) sr, 0.f); tsf_set_max_voices (f, 128); tsf_channel_set_presetindex (f, 0, elegido.load()); puesto = elegido.load(); }
 juce::StringArray SoundFont::sonidos() const { juce::StringArray s; for (auto& x : lista) s.add (x.nombre.isEmpty() ? "Sonido " + juce::String (x.numero + 1) : x.nombre); return s; }
-void SoundFont::elegir (int i) { if (i >= 0 && i < (int) lista.size()) elegido = i; }
+void SoundFont::elegir (int i) { if (i < 0 || i >= (int) lista.size()) return; if (i != elegido.load()) for (auto& x : adsr) x = -1.f; elegido = i; }
+// De 0 a 1 en segundos: de un milisegundo a diez segundos
+static float aSegundos (float v) { return 0.001f * std::pow (10000.f, v); } static float deSegundos (float s) { return juce::jlimit (0.f, 1.f, std::log (juce::jmax (0.001f, s) / 0.001f) / std::log (10000.f)); }
+float SoundFont::envolvente (int i) const
+{
+    if (const float v = adsr[(size_t) i].load(); v >= 0) return v; const int q = elegido.load(); if (f == nullptr || q < 0 || q >= f->presetNum || f->presets[q].regionNum < 1) return 0; const auto& e = f->presets[q].regions[0].ampenv; return i == 2 ? juce::jlimit (0.f, 1.f, e.sustain) : deSegundos (i == 0 ? e.attack : i == 1 ? e.decay : e.release);
+}
+juce::String SoundFont::textoEnvolvente (int i) const { const float v = envolvente (i); if (i == 2) return juce::String (juce::roundToInt (v * 100)) + " %"; const float s = aSegundos (v); return s < 1 ? juce::String (juce::roundToInt (s * 1000)) + " ms" : juce::String (s, 2) + " s"; }
 bool SoundFont::bateria() const { const auto i = (size_t) elegido.load(); return i < lista.size() && lista[i].banco == 128; }
 
 void SoundFont::prepareToPlay (double s, int n) { const juce::ScopedLock l (getCallbackLock()); sr = s; mezcla.setSize (1, juce::jmax (64, n) * 2); medir(); }
@@ -49,19 +56,24 @@ void SoundFont::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& mid
     int hecho = 0; for (const auto e : midi)
     {
         const int t = juce::jlimit (hecho, n, e.samplePosition); suena (hecho, t); hecho = t; const auto m = e.getMessage(); const int nota = m.isNoteOnOrOff() ? juce::jlimit (0, 127, m.getNoteNumber() + 12 * octavaPuesta) : 0;
-        if (m.isNoteOn()) tsf_channel_note_on (f, 0, nota, m.getFloatVelocity()); else if (m.isNoteOff()) tsf_channel_note_off (f, 0, nota); else if (m.isPitchWheel()) tsf_channel_set_pitchwheel (f, 0, m.getPitchWheelValue());
+        if (m.isNoteOn())
+        {
+            const auto cual = f->voicePlayIndex; tsf_channel_note_on (f, 0, nota, m.getFloatVelocity()); bool propio = false; for (auto& x : adsr) propio = propio || x.load() >= 0;
+            if (propio) for (int i = 0; i < f->voiceNum; ++i) if (auto& v = f->voices[i]; v.playingPreset != -1 && v.playIndex == cual && v.region != nullptr) { auto en = v.region->ampenv; if (const float x = adsr[0].load(); x >= 0) en.attack = aSegundos (x); if (const float x = adsr[1].load(); x >= 0) en.decay = aSegundos (x); if (const float x = adsr[2].load(); x >= 0) en.sustain = x; if (const float x = adsr[3].load(); x >= 0) en.release = aSegundos (x); tsf_voice_envelope_setup (&v.ampenv, &en, nota, juce::jlimit (1, 127, (int) m.getVelocity()), TSF_TRUE, f->outSampleRate); }
+        }
+        else if (m.isNoteOff()) tsf_channel_note_off (f, 0, nota); else if (m.isPitchWheel()) tsf_channel_set_pitchwheel (f, 0, m.getPitchWheelValue());
         else if (m.isAllNotesOff() || m.isAllSoundOff()) tsf_channel_note_off_all (f, 0); else if (m.isController() && m.getControllerNumber() != 0 && m.getControllerNumber() != 32) tsf_channel_midi_control (f, 0, m.getControllerNumber(), m.getControllerValue());
     }
     suena (hecho, n); b.applyGain (juce::Decibels::decibelsToGain (volumen.load(), -59.f)); midi.clear();
 }
 void SoundFont::getStateInformation (juce::MemoryBlock& d)
 {
-    juce::ValueTree v ("SoundFont"); const auto i = (size_t) elegido.load(); if (i < lista.size()) { v.setProperty ("banco", lista[i].banco, nullptr); v.setProperty ("numero", lista[i].numero, nullptr); } v.setProperty ("volumen", volumen.load(), nullptr); v.setProperty ("octava", octava.load(), nullptr); juce::MemoryOutputStream o (d, false); v.writeToStream (o);
+    juce::ValueTree v ("SoundFont"); const auto i = (size_t) elegido.load(); if (i < lista.size()) { v.setProperty ("banco", lista[i].banco, nullptr); v.setProperty ("numero", lista[i].numero, nullptr); } v.setProperty ("volumen", volumen.load(), nullptr); v.setProperty ("octava", octava.load(), nullptr); for (int k = 0; k < 4; ++k) if (adsr[(size_t) k].load() >= 0) v.setProperty ("adsr" + juce::String (k), adsr[(size_t) k].load(), nullptr); juce::MemoryOutputStream o (d, false); v.writeToStream (o);
 }
 void SoundFont::setStateInformation (const void* x, int n)
 {
     const auto v = juce::ValueTree::readFromData (x, (size_t) n); if (! v.hasType ("SoundFont")) return; for (int i = 0; i < (int) lista.size(); ++i) if (lista[(size_t) i].banco == (int) v["banco"] && lista[(size_t) i].numero == (int) v["numero"]) elegido = i;
-    volumen = juce::jlimit (-60.f, 12.f, (float) v["volumen"]); octava = juce::jlimit (-3, 3, (int) v["octava"]);
+    volumen = juce::jlimit (-60.f, 12.f, (float) v["volumen"]); octava = juce::jlimit (-3, 3, (int) v["octava"]); for (int k = 0; k < 4; ++k) adsr[(size_t) k] = juce::jlimit (-1.f, 1.f, (float) v.getProperty ("adsr" + juce::String (k), -1.f));
 }
 
 // Ventana: la lista de sonidos del archivo, volumen y octava

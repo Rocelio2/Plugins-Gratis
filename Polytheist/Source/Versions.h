@@ -77,7 +77,7 @@ private:
             if (type != kWarmI) copy += l.read (std::max (1.5f, ms * (3.5f + 2.095f * depth * triangleAt (fast + turn))));
             warmLow[c] += low * (copy - warmLow[c]);
             warmDc[c] += dc * (warmLow[c] - warmDc[c]);
-            x[c] = (dryGain * x[c] + wetGain * 1.335f * (warmLow[c] - warmDc[c])) / even;
+            x[c] = (dryGain * x[c] + wetGain * 1.36f * (warmLow[c] - warmDc[c])) / even;
         }
     }
     float phase = 0.f, fast = 0.f, warmLow[2] {}, warmDc[2] {};

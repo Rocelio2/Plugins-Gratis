@@ -6,6 +6,7 @@
 #include "../../Hefesto/Source/Motor.h"
 #include "../../Hefesto/Source/Presets.h"
 #include "Biblioteca.h"
+#include "Polytheist.h"
 
 namespace olimpo
 {
@@ -44,6 +45,7 @@ std::vector<Timbre> hacer()
     for (int i = 0; i < sb::kPresets; ++i) { pon ("bajo-hades", sb::presets[i].family, sb::presets[i].name, i); v.back().clase = cBajo; v.back().estilos = estilosDe ("bajo-hades", v.back().familia, v.back().nombre, cBajo); }
     for (int i = 0; i < sr::kPresets; ++i) pon ("retro-loki", sr::presets[i].family, sr::presets[i].name, i);
     for (int i = 0; i < (int) hefesto::kits().size(); ++i) { Timbre t; t.inst = "hefesto"; t.familia = "Kits"; t.nombre = "Kit " + tx (hefesto::kits()[(size_t) i].nombre); t.indice = i; t.clase = cBateria; t.estilos = estilosKit (tx (hefesto::kits()[(size_t) i].nombre)); v.push_back (t); }
+    { int i = 0; for (auto& s : presetsHermes()) { Timbre t; t.inst = "hermes"; t.familia = s.upToFirstOccurrenceOf ("|", false, false); t.nombre = s.fromFirstOccurrenceOf ("|", false, false); t.indice = i++; t.clase = cVoz; t.estilos = bit (eElectronica) | bit (eCine) | bit (eUrbano); v.push_back (t); } }
     { Timbre t; t.inst = "dioniso"; t.familia = "Sampler"; t.nombre = tx ("Sampler para tu audio"); t.clase = cMio; for (int i = 0; i < kEstilos; ++i) t.estilos |= bit (i); v.push_back (t); } return v;
 }
 }

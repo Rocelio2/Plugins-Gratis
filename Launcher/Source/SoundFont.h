@@ -21,7 +21,9 @@ public:
     bool hasEditor() const override { return true; } juce::AudioProcessorEditor* createEditor() override;
     void getStateInformation (juce::MemoryBlock&) override; void setStateInformation (const void*, int) override;
 
-    juce::File archivo; std::atomic<float> volumen { 0.f }; std::atomic<int> octava { 0 };
+    // Ataque, caida, sostener y soltar, de 0 a 1. Hasta que se tocan valen los del archivo
+    float envolvente (int) const; void ponerEnvolvente (int i, float v) { adsr[(size_t) i] = juce::jlimit (0.f, 1.f, v); } juce::String textoEnvolvente (int) const;
+    juce::File archivo; std::array<std::atomic<float>, 4> adsr { -1.f, -1.f, -1.f, -1.f }; std::atomic<float> volumen { 0.f }; std::atomic<int> octava { 0 };
 private:
     void medir(); struct Info { juce::String nombre; int banco, numero; }; std::vector<Info> lista; tsf* f = nullptr; std::atomic<int> elegido { 0 }; int puesto = -1, octavaPuesta = 0; double sr = 48000; juce::AudioBuffer<float> mezcla;
 };

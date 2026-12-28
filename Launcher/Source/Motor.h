@@ -64,7 +64,7 @@ public:
 
     void preparar (double s, int n)
     {
-        sr = s; bloque = juce::jmax (16, n); teclado.reset (s); suma.setSize (2, bloque); via.setSize (2, bloque); capa.setSize (2, bloque); entrada.setSize (2, bloque); if (tomando.load()) cortada = true; eventos.ensureSize (8192); parte.ensureSize (8192); vivo.ensureSize (8192); vivoTodo.ensureSize (8192); buses.resize (kCanales + 1); for (auto& b : buses) b.setSize (2, bloque);
+        sr = s; bloque = juce::jmax (16, n); teclado.reset (s); suma.setSize (2, bloque); via.setSize (2, bloque); capa.setSize (2, bloque); entrada.setSize (2, bloque); voz.setSize (2, bloque); vozHay = 0; if (tomando.load()) cortada = true; eventos.ensureSize (8192); parte.ensureSize (8192); vivo.ensureSize (8192); vivoTodo.ensureSize (8192); buses.resize (kCanales + 1); for (auto& b : buses) b.setSize (2, bloque);
     }
     double frecuencia() const { return sr; } int tamano() const { return bloque; }
 
@@ -113,6 +113,8 @@ public:
     }
     int latencia() const { const juce::SpinLock::ScopedLockType l (cerrojo); return actual ? actual->plan->latencia + actual->plan->latMaster : 0; }
 
+    // En el plugin, lo que llega por la pista: es la voz que cambia Hermes
+    void recibirVoz (const juce::AudioBuffer<float>& b, int canales) { vozHay = canales > 0 ? juce::jmin (b.getNumSamples(), voz.getNumSamples()) : 0; for (int k = 0; k < 2 && vozHay > 0; ++k) voz.copyFrom (k, 0, b, juce::jmin (k, canales - 1), 0, vozHay); }
     void procesar (juce::AudioBuffer<float>& salida, const juce::MidiBuffer& midi, juce::AudioPlayHead* daw)
     {
         salida.clear(); if (pausa.load()) { ocupado = false; return; }
@@ -282,8 +284,9 @@ private:
                         parte.addEvent (x, e.samplePosition);
                     }
                     if (! c.u->activa.load()) { if (salto) c.u->p->reset(); continue; }
-                    if (! toca && duerme (*c.u, parte, 0.f)) continue; // parado y en silencio: no se calcula
-                    unidad (*c.u, capa, n, parte, true); contar (*c.u, capa.getMagnitude (0, n), parte.isEmpty() && ! toca, n); const float g = juce::Decibels::decibelsToGain (c.u->vol.load(), -59.f); const float lado = c.u->pan.load(); for (int k = 0; k < 2; ++k) via.addFrom (k, 0, capa, k, 0, n, g * ladoPan (lado, k));
+                    const bool canta = c.u->tipo == "hermes"; float entra = 0; if (canta) { capa.clear (0, n); if (! rendir && en + n <= vozHay) for (int k = 0; k < 2; ++k) capa.copyFrom (k, 0, voz, k, en, n); entra = capa.getMagnitude (0, n); }
+                    if (! toca && duerme (*c.u, parte, entra)) continue; // parado y en silencio: no se calcula
+                    unidad (*c.u, capa, n, parte, ! canta); contar (*c.u, capa.getMagnitude (0, n), parte.isEmpty() && ! toca && entra < 1.0e-6f, n); const float g = juce::Decibels::decibelsToGain (c.u->vol.load(), -59.f); const float lado = c.u->pan.load(); for (int k = 0; k < 2; ++k) via.addFrom (k, 0, capa, k, 0, n, g * ladoPan (lado, k));
                 }
                 if (conMic != nullptr && conMic == v.pista.get() && escuchar.load()) for (int k = 0; k < 2; ++k) via.addFrom (k, 0, entrada, k, en - enEntrada, n);
                 for (auto& e : v.efectos) if (e->activa.load()) { parte.clear(); if (e->tipo == "hermes") parte.addEvents (eventos, 0, n, 0); efecto (*e, via, n); } // el vocoder de Hermes canta las notas de la pista
@@ -362,7 +365,7 @@ private:
     void efecto (Unidad& e, juce::AudioBuffer<float>& b, int n) { const float entra = b.getMagnitude (0, n); if (duerme (e, parte, entra)) { b.clear (0, n); return; } const bool nada = parte.isEmpty() && entra < 1.0e-6f; unidad (e, b, n, parte, false); contar (e, b.getMagnitude (0, n), nada, n); }
     static void pico (std::atomic<float>& a, float v) { if (v > a.load()) a = v; }
 
-    double sr = 48000; int bloque = 512; juce::AudioBuffer<float> suma, via, capa, ancho, entrada; int enEntrada = 0, clic = -1; bool fuerte = false; juce::SpinLock cerrojoToma; juce::AudioFormatWriter::ThreadedWriter* escritor = nullptr; juce::MidiBuffer eventos, parte, vivo, vivoTodo, tecladoTemp; std::vector<juce::AudioBuffer<float>> buses; Compas rCompas; int soloCanal = 0; bool porCanales = false, conMaster = true;
+    double sr = 48000; int bloque = 512; juce::AudioBuffer<float> suma, via, capa, ancho, entrada, voz; int enEntrada = 0, vozHay = 0, clic = -1; bool fuerte = false; juce::SpinLock cerrojoToma; juce::AudioFormatWriter::ThreadedWriter* escritor = nullptr; juce::MidiBuffer eventos, parte, vivo, vivoTodo, tecladoTemp; std::vector<juce::AudioBuffer<float>> buses; Compas rCompas; int soloCanal = 0; bool porCanales = false, conMaster = true;
     std::shared_ptr<Paquete> actual; mutable juce::SpinLock cerrojo; std::vector<std::shared_ptr<Paquete>> guardados; std::vector<std::shared_ptr<Memoria>> memorias;
     std::atomic<bool> ocupado { false }; bool tocaba = false, rendir = false, rendirToca = true, rToca = false; double espera = 0, forzada = 0, rBpm = 120, rBeat = 0; int soloVia = -1;
     juce::AbstractFifo cola { 2048 }; std::array<Grabada, 2048> grabadas {};

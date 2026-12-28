@@ -1,5 +1,6 @@
 #pragma once
 #include "Editor.h"
+#include "Envolvente.h"
 
 // Olimpo como plugin: una biblioteca de sonidos para elegir y tocar, con varios instrumentos a la vez.
 // El estudio con pistas es solo para el programa de escritorio (Editor.h)
@@ -166,8 +167,10 @@ struct VentanaInst : juce::DocumentWindow
 // Lo mismo, pero dentro de Olimpo: el instrumento completo, tan grande como quepa
 struct HojaInst : juce::Component, private juce::AsyncUpdater
 {
-    explicit HojaInst (UnidadPtr q) : u (std::move (q)) { ed.reset (u->p->createEditorIfNeeded()); if (ed == nullptr) ed = std::make_unique<juce::GenericAudioProcessorEditor> (*u->p); estira = ed->isResizable(); natural = { juce::jmax (200, ed->getWidth()), juce::jmax (120, ed->getHeight()) }; addAndMakeVisible (*ed); ++u->ventanas; }
-    ~HojaInst() override { cancelPendingUpdate(); --u->ventanas; ed.reset(); }
+    explicit HojaInst (UnidadPtr q) : u (std::move (q)) {}
+    // La ventana del instrumento se crea la primera vez que se mira: asi elegir sonidos sigue siendo rapido
+    bool abrir() { if (ed != nullptr) return false; ed.reset (u->p->createEditorIfNeeded()); if (ed == nullptr) ed = std::make_unique<juce::GenericAudioProcessorEditor> (*u->p); estira = ed->isResizable(); natural = { juce::jmax (200, ed->getWidth()), juce::jmax (120, ed->getHeight()) }; addAndMakeVisible (*ed); ++u->ventanas; return true; }
+    ~HojaInst() override { cancelPendingUpdate(); if (ed != nullptr) --u->ventanas; ed.reset(); }
     void paint (juce::Graphics& g) override { g.fillAll (noche::fondo); }
     // Los plugins de fuera pintan en su propia ventana, que no se encoge con Olimpo: aquí se deshace esa escala y se les da el tamaño que toca
     double escala() const { double k = 1; for (const juce::Component* x = this; x != nullptr; x = x->getParentComponent()) k *= std::sqrt (std::abs ((double) x->getTransform().getDeterminant())); return juce::jmax (0.05, k); }
@@ -175,7 +178,7 @@ struct HojaInst : juce::Component, private juce::AsyncUpdater
     void mirar() { if (std::abs (escala() - puesta) > 0.001) acomodar(); }
     void acomodar()
     {
-        if (moviendo || getWidth() < 20 || getHeight() < 20) return; const juce::ScopedValueSetter<bool> s (moviendo, true); const double antes = puesta; puesta = escala(); escalar(); /* antes que el tamaño: la ventana de fuera se mide con ella */ if (estira) { const double f = juce::jlimit (0.3, 2.0, juce::jmin (getWidth() * puesta / natural.x, getHeight() * puesta / natural.y)); ed->setSize (juce::roundToInt (natural.x * f), juce::roundToInt (natural.y * f)); } if (std::abs (antes - puesta) > 0.001) ed->setTopLeftPosition (ed->getX() + 1, ed->getY()); centrar();
+        if (ed == nullptr || moviendo || getWidth() < 20 || getHeight() < 20) return; const juce::ScopedValueSetter<bool> s (moviendo, true); const double antes = puesta; puesta = escala(); escalar(); /* antes que el tamaño: la ventana de fuera se mide con ella */ if (estira) { const double f = juce::jlimit (0.3, 2.0, juce::jmin (getWidth() * puesta / natural.x, getHeight() * puesta / natural.y)); ed->setSize (juce::roundToInt (natural.x * f), juce::roundToInt (natural.y * f)); } if (std::abs (antes - puesta) > 0.001) ed->setTopLeftPosition (ed->getX() + 1, ed->getY()); centrar();
     }
     // Algunos vuelven a su tamaño al aparecer: se les pide otra vez que quepan
     void childBoundsChanged (juce::Component*) override
@@ -185,9 +188,9 @@ struct HojaInst : juce::Component, private juce::AsyncUpdater
     void handleAsyncUpdate() override { acomodar(); }
     void escalar() { ed->setTransform (std::abs (puesta - 1) < 0.001 ? juce::AffineTransform() : juce::AffineTransform::scale ((float) (1 / puesta))); }
     void centrar() { const double k = puesta; ed->setTopLeftPosition (juce::jmax (0, juce::roundToInt ((getWidth() * k - ed->getWidth()) / 2)), juce::jmax (0, juce::roundToInt ((getHeight() * k - ed->getHeight()) / 2))); }
-    bool cabe() const { const auto r = getLocalArea (ed.get(), ed->getLocalBounds()); return r.getRight() <= getWidth() + 2 && r.getBottom() <= getHeight() + 2 && (r.getWidth() >= getWidth() - 4 || r.getHeight() >= getHeight() - 4 || ! estira); }
+    bool cabe() const { if (ed == nullptr) return false; const auto r = getLocalArea (ed.get(), ed->getLocalBounds()); return r.getRight() <= getWidth() + 2 && r.getBottom() <= getHeight() + 2 && (r.getWidth() >= getWidth() - 4 || r.getHeight() >= getHeight() - 4 || ! estira); }
     double puesta = 1; int intentos = 0; juce::uint32 ultimo = 0;
-    UnidadPtr u; std::unique_ptr<juce::AudioProcessorEditor> ed; juce::Point<int> natural; bool estira = false, moviendo = false;
+    UnidadPtr u; std::unique_ptr<juce::AudioProcessorEditor> ed; juce::Point<int> natural { 900, 500 }; bool estira = false, moviendo = false;
 };
 
 // Las pestañas de arriba: Olimpo y cada instrumento abierto. Si una se suelta fuera, pasa a tener su ventana
@@ -218,7 +221,7 @@ public:
     explicit Coleccion (Estudio& x) : e (x), tienda (x)
     {
         setLookAndFeel (&aspecto); setWantsKeyboardFocus (true); leerAjustes(); auto boton = [this] (Boton& b, const String& t, const char* ayuda, std::function<void()> f) { b.setButtonText (t); b.setTooltip (tx (ayuda)); b.onClick = std::move (f); addAndMakeVisible (b); };
-        boton (vistas[0], "Biblioteca", "Busca y elige sonidos", [this] { hoja = -1; ver (0); }); boton (vistas[1], "Capas y efectos", "Los instrumentos que suenan: volumen, teclas, octava y efectos", [this] { hoja = -1; ver (1); }); boton (antes, "<", "Sonido anterior de la lista. También con la flecha arriba", [this] { paso (-1); }); boton (sigue, ">", "Sonido siguiente de la lista. También con la flecha abajo", [this] { paso (1); });
+        boton (vistas[0], "Biblioteca", "Busca y elige sonidos", [this] { hoja = -1; ver (0); }); boton (vistas[1], "Capas", "Los instrumentos que suenan: volumen, teclas y octava", [this] { hoja = -1; ver (1); }); boton (vistas[2], "Efectos", "Polytheist entero, para todo lo que suena: reverb, delay, EQ, compresor, chorus...", [this] { abrirEfectos(); }); boton (antes, "<", "Sonido anterior de la lista. También con la flecha arriba", [this] { paso (-1); }); boton (sigue, ">", "Sonido siguiente de la lista. También con la flecha abajo", [this] { paso (1); });
         boton (oir, tx ("▶"), "Vuelve a escuchar el sonido. También con Enter", [this] { empezarFrase(); }); boton (guardar, "Guardar", "Guarda lo que suena ahora en tus sonidos, con sus capas, efectos y mandos", [this] { pedirNombre(); }); boton (mas, tx ("Más"), "", [this] { menuMas(); });
         volumen.setSliderStyle (juce::Slider::LinearBar); volumen.setRange (-60, 6, 0.1); volumen.setSkewFactorFromMidPoint (-12); volumen.setTooltip (tx ("Volumen general. Doble clic: 0 dB")); volumen.setDoubleClickReturnValue (true, 0); volumen.textFromValueFunction = [] (double v) { return v < -59.5 ? tx ("Volumen: nada") : "Volumen " + String (v, 1) + " dB"; }; volumen.onValueChange = [this] { e.motor.volumen = (float) volumen.getValue(); }; volumen.setValue (e.motor.volumen.load(), juce::dontSendNotification); volumen.updateText(); addAndMakeVisible (volumen);
         busca.setTextToShowWhenEmpty (tx ("Busca: bajo, piano, funk, noche..."), noche::tenue); busca.setFont (juce::FontOptions (15.f)); busca.setIndents (10, 6); busca.onTextChange = [this] { filtrar(); }; busca.onEscapeKey = [this] { busca.clear(); filtrar(); grabKeyboardFocus(); }; busca.onReturnKey = [this] { grabKeyboardFocus(); if (! lista.filas.empty()) elegir (0); }; addAndMakeVisible (busca);
@@ -228,9 +231,11 @@ public:
         capas.setTooltip (tx ("Lo que suena ahora. El marcado es el que cambia al elegir un sonido de la lista")); capas.elegir = [this] (int i) { parte = i; mirada = {}; const bool s = capas.sumando; capas.sumando = false; if (s) filtrar(); ponerActual(); }; capas.quitar = [this] (int i) { quitarParte (i); }; capas.sumar = [this] { capas.sumando = ! capas.sumando; capas.repaint(); filtrar(); }; addAndMakeVisible (capas);
         boton (abrir, "Abrir instrumento", "Todos los mandos del instrumento, en una pestaña", [this] { abrirParte (parte); }); boton (instalar, "Descargar", "", [this] { bajar(); }); instalar.setColour (juce::TextButton::buttonColourId, noche::oro); instalar.setColour (juce::TextButton::textColourOffId, noche::tinta); boton (favorito, "", "Guarda este sonido en tus favoritos", [this] { if (const auto k = claveActual(); k.isNotEmpty()) marcar (k); }); boton (carpetaSf, "Elegir carpeta", "La carpeta donde tienes tus SoundFonts (.sf2)", [this] { elegirCarpeta(); });
         for (int i = 0; i < kToques; ++i) { auto& p = perillas[(size_t) i]; p.nombre = tx (toque (i).nombre); p.setTooltip (tx (toque (i).ayuda)); uniones[(size_t) i] = std::make_unique<juce::SliderParameterAttachment> (*e.mandos[(size_t) i], p); p.setDoubleClickReturnValue (true, toque (i).parte); const bool centro = toque (i).parte > 0; p.textFromValueFunction = [centro] (double v) { const int n = juce::roundToInt (centro ? (v - 0.5) * 200 : v * 100); return centro && n > 0 ? "+" + String (n) : String (n) + (centro ? "" : " %"); }; addAndMakeVisible (p); }
+        static const char* nombresAdsr[] { "Ataque", "Caída", "Sostener", "Soltar" }; static const char* ayudasAdsr[] { "Cuánto tarda en entrar el sonido", "Cuánto tarda en bajar después del golpe", "A qué volumen se queda mientras mantienes la tecla", "Cuánto tarda en apagarse al soltar la tecla" };
+        for (int i = 0; i < 4; ++i) { auto& p = envolvente[(size_t) i]; p.nombre = tx (nombresAdsr[i]); p.setTooltip (tx (ayudasAdsr[i]) + tx (". Mueve el mando del propio instrumento")); p.setRange (0, 1); p.setColour (juce::Slider::rotarySliderFillColourId, noche::verde); p.textFromValueFunction = [this, i] (double) { return adsr[(size_t) i].texto(); }; p.onDragStart = [this, i] { adsr[(size_t) i].empezar(); }; p.onValueChange = [this, i] { adsr[(size_t) i].poner ((float) envolvente[(size_t) i].getValue()); envolvente[(size_t) i].repaint(); }; p.onDragEnd = [this, i] { adsr[(size_t) i].soltar(); e.cambiar ([] {}, false); }; addAndMakeVisible (p); }
         teclado.tocar = [this] (int n, float v) { enviar (n, v); }; addAndMakeVisible (teclado); teclas.octava = 3; teclas.tocar = [this] (int n, float v) { enviar (n, v); }; teclas.alCambiarOctava = [this] { decir ("Teclado del ordenador en la octava " + String (teclas.octava - 1)); }; boton (octavas[0], tx ("- Octava"), "Baja una octava el teclado del ordenador (tecla Z)", [this] { moverOctava (-1); }); boton (octavas[1], tx ("+ Octava"), "Sube una octava el teclado del ordenador (tecla X)", [this] { moverOctava (1); });
-        vistaRack.setViewedComponent (&marcoRack, false); vistaRack.setScrollBarsShown (true, false); addChildComponent (vistaRack); boton (nuevaCapa, tx ("+ Añadir instrumento"), "Suena a la vez que los demás", [this] { hoja = -1; ver (0); capas.sumando = elegida() != nullptr; filtrar(); }); boton (repartir, "Repartir el teclado", "Que cada instrumento suene en unas teclas distintas, o todos en todas", [this] { menuRepartir(); }); boton (nuevoEfecto, tx ("+ Añadir efecto"), "Efectos para el conjunto", [this] { menuEfecto (nullptr, nuevoEfecto); });
-        for (auto* b : { &vistas[0], &vistas[1], &antes, &sigue, &oir, &guardar, &mas, &abrir }) b->setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        vistaRack.setViewedComponent (&marcoRack, false); vistaRack.setScrollBarsShown (true, false); addChildComponent (vistaRack); boton (nuevaCapa, tx ("+ Añadir instrumento"), "Suena a la vez que los demás", [this] { hoja = -1; ver (0); capas.sumando = elegida() != nullptr; filtrar(); }); boton (repartir, "Repartir el teclado", "Que cada instrumento suene en unas teclas distintas, o todos en todas", [this] { menuRepartir(); }); boton (nuevoEfecto, "Abrir efectos", "Polytheist entero, para todo lo que suena", [this] { abrirEfectos(); });
+        for (auto* b : { &vistas[0], &vistas[1], &vistas[2], &antes, &sigue, &oir, &guardar, &mas, &abrir }) b->setMouseCursor (juce::MouseCursor::PointingHandCursor);
         rehacer(); setSize (kAncho, kAlto); recuperarHojas(); /* antes que ver(): ver() apunta las pestañas que hay */ startTimerHz (60); if (e.wrapperType != juce::AudioProcessor::wrapperType_Undefined) tienda.mirar (false);
     }
     ~Coleccion() override { stopTimer(); teclas.soltarTodo(); pararFrase(); partes.clear(); efectos.clear(); hojas.clear(); ventanas.clear(); setLookAndFeel (nullptr); }
@@ -248,7 +253,7 @@ public:
         for (auto& t : timbres()) { Fila f; f.t = t; f.nombre = t.nombre; f.clase = t.clase == cMio ? -1 : t.clase; f.estilos = t.clase == cMio ? 0 : t.estilos; f.clave = t.clave(); if (const auto* p = e.catalogo.buscar (t.inst)) { f.de = p->nombre; f.color = juce::Colour (p->color); } f.listo = disponibles[t.inst]; cerrarFila (f); }
         for (auto& a : soundfonts) { Fila f; f.t.inst = "sfa:" + a.getFullPathName(); f.t.nombre = f.nombre = a.getFileNameWithoutExtension(); f.t.clase = cMio; f.de = "SoundFont"; f.clave = f.t.clave(); f.color = juce::Colour (0xff5a63a8); cerrarFila (f); }
         lateral.l.clear(); auto cuantos = [&] (std::function<bool (const Fila&)> q) { int n = 0; for (auto& f : todas) n += q (f) ? 1 : 0; return n; }; lateral.l.push_back ({ "todo", "Todos", String (todas.size()), {}, false }); lateral.l.push_back ({ "fav", "Favoritos", String (cuantos ([this] (const Fila& f) { return favoritos.count (f.clave) > 0; })), {}, false }); lateral.l.push_back ({ "mio", tx ("Guardados por ti"), String (cuantos ([] (const Fila& f) { return f.que == Fila::mio; })), {}, false }); lateral.l.push_back ({ "combo", "Combinaciones", String (combos().size()), {}, false });
-        for (auto& p : e.catalogo.plugins) { if (p.efecto) continue; const int n = cuantos ([&] (const Fila& f) { return f.que == Fila::timbre && f.t.inst == p.id; }); if (n > 0) lateral.l.push_back ({ p.id, p.nombre, ! disponibles[p.id] ? "Sin instalar" : p.id == "dioniso" ? String ("Tu propio audio") : String (n) + (p.id == "hefesto" ? tx (" baterías") : String (" sonidos")), juce::Colour (p.color), true }); }
+        for (auto& p : e.catalogo.plugins) { if (p.efecto && p.id != "hermes") continue; const int n = cuantos ([&] (const Fila& f) { return f.que == Fila::timbre && f.t.inst == p.id; }); if (n > 0) lateral.l.push_back ({ p.id, p.nombre, ! disponibles[p.id] ? "Sin instalar" : p.id == "dioniso" ? String ("Tu propio audio") : p.id == "hermes" ? String ("Para tu voz") : String (n) + (p.id == "hefesto" ? tx (" baterías") : String (" sonidos")), juce::Colour (p.color), true }); }
         lateral.l.push_back ({ "sf", "SoundFonts", String (soundfonts.size()), juce::Colour (0xff5a63a8), false }); lateral.setSize (juce::jmax (1, lateral.getWidth()), lateral.alto()); filtrar();
     }
     bool pasa (const Fila& f, bool conTipo, bool conEstilo) const
@@ -263,18 +268,24 @@ public:
         lista.poner (std::move (v)); vistaLista.setViewPosition (0, 0); enVista(); tipos.repaint(); estilos.repaint(); carpetaSf.setVisible (enLista() && lateral.elegida == "sf"); repaint();
     }
     // Un clic en la lista: cambia la parte marcada, o suma otra si se esta añadiendo una capa
-    void elegir (int i)
+    // mostrar: ademas de cargarlo, enseña su instrumento
+    void elegir (int i, bool mostrar = true)
     {
         if (i < 0 || i >= (int) lista.filas.size()) return; const Fila f = *lista.filas[(size_t) i]; pararFrase(); mirada = f.t.inst; if (! f.listo) { decir (f.que == Fila::combo ? tx ("A esta combinación le falta un instrumento por instalar.") : f.de + tx (" no está instalado. Puedes descargarlo a la derecha.")); if (f.que == Fila::combo) for (auto& x : combos()[(size_t) f.combo_].partes) if (! disponibles[x.inst]) mirada = x.inst; refrescar(); return; }
         juce::MouseCursor::showWaitCursor(); e.aviso = {}; bool ok = false;
         if (f.que == Fila::combo) { ok = e.ponerCombo (combos()[(size_t) f.combo_]); if (ok) { e.nombre = f.nombre; parte = 0; } }
         else if (f.que == Fila::mio) { ok = abrirMio (f.archivo); parte = 0; }
-        else { const int en = e.ponerTimbre (f.t, parte, capas.sumando); ok = en >= 0; if (ok) { parte = en; e.nombre = {}; } }
-        const bool sumaba = capas.sumando; capas.sumando = false; if (sumaba) filtrar(); juce::MouseCursor::hideWaitCursor(); if (! ok && e.aviso.isEmpty()) e.aviso = tx ("No se pudo abrir ese sonido."); mirada = {}; programas.clear(); refrescar(); if (ok && f.t.clase == cMio && f.t.inst == "dioniso") { decir (tx ("Arrastra un audio dentro del sampler para tocarlo con las teclas.")); abrirParte (parte); } else if (ok && alElegir) empezarFrase();
+        else
+        {
+            // Viniendo de una combinacion, un sonido suelto la quita entera. Las capas puestas a mano se quedan: solo cambia la marcada
+            if (auto* v = partesDe(); v != nullptr && ! capas.sumando && e.nombre.isNotEmpty() && ! v->empty()) { const auto queda = (*v)[(size_t) juce::jlimit (0, (int) v->size() - 1, parte)]; e.cambiar ([&] { v->assign (1, queda); queda->bajo = 0; queda->alto = 127; queda->sube = 0; queda->midi = 0; queda->vol = 0.f; queda->pan = 0.f; queda->activa = true; }, false); parte = 0; for (int k = 0; k < kToques; ++k) *e.mandos[(size_t) k] = toque (k).parte; }
+            const int en = e.ponerTimbre (f.t, parte, capas.sumando); ok = en >= 0; if (ok) { parte = en; e.nombre = {}; } }
+        const bool sumaba = capas.sumando; capas.sumando = false; if (sumaba) filtrar(); juce::MouseCursor::hideWaitCursor(); if (! ok && e.aviso.isEmpty()) e.aviso = tx ("No se pudo abrir ese sonido."); mirada = {}; programas.clear(); refrescar(); if (ok && f.t.clase == cMio && f.t.inst == "dioniso") { decir (tx ("Arrastra un audio dentro del sampler para tocarlo con las teclas.")); abrirParte (parte); return; }
+        if (ok) { ponerPestanas (mostrar && ! sumaba); if (f.t.clase == cVoz) decir (tx ("Hermes cambia tu voz: pon Olimpo en la pista de la voz o suelta un audio dentro.")); else if (alElegir) empezarFrase(); }
     }
     void paso (int d) // el sonido de al lado, en la lista que se esta viendo
     {
-        const int n = (int) lista.filas.size(); if (n == 0) return; int i = -1; for (int k = 0; k < n; ++k) if (lista.filas[(size_t) k]->clave == lista.actual) i = k; for (int k = 0; k < n; ++k) { i = i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n; if (lista.filas[(size_t) i]->listo) break; } elegir (i);
+        const int n = (int) lista.filas.size(); if (n == 0) return; int i = -1; for (int k = 0; k < n; ++k) if (lista.filas[(size_t) k]->clave == lista.actual) i = k; for (int k = 0; k < n; ++k) { i = i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n; if (lista.filas[(size_t) i]->listo) break; } elegir (i, hoja >= 0);
     }
     void pasoParte (int cual, int d) // otro sonido del mismo instrumento
     {
@@ -303,7 +314,21 @@ public:
     void abrirUnidad (UnidadPtr u)
     {
         if (u == nullptr || u->falta()) return; for (auto* w : ventanas) if (w->u == u) { w->toFront (true); return; } for (int i = 0; i < hojas.size(); ++i) if (hojas[i]->u == u) { verHoja (i); return; }
-        auto* n = hojas.add (new HojaInst (u)); addChildComponent (n); if (crecer) crecer (n->natural.x, n->natural.y + kArribaHoja); verHoja (hojas.size() - 1);
+        addChildComponent (hojas.add (new HojaInst (u))); verHoja (hojas.size() - 1);
+    }
+    // Cada sonido trae sus instrumentos en pestañas. Las del sonido anterior ya las quito refrescar()
+    void ponerPestanas (bool mostrar)
+    {
+        auto* v = partesDe(); if (v == nullptr || ! abrirAlElegir) return; int sitio = 0; for (auto& u : *v) { if (u->falta()) continue; bool fuera = false; for (auto* w : ventanas) fuera = fuera || w->u == u; if (fuera) continue; int en = -1; for (int i = 0; i < hojas.size(); ++i) if (hojas[i]->u == u) en = i; if (en < 0) { addChildComponent (hojas.add (new HojaInst (u))); en = hojas.size() - 1; } if (en != sitio) { if (hoja == en) hoja = sitio; else if (hoja >= sitio && hoja < en) ++hoja; hojas.move (en, sitio); } ++sitio; }
+        int cual = hoja; if (mostrar) for (int i = 0; i < hojas.size(); ++i) if (hojas[i]->u == elegida()) cual = i; verHoja (cual);
+    }
+    bool enEfectos() const { return hoja >= 0 && hoja < hojas.size() && hojas[hoja]->u->tipo == "polytheist"; }
+    // Polytheist tal cual es, puesto detras de todos los instrumentos. La primera vez entra sin ningun efecto encendido
+    void abrirEfectos()
+    {
+        if (! e.esRack()) return; UnidadPtr x; if (auto* f = efectosDe()) for (auto& u : *f) if (x == nullptr && u->tipo == "polytheist" && ! u->falta()) x = u;
+        if (x == nullptr) { x = e.nuevaUnidad ("polytheist"); if (x->falta()) { decir (tx ("No se pudo abrir ese plugin.")); return; } polytheist::poner (*x->p, "", nullptr, "", 0.f, "Sin efectos", 0, 0); auto p = e.rack(); e.cambiar ([&] { p->efectos.push_back (x); }, false); refrescar(); }
+        abrirUnidad (x);
     }
     // Al elegir un instrumento a la izquierda: si ya suena se abre, y si no, se carga con su primer sonido
     void abrirInstrumento (const String& id)
@@ -311,7 +336,10 @@ public:
         if (e.catalogo.buscar (id) == nullptr || ! disponibles[id]) return; auto* v = partesDe(); int en = -1; if (v != nullptr && ! capas.sumando) { for (int i = 0; i < (int) v->size(); ++i) if ((*v)[(size_t) i]->tipo == id && ! (*v)[(size_t) i]->falta() && (en < 0 || i == parte)) en = i; }
         if (en >= 0) { parte = en; mirada = {}; ponerActual(); } else { if (lista.filas.empty()) return; elegir (0); const auto u = elegida(); if (u == nullptr || u->tipo != id) return; } abrirParte (parte);
     }
-    void verHoja (int i) { hoja = juce::jlimit (-1, hojas.size() - 1, i); ver (vista); }
+    void verHoja (int i)
+    {
+        hoja = juce::jlimit (-1, hojas.size() - 1, i); if (hoja >= 0) { auto& h = *hojas[hoja]; if (auto* v = partesDe()) for (int k = 0; k < (int) v->size(); ++k) if ((*v)[(size_t) k] == h.u) { parte = k; mirada = {}; } if (h.abrir() && crecer) crecer (h.natural.x, h.natural.y + kArribaHoja + (enEfectos() ? 0 : kMandos)); } ver (vista);
+    }
     void cerrarHoja (int i) { if (! juce::isPositiveAndBelow (i, hojas.size())) return; hojas.remove (i); verHoja (hoja > i ? hoja - 1 : hoja == i ? juce::jmin (i, hojas.size() - 1) : hoja); }
     void sacarHoja (int i) { if (! juce::isPositiveAndBelow (i, hojas.size())) return; const auto u = hojas[i]->u; cerrarHoja (i); abrirVentana (u); }
     void ponerSolapas() { solapas.l.clear(); for (auto* x : hojas) solapas.l.push_back ({ x->u->nombre, colorDe (*x->u) }); solapas.elegida = hoja; solapas.setVisible (! hojas.isEmpty()); solapas.repaint(); e.hojasAbiertas.clear(); for (auto* x : hojas) e.hojasAbiertas.push_back (x->u->id); e.hojaVista = hoja; }
@@ -323,7 +351,7 @@ public:
     }
     void callar() { pararFrase(); teclas.soltarTodo(); auto m = juce::MidiMessage::allNotesOff (1); m.setTimeStamp (juce::Time::getMillisecondCounterHiRes() * 0.001); e.motor.teclado.addMessageToQueue (m); }
 
-    void ver (int v) { vista = v; for (int k = 0; k < hojas.size(); ++k) hojas[k]->setVisible (k == hoja); const bool libre = hoja < 0, b = v == 0 && libre; for (int i = 0; i < 2; ++i) vistas[i].setToggleState (libre && i == v, juce::dontSendNotification); ponerSolapas(); for (juce::Component* c : std::initializer_list<juce::Component*> { &busca, &tipos, &estilos, &vistaLateral, &vistaLista, &capas }) c->setVisible (b); for (juce::Component* c : std::initializer_list<juce::Component*> { &vistaRack, &nuevaCapa, &repartir, &nuevoEfecto }) c->setVisible (libre && v == 1); if (! libre) for (juce::Component* c : std::initializer_list<juce::Component*> { &abrir, &instalar, &favorito, &carpetaSf }) c->setVisible (false); refrescar(); resized(); }
+    void ver (int v) { vista = v; for (int k = 0; k < hojas.size(); ++k) hojas[k]->setVisible (k == hoja); const bool libre = hoja < 0, b = v == 0 && libre; for (int i = 0; i < 2; ++i) vistas[i].setToggleState (libre && i == v, juce::dontSendNotification); vistas[2].setToggleState (enEfectos(), juce::dontSendNotification); ponerSolapas(); for (juce::Component* c : std::initializer_list<juce::Component*> { &busca, &tipos, &estilos, &vistaLateral, &vistaLista, &capas }) c->setVisible (b); for (juce::Component* c : std::initializer_list<juce::Component*> { &vistaRack, &nuevaCapa, &repartir, &nuevoEfecto }) c->setVisible (libre && v == 1); if (! libre) for (juce::Component* c : std::initializer_list<juce::Component*> { &abrir, &instalar, &favorito, &carpetaSf }) c->setVisible (false); refrescar(); resized(); }
     void refrescar()
     {
         revision = e.revision; cancion = e.cambioCancion; auto* v = partesDe(); const int n = v != nullptr ? (int) v->size() : 0; parte = juce::jlimit (0, juce::jmax (0, n - 1), parte); capas.l.clear(); teclado.tramos.clear(); if (v != nullptr) for (auto& u : *v) { capas.l.push_back ({ nombreDe (*u), colorDe (*u), u->activa.load() }); if (u->activa.load()) teclado.tramos.push_back ({ u->bajo, u->alto, colorDe (*u) }); }
@@ -364,10 +392,13 @@ public:
     bool keyStateChanged (bool) override { return teclas.mirar (hasKeyboardFocus (true)); } void mouseDown (const juce::MouseEvent&) override { grabKeyboardFocus(); }
 
     //==== Dibujo
-    juce::Rectangle<int> zonaFicha() const { const int y = 66 + altoSolapas(); return { getWidth() - 246, y, 236, getHeight() - y - kBajo }; } juce::Rectangle<int> zonaNombre() const { return { 396, 10, juce::jmax (120, getWidth() - 396 - 500), 40 }; }
+    juce::Rectangle<int> zonaFicha() const { const int y = 66 + altoSolapas(); return { getWidth() - 246, y, 236, getHeight() - y - kBajo }; }
+    // Abajo: los mandos, y el teclado si cabe. Con los efectos abiertos y poco sitio, Polytheist se queda con toda la ventana
+    int alturaBajo() const { return conTeclas() ? kBajo : enEfectos() ? 0 : kMandos; }
+    void rotulosMandos (juce::Graphics& g) { const auto u = elegida(); const auto a = envolvente[0].getBounds().getUnion (envolvente[3].getBounds()), b = perillas[0].getBounds().getUnion (perillas[kToques - 1].getBounds()); rotulo (g, u != nullptr ? "ADSR de " + u->nombre : String ("ADSR"), a.withY (a.getY() - 16).withHeight (15), 12.f, noche::verde, true, juce::Justification::centred); rotulo (g, "Sonido general", b.withY (b.getY() - 16).withHeight (15), 12.f, noche::oro, true, juce::Justification::centred); g.setColour (noche::borde); g.fillRect ((a.getRight() + b.getX()) / 2, a.getY() - 10, 1, a.getHeight() + 4); } juce::Rectangle<int> zonaNombre() const { return { 396, 10, juce::jmax (120, getWidth() - 396 - 500), 40 }; }
     void paint (juce::Graphics& g) override
     {
-        const int w = getWidth(), h = getHeight(); g.fillAll (noche::fondo); g.setColour (noche::panel); g.fillRect (0, 0, w, 60); if (conTeclas()) g.fillRect (0, h - kBajo + 8, w, kBajo - 8); rotulo (g, "OLIMPO", { 16, 0, 100, 60 }, 21.f, noche::oro, true); const auto z = zonaNombre(); g.setColour (noche::fondo); g.fillRoundedRectangle (z.toFloat(), 6.f);
+        const int w = getWidth(), h = getHeight(); g.fillAll (noche::fondo); g.setColour (noche::panel); g.fillRect (0, 0, w, 60); if (const int k = alturaBajo(); k > 0) { g.fillRect (0, h - k + 6, w, k - 6); rotulosMandos (g); } rotulo (g, "OLIMPO", { 16, 0, 100, 60 }, 21.f, noche::oro, true); const auto z = zonaNombre(); g.setColour (noche::fondo); g.fillRoundedRectangle (z.toFloat(), 6.f);
         const auto u = elegida(); { const auto n = e.nombre.isNotEmpty() ? e.nombre : u != nullptr ? nombreDe (*u) : tx ("Elige un sonido"); const int cuantas = (int) capas.l.size(); const String d = mensaje.isNotEmpty() ? mensaje : u == nullptr ? String() : cuantas > 1 ? String (cuantas) + tx (" instrumentos a la vez") : u->nombre; rotulo (g, n, z.withTrimmedBottom (d.isEmpty() ? 0 : 17).reduced (12, 0), 16.f, noche::texto, true, juce::Justification::centred); rotulo (g, d, z.withTrimmedTop (22).reduced (8, 0), 12.f, mensaje.isNotEmpty() ? noche::oro : noche::tenue, false, juce::Justification::centred); }
         { const auto m = volumen.getBounds(); g.setColour (noche::fondo); g.fillRect (m.getX(), m.getBottom() + 3, m.getWidth(), 4); g.setColour (nivel > 0.98f ? noche::rojo : noche::verde); g.fillRect (m.getX(), m.getBottom() + 3, juce::roundToInt ((float) m.getWidth() * juce::jlimit (0.f, 1.f, faderDeDb (juce::Decibels::gainToDecibels (nivel, -60.f)))), 4); }
         if (hoja >= 0) return;
@@ -382,15 +413,15 @@ public:
     }
     void resized() override
     {
-        const int w = getWidth(), h = getHeight(); vistas[0].setBounds (112, 14, 100, 32); vistas[1].setBounds (218, 14, 126, 32); const auto z = zonaNombre(); antes.setBounds (z.getX() - 36, 14, 30, 32); sigue.setBounds (z.getRight() + 6, 14, 30, 32); oir.setBounds (z.getRight() + 42, 14, 34, 32); int x = w - 10; mas.setBounds (x -= 62, 14, 62, 32); guardar.setBounds (x -= 86, 14, 80, 32); volumen.setBounds (z.getRight() + 88, 15, juce::jmax (60, x - z.getRight() - 100), 24);
-        solapas.setBounds (10, 64, w - 20, 28); const bool toca = conTeclas(); for (auto& x : perillas) x.setVisible (toca); for (auto& x : octavas) x.setVisible (toca); teclado.setVisible (toca); if (hoja >= 0) hojas[hoja]->setBounds (0, kArribaHoja, w, juce::jmax (1, h - kArribaHoja - (toca ? kBajo : 0)));
-        const int abajo = h - kBajo; { auto r = juce::Rectangle<int> (10, abajo + 12, w - 20, 82); const int a = juce::jmin (108, (r.getWidth() - 100) / kToques); for (int i = 0; i < kToques; ++i) perillas[(size_t) i].setBounds (r.getX() + (r.getWidth() - 90 - a * kToques) / 2 + i * a, r.getY(), a, r.getHeight()); for (int i = 0; i < 2; ++i) octavas[1 - i].setBounds (w - 90, abajo + 18 + i * 36, 80, 30); teclado.setBounds (10, abajo + 98, w - 20, kBajo - 106); }
+        const int w = getWidth(), h = getHeight(); vistas[0].setBounds (106, 14, 92, 32); vistas[1].setBounds (202, 14, 66, 32); vistas[2].setBounds (272, 14, 76, 32); const auto z = zonaNombre(); antes.setBounds (z.getX() - 36, 14, 30, 32); sigue.setBounds (z.getRight() + 6, 14, 30, 32); oir.setBounds (z.getRight() + 42, 14, 34, 32); int x = w - 10; mas.setBounds (x -= 62, 14, 62, 32); guardar.setBounds (x -= 86, 14, 80, 32); volumen.setBounds (z.getRight() + 88, 15, juce::jmax (60, x - z.getRight() - 100), 24);
+        solapas.setBounds (10, 64, w - 20, 28); const bool toca = conTeclas(); const int pie = alturaBajo(); for (auto& x : perillas) x.setVisible (pie > 0); for (auto& x : envolvente) x.setVisible (pie > 0); for (auto& x : octavas) x.setVisible (toca); teclado.setVisible (toca); if (hoja >= 0) hojas[hoja]->setBounds (0, kArribaHoja, w, juce::jmax (1, h - kArribaHoja - pie));
+        const int abajo = h - kBajo; { const int sitio = w - 20 - (toca ? 90 : 0), a = juce::jmin (100, (sitio - 28) / (4 + kToques)), x0 = 10 + (sitio - a * (4 + kToques) - 28) / 2, y0 = h - (pie > 0 ? pie : kBajo) + 27; for (int i = 0; i < 4; ++i) envolvente[(size_t) i].setBounds (x0 + i * a, y0, a, 80); for (int i = 0; i < kToques; ++i) perillas[(size_t) i].setBounds (x0 + 28 + (4 + i) * a, y0, a, 80); for (int i = 0; i < 2; ++i) octavas[1 - i].setBounds (w - 90, abajo + 28 + i * 36, 80, 30); teclado.setBounds (10, abajo + 112, w - 20, kBajo - 120); }
         if (hoja >= 0) return; const int arriba = 66 + altoSolapas(); auto r = juce::Rectangle<int> (10, arriba, w - 20, abajo - arriba); if (vista == 1) { auto t = r.removeFromTop (38); nuevaCapa.setBounds (t.removeFromLeft (170).withHeight (30)); t.removeFromLeft (8); repartir.setBounds (t.removeFromLeft (160).withHeight (30)); t.removeFromLeft (8); nuevoEfecto.setBounds (t.removeFromLeft (150).withHeight (30)); vistaRack.setBounds (r); hacerRack(); return; }
         vistaLateral.setBounds (r.removeFromLeft (196)); lateral.setSize (vistaLateral.getWidth() - (lateral.alto() > vistaLateral.getHeight() ? 8 : 0), lateral.alto()); r.removeFromLeft (10); { auto f = zonaFicha().reduced (12); carpetaSf.setBounds (f.removeFromBottom (30)); f.removeFromBottom (6); favorito.setBounds (f.removeFromBottom (30)); f.removeFromBottom (6); abrir.setBounds (f.removeFromBottom (34)); instalar.setBounds (abrir.getBounds()); } r.removeFromRight (246);
         capas.setBounds (r.removeFromTop (30)); r.removeFromTop (8); busca.setBounds (r.removeFromTop (32)); r.removeFromTop (8); tipos.setBounds (r.removeFromTop (tipos.alto (r.getWidth()))); r.removeFromTop (6); estilos.setBounds (r.removeFromTop (estilos.alto (r.getWidth()))); r.removeFromTop (8); vistaLista.setBounds (r); lista.setSize (r.getWidth() - 13, juce::jmax (1, lista.getHeight())); enVista();
     }
 
-    Estudio& e; Tienda tienda; AspectoNoche aspecto; Lateral lateral; ListaSonidos lista; Palabras tipos, estilos; Capas capas; TecladoGrande teclado; Boton favorito; juce::TextEditor busca; std::array<PerillaNoche, kToques> perillas; std::vector<Fila> todas; std::set<String> favoritos; int parte = 0, vista = 0; bool alElegir = true; juce::Array<juce::File> soundfonts; juce::File carpetaSoundFonts; juce::OwnedArray<VentanaInst> ventanas; juce::OwnedArray<HojaInst> hojas; Solapas solapas; int hoja = -1; std::function<void (int, int)> crecer; Teclas teclas;
+    Estudio& e; Tienda tienda; AspectoNoche aspecto; Lateral lateral; ListaSonidos lista; Palabras tipos, estilos; Capas capas; TecladoGrande teclado; Boton favorito; juce::TextEditor busca; std::array<PerillaNoche, kToques> perillas; std::array<PerillaNoche, 4> envolvente; Adsr adsr; std::vector<Fila> todas; std::set<String> favoritos; int parte = 0, vista = 0; bool alElegir = true, abrirAlElegir = true; juce::Array<juce::File> soundfonts; juce::File carpetaSoundFonts; juce::OwnedArray<VentanaInst> ventanas; juce::OwnedArray<HojaInst> hojas; Solapas solapas; int hoja = -1; std::function<void (int, int)> crecer; Teclas teclas;
     static constexpr int kArribaHoja = 98; int altoSolapas() const { return hojas.isEmpty() ? 0 : 32; } bool enLista() const { return vista == 0 && hoja < 0; }
     // El teclado de abajo se queda si el instrumento cabe entero por encima
     bool conTeclas() const { if (hoja < 0) return true; const auto& x = *hojas[hoja]; const double k = x.escala(); return getHeight() - kArribaHoja - kBajo >= juce::roundToInt (x.natural.y * juce::jmin (1.0, getWidth() * k / x.natural.x) / k); }
@@ -466,7 +497,7 @@ public:
     void porClave (const String& k, bool capa) { for (int i = 0; i < (int) lista.filas.size(); ++i) if (lista.filas[(size_t) i]->clave == k) { capas.sumando = capa; elegir (i); return; } }
     void menuMas()
     {
-        juce::PopupMenu m; m.addItem ("Escuchar cada sonido al elegirlo", true, alElegir, [this] { alElegir = ! alElegir; guardarAjustes(); }); m.addItem ("Vaciar todo", elegida() != nullptr, false, [this] { callar(); e.vaciar(); parte = 0; refrescar(); }); if (e.previo.isValid()) m.addItem ("Volver al proyecto con pistas", [this] { callar(); e.deshacerRack(); }); m.addSeparator(); m.addItem ("Ver la carpeta de tus sonidos", [] { carpetaMios().createDirectory(); carpetaMios().startAsProcess(); }); m.addItem ("Elegir la carpeta de SoundFonts...", [this] { elegirCarpeta(); }); m.addSeparator();
+        juce::PopupMenu m; m.addItem ("Escuchar cada sonido al elegirlo", true, alElegir, [this] { alElegir = ! alElegir; guardarAjustes(); }); m.addItem ("Abrir el instrumento al elegir un sonido", true, abrirAlElegir, [this] { abrirAlElegir = ! abrirAlElegir; guardarAjustes(); }); m.addItem ("Vaciar todo", elegida() != nullptr, false, [this] { callar(); e.vaciar(); parte = 0; refrescar(); }); if (e.previo.isValid()) m.addItem ("Volver al proyecto con pistas", [this] { callar(); e.deshacerRack(); }); m.addSeparator(); m.addItem ("Ver la carpeta de tus sonidos", [] { carpetaMios().createDirectory(); carpetaMios().startAsProcess(); }); m.addItem ("Elegir la carpeta de SoundFonts...", [this] { elegirCarpeta(); }); m.addSeparator();
         std::vector<Producto> nuevos; for (auto& p : e.catalogo.plugins) if (p.version.isNotEmpty() && tienda.estado (p) == Tienda::hayNueva) nuevos.push_back (p); m.addItem (nuevos.empty() ? "Buscar novedades" : "Actualizar " + String (nuevos.size()) + " plugins", ! tienda.trabajando, false, [this, nuevos] { if (nuevos.empty()) tienda.mirar (true); else tienda.instalar (nuevos, manejador()); });  m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (mas));
     }
     void elegirCarpeta() { selector = std::make_unique<juce::FileChooser> ("Carpeta de SoundFonts", carpetaSoundFonts.isDirectory() ? carpetaSoundFonts : juce::File::getSpecialLocation (juce::File::userDesktopDirectory)); juce::Component::SafePointer<Coleccion> yo (this); selector->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [yo] (const juce::FileChooser& f) { if (yo != nullptr && f.getResult().isDirectory()) yo->ponerCarpeta (f.getResult()); }); }
@@ -474,13 +505,21 @@ public:
     void decir (const String& s) { mensaje = s; vida = 270; repaint(); }
 
 private:
-    static constexpr int kBajo = 196;
+    static constexpr int kBajo = 210, kMandos = 112;
+    // Los mandos de ADSR siguen al instrumento marcado, tambien si se mueven desde su ventana
+    void mirarAdsr()
+    {
+        for (auto& p : envolvente) if (p.isMouseButtonDown()) return; const auto u = elegida(); const int m = u != nullptr ? modeloDe (*u) : 0;
+        if (u != deAdsr.lock() || m != modeloAdsr || (u == nullptr) != sinAdsr) { deAdsr = u; modeloAdsr = m; sinAdsr = u == nullptr; adsr = u != nullptr ? buscarAdsr (*u) : Adsr(); repaint (0, getHeight() - kBajo, getWidth(), kBajo); }
+        for (int i = 0; i < 4; ++i) { auto& p = envolvente[(size_t) i]; const auto& a = adsr[(size_t) i]; const bool hay = a.hay(); if (p.isEnabled() != hay) { p.setEnabled (hay); p.setAlpha (hay ? 1.f : 0.35f); } if (const double v = hay ? a.valor() : 0.0; std::abs (v - p.getValue()) > 1.0e-4) p.setValue (v, juce::dontSendNotification); }
+    }
+    std::weak_ptr<Unidad> deAdsr; int modeloAdsr = -1; bool sinAdsr = false;
     void* manejador() { auto* p = getPeer(); return p != nullptr ? p->getNativeHandle() : nullptr; }
     void bajar() { const auto p = e.producto (idFicha()); if (p.zip.isEmpty()) { decir (tx ("Conéctate a internet para descargarlo.")); tienda.mirar (true); return; } tienda.instalar ({ p }, manejador()); }
     void moverOctava (int d) { teclas.soltarTodo(); teclas.octava = juce::jlimit (0, 8, teclas.octava + d); teclas.alCambiarOctava(); }
     void buscarSoundFonts() { soundfonts.clear(); if (carpetaSoundFonts.isDirectory()) propios::buscar (carpetaSoundFonts, "sf2", soundfonts); if (soundfonts.size() > 2000) soundfonts.removeRange (2000, soundfonts.size()); }
-    void leerAjustes() { if (auto x = juce::parseXML (archivoAjustes())) { alElegir = x->getBoolAttribute ("escuchar", true); if (const auto d = x->getStringAttribute ("soundfonts"); juce::File::isAbsolutePath (d)) carpetaSoundFonts = juce::File (d); for (auto* f : x->getChildWithTagNameIterator ("Favorito")) favoritos.insert (f->getStringAttribute ("de")); } buscarSoundFonts(); }
-    void guardarAjustes() const { juce::XmlElement x ("Coleccion"); x.setAttribute ("escuchar", alElegir); x.setAttribute ("soundfonts", carpetaSoundFonts.getFullPathName()); for (auto& f : favoritos) x.createNewChildElement ("Favorito")->setAttribute ("de", f); archivoAjustes().getParentDirectory().createDirectory(); x.writeTo (archivoAjustes()); }
+    void leerAjustes() { if (auto x = juce::parseXML (archivoAjustes())) { alElegir = x->getBoolAttribute ("escuchar", true); abrirAlElegir = x->getBoolAttribute ("abrir", true); if (const auto d = x->getStringAttribute ("soundfonts"); juce::File::isAbsolutePath (d)) carpetaSoundFonts = juce::File (d); for (auto* f : x->getChildWithTagNameIterator ("Favorito")) favoritos.insert (f->getStringAttribute ("de")); } buscarSoundFonts(); }
+    void guardarAjustes() const { juce::XmlElement x ("Coleccion"); x.setAttribute ("escuchar", alElegir); x.setAttribute ("abrir", abrirAlElegir); x.setAttribute ("soundfonts", carpetaSoundFonts.getFullPathName()); for (auto& f : favoritos) x.createNewChildElement ("Favorito")->setAttribute ("de", f); archivoAjustes().getParentDirectory().createDirectory(); x.writeTo (archivoAjustes()); }
     // Si el sonido se cambia desde la ventana del propio instrumento, aqui tambien cambia el nombre
     void mirarProgramas()
     {
@@ -488,13 +527,13 @@ private:
     }
     void timerCallback() override
     {
-        if (hoja >= 0) hojas[hoja]->mirar();
+        if (hoja >= 0) hojas[hoja]->mirar(); if (latido % 10 == 0) mirarAdsr();
         seguirFrase(); if (++latido % 4 == 0) teclas.mirar (hasKeyboardFocus (true)); bool otra = false; for (int i = 0; i < 128; ++i) if (const bool p = e.motor.pulsada[(size_t) i].load(); p != teclado.pulsada[(size_t) i]) { teclado.pulsada[(size_t) i] = p; otra = true; } if (otra) teclado.repaint();
         if (latido % 2 == 0) { const float p = juce::jmax (e.motor.picoI.exchange (0), e.motor.picoD.exchange (0)), n = juce::jmax (p, nivel * 0.88f); if (std::abs (n - nivel) > 0.001f || (nivel > 0 && n < 0.001f)) { nivel = n < 0.001f ? 0 : n; repaint (volumen.getX(), volumen.getBottom(), volumen.getWidth(), 9); } }
         if (e.revision != revision || e.cambioCancion != cancion) { if (e.cambioCancion != cancion) programas.clear(); bool otros = false; for (auto& p : e.catalogo.plugins) { const auto i = disponibles.find (p.id); otros = otros || i == disponibles.end() || i->second != e.cargador.disponible (p); } if (otros) rehacer(); refrescar(); }
         if (latido % 30 == 0) { mirarProgramas(); e.vigilarLatencia(); } if (tienda.trabajando) repaint (zonaFicha()); if (tienda.trabajando != trabajaba) { trabajaba = tienda.trabajando; ponerActual(); } if (tienda.mensaje.isNotEmpty()) { decir (tienda.mensaje); if (! tienda.trabajando) tienda.mensaje = {}; } if (e.aviso.isNotEmpty()) { decir (e.aviso); e.aviso = {}; } if (vida > 0 && --vida == 0) { mensaje = {}; repaint (0, 0, getWidth(), 60); }
     }
-    juce::TooltipWindow ayuda { this, 600 }; Boton vistas[2], antes, sigue, oir, guardar, mas, abrir, instalar, carpetaSf, octavas[2], nuevaCapa, repartir, nuevoEfecto; juce::Slider volumen; juce::Viewport vistaLateral, vistaLista, vistaRack; juce::Component marcoRack; std::array<std::unique_ptr<juce::SliderParameterAttachment>, kToques> uniones; std::map<String, bool> disponibles; std::map<String, int> programas; juce::StringArray palabras; std::unique_ptr<juce::FileChooser> selector; String mensaje, mirada; int revision = -1, cancion = 0, latido = 0, vida = 0; float nivel = 0; bool trabajaba = false;
+    juce::TooltipWindow ayuda { this, 600 }; Boton vistas[3], antes, sigue, oir, guardar, mas, abrir, instalar, carpetaSf, octavas[2], nuevaCapa, repartir, nuevoEfecto; juce::Slider volumen; juce::Viewport vistaLateral, vistaLista, vistaRack; juce::Component marcoRack; std::array<std::unique_ptr<juce::SliderParameterAttachment>, kToques> uniones; std::map<String, bool> disponibles; std::map<String, int> programas; juce::StringArray palabras; std::unique_ptr<juce::FileChooser> selector; String mensaje, mirada; int revision = -1, cancion = 0, latido = 0, vida = 0; float nivel = 0; bool trabajaba = false;
 };
 
 // La ventana del plugin. Un proyecto hecho con el Olimpo de antes, con pistas, se abre con su vista de siempre y se puede pasar a la nueva

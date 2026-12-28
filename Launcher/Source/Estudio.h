@@ -28,12 +28,14 @@ class Estudio : public juce::AudioProcessor, private juce::AsyncUpdater
 {
 public:
     const bool interior; // es el plugin Olimpo puesto en una pista del Olimpo de escritorio
-    explicit Estudio (bool dentro = false) : AudioProcessor (BusesProperties().withOutput ("Salida", juce::AudioChannelSet::stereo(), true)), interior (dentro)
+    explicit Estudio (bool dentro = false) : AudioProcessor (salidas (deEscritorio())), interior (dentro)
     {
         for (int i = 0; i < kToques; ++i) addParameter (mandos[(size_t) i] = new juce::AudioParameterFloat (juce::ParameterID (String ("toque_") + toque (i).id, 1), tx (toque (i).nombre), { 0.f, 1.f }, toque (i).parte)); toques.preparar (48000);
         catalogo = Catalogo::leer (archivoCatalogo().loadFileAsString()); motor.preparar (48000, 512); motor.publicar (c); leerGrabar();
         if (propios::raiz() != juce::File() && ! interior) { carpeta = std::make_unique<Carpeta>(); carpeta->empezar (propios::raiz(), archivoCatalogo().getSiblingFile ("propios.xml"), propios::tipicas()); }
     }
+    // El plugin puede recibir la voz de la pista, para Hermes. El programa de escritorio usa sus microfonos
+    static BusesProperties salidas (bool escritorio) { auto b = BusesProperties().withOutput ("Salida", juce::AudioChannelSet::stereo(), true); return escritorio ? b : b.withInput ("Voz", juce::AudioChannelSet::stereo(), false); }
     ~Estudio() override { cancelPendingUpdate(); motor.mic.cerrar(); motor.tomando = false; motor.ponerEscritor (nullptr); escritor.reset(); render.stopThread (20000); *vivo = false; }
 
     static juce::File archivoCatalogo() { return juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("Olimpo").getChildFile ("catalogo.json"); }
@@ -47,8 +49,8 @@ public:
     }
     void releaseResources() override {}
     void setNonRealtime (bool n) noexcept override { AudioProcessor::setNonRealtime (n); if (interior) { const juce::ScopedLock l (datos); cadaUnidad ([n] (Unidad& u) { if (u.p != nullptr) u.p->setNonRealtime (n); }); } }
-    bool isBusesLayoutSupported (const BusesLayout& l) const override { return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo(); }
-    void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& m) override { juce::ScopedNoDenormals s; motor.procesar (b, m, getPlayHead()); m.clear(); std::array<float, kToques> v; for (int i = 0; i < kToques; ++i) v[(size_t) i] = mandos[(size_t) i]->get(); const double t = motor.bpmDaw.load(); toques.procesar (b, v, t > 10 ? t : 120.0); }
+    bool isBusesLayoutSupported (const BusesLayout& l) const override { const auto in = l.getMainInputChannelSet(); return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo() && (in.isDisabled() || in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo()); }
+    void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& m) override { juce::ScopedNoDenormals s; motor.recibirVoz (b, getTotalNumInputChannels()); motor.procesar (b, m, getPlayHead()); m.clear(); std::array<float, kToques> v; for (int i = 0; i < kToques; ++i) v[(size_t) i] = mandos[(size_t) i]->get(); const double t = motor.bpmDaw.load(); toques.procesar (b, v, t > 10 ? t : 120.0); }
 
     template <class F> void cadaUnidad (F f) { for (auto& p : c.pistas) { for (auto& u : p->instrumentos) f (*u); for (auto& u : p->efectos) f (*u); } for (auto& k : c.canales) for (auto& u : k->efectos) f (*u); for (auto& u : c.master) f (*u); }
 
@@ -106,7 +108,15 @@ public:
         String error; auto u = cargador.crear (prod, motor.frecuencia(), motor.tamano(), error); if (error.isNotEmpty()) aviso = error;
         if (u->falta()) { u->estado = estado; return u; }
         if (estado.getSize() > 0) u->p->setStateInformation (estado.getData(), (int) estado.getSize());
+        if (tipo == "hefesto" && deEscritorio() && ! interior) if (auto* k = dynamic_cast<Cuaderno*> (u->p.get())) k->enCancion = [this, w = std::weak_ptr<Unidad> (u)] (std::vector<Nota> n, double largo) { const auto x = w.lock(); return x != nullptr ? ponerRitmo (*x, std::move (n), largo) : String(); };
         motor.prepararUnidad (*u); return u;
+    }
+    // El boton de Hefesto: su ritmo escrito en la pista, donde este el cursor o detras de lo que ya haya
+    String ponerRitmo (const Unidad& u, std::vector<Nota> n, double largo)
+    {
+        PistaPtr p; for (auto& x : c.pistas) for (auto& i : x->instrumentos) if (i.get() == &u) p = x; if (p == nullptr) return tx ("Ponlo antes en una pista"); if (congelada (p)) return tx ("Pista congelada"); const double cp = c.compas.negras(); double en = std::floor (motor.posicion.load() / cp + 1e-6) * cp; largo = juce::jmax (1.0, std::ceil (largo / cp - 1e-6)) * cp;
+        for (auto& k : p->clips) if (k.inicio < en + largo - 1e-6 && k.inicio + k.largo > en + 1e-6) { double fin = 0; for (auto& q : p->clips) fin = juce::jmax (fin, q.inicio + q.largo); en = std::ceil (fin / cp - 1e-6) * cp; break; }
+        Clip k; k.inicio = en; k.largo = largo; k.nombre = "Ritmo"; k.notas = std::move (n); cambiar ([&] { p->clips.push_back (k); }); return tx ("Puesto en el compás ") + String (juce::roundToInt (en / cp) + 1);
     }
     static juce::Colour colorDe (int i) { return hefesto::colorPad (i * 3 + 4); }
 
@@ -162,6 +172,7 @@ public:
     {
         if (u.p == nullptr) return false; u.sonido = t.nombre;
         if (auto* h = dynamic_cast<hefesto::Procesador*> (u.p.get())) { h->ponerKit (t.indice); h->poner ("modo", 1); return true; } if (t.clase == cMio) return true;
+        if (t.inst == "hermes") { const auto l = presetsHermes(); for (int k = 0; k < l.size(); ++k) if (l[k].fromFirstOccurrenceOf ("|", false, false) == t.nombre) return ponerPresetHermes (*u.p, k); return false; }
         const int i = programaDe (*u.p, t); if (i < 0) { aviso = u.nombre + tx (" no tiene ese sonido. Actualízalo."); return false; }
         if (u.p->getCurrentProgram() == i) u.p->setCurrentProgram (i > 0 ? i - 1 : i + 1); u.p->setCurrentProgram (i); return true; // al volver a elegirlo se quitan los cambios hechos a mano
     }
