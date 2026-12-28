@@ -57,7 +57,7 @@ target_link_libraries(Olimpo
 option(PRUEBAS "Compilar las pruebas" OFF)
 if(PRUEBAS)
     juce_add_console_app(Prueba PRODUCT_NAME "Prueba")
-    target_sources(Prueba PRIVATE pruebas/prueba.cpp ${PARTES})
+    target_sources(Prueba PRIVATE pruebas/prueba.cpp pruebas/foto.cpp ${PARTES})
     target_compile_definitions(Prueba PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=1)
     target_link_libraries(Prueba PRIVATE Imagenes juce::juce_audio_utils juce::juce_cryptography juce::juce_recommended_config_flags)
 endif()
