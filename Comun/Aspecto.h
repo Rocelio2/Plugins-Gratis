@@ -48,6 +48,30 @@ inline void rotulo (juce::Graphics& g, const String& s, juce::Rectangle<int> r, 
 
 struct Boton : juce::TextButton { Boton (const String& t = {}, std::function<void()> f = {}) : TextButton (t) { onClick = std::move (f); setWantsKeyboardFocus (false); } };
 
+struct BarraTempo : public juce::Slider // La rueda y el arrastre mueven lo que hay debajo del raton: los enteros de uno en uno o los decimales de decima en decima
+{
+    BarraTempo()
+    {
+        setSliderStyle (juce::Slider::LinearBar); setRange (40, 240, 0.1); setSliderSnapsToMousePosition (false); setColour (juce::Slider::trackColourId, juce::Colours::transparentBlack); textFromValueFunction = [] (double v) { return String (v, 1) + " BPM"; };
+        setTooltip (tx ("Tempo. Pon el ratón sobre los enteros o sobre los decimales y usa la rueda o arrastra. Doble clic para escribirlo"));
+    }
+    double pasoEn (float px) const
+    {
+        const auto t = getTextFromValue (getValue()); juce::Font f { juce::FontOptions (13.f) }; for (auto* c : getChildren()) if (auto* l = dynamic_cast<juce::Label*> (c)) f = l->getFont();
+        const float todo = juce::GlyphArrangement::getStringWidth (f, t), entero = juce::GlyphArrangement::getStringWidth (f, t.upToFirstOccurrenceOf (".", false, false)); return px < ((float) getWidth() - todo) * 0.5f + entero ? 1.0 : 0.1;
+    }
+    void mouseWheelMove (const juce::MouseEvent& m, const juce::MouseWheelDetails& w) override
+    {
+        if (! isEnabled() || m.eventTime == ultimo) return; ultimo = m.eventTime; /* JUCE avisa dos veces de cada giro: por el rotulo y por aqui */ giro += (w.isReversed ? -1.f : 1.f) * (std::abs (w.deltaY) > std::abs (w.deltaX) ? w.deltaY : -w.deltaX); if (std::abs (giro) < 0.1f) return; // los paneles tactiles mandan trocitos
+        setValue (getValue() + (giro > 0 ? 1 : -1) * pasoEn (m.getEventRelativeTo (this).position.x), juce::sendNotificationSync); giro = 0;
+    }
+    void mouseDown (const juce::MouseEvent& m) override { partida = getValue(); paso = pasoEn (m.getEventRelativeTo (this).position.x); }
+    void mouseDrag (const juce::MouseEvent& m) override { if (isEnabled()) setValue (partida + paso * ((m.getDistanceFromDragStartX() - m.getDistanceFromDragStartY()) / 4), juce::sendNotificationSync); }
+    void mouseUp (const juce::MouseEvent&) override {}
+private:
+    juce::Time ultimo; float giro = 0; double partida = 120, paso = 1;
+};
+
 struct BarraPan : public juce::Slider // La raya va del centro hacia el lado al que suena
 {
     void poner (double v, const char* ayuda)

@@ -141,13 +141,20 @@ inline std::vector<Nota> juntarEnAcordes (const std::vector<Nota>& v, double com
     std::vector<Nota> r; for (auto& q : c) { const auto d = donde[q.first]; const double fin = juce::jmin ((q.first + 1) * compas, std::ceil (d.second * 2 - 1e-6) * 0.5); for (auto& x : q.second) { auto n = x.second; n.inicio = d.first; n.largo = juce::jmax (0.05, fin - d.first); r.push_back (n); } } return r;
 }
 
-//==== Azar: ninguna mano toca dos notas igual
+//==== Humanizar: ninguna mano toca dos notas igual. En un acorde una nota cae a tiempo y las demas llegan un poco despues; todas se sueltan donde estaba escrito
 inline std::vector<Nota> alAzar (std::vector<Nota> n, const std::set<int>& cuales, double fuerza, double tiempo, int semilla, double largoClip = kEterno)
 {
-    juce::Random r (semilla); for (int i = 0; i < (int) n.size(); ++i)
+    const auto antes = n; juce::Random r (semilla); for (int i = 0; i < (int) n.size(); ++i)
     {
         const double a = r.nextDouble() * 2 - 1, b = r.nextDouble() * 2 - 1; if (! cuales.empty() && cuales.count (i) == 0) continue; auto& x = n[(size_t) i];
         x.vel = juce::jlimit (0.05f, 1.f, x.vel + (float) (a * fuerza * 0.6)); x.inicio = juce::jlimit (0.0, juce::jmax (0.0, largoClip - 0.02), x.inicio + b * tiempo * 0.12);
+    }
+    if (tiempo <= 0) return n; std::vector<int> orden; for (int i = 0; i < (int) n.size(); ++i) if (cuales.empty() || cuales.count (i)) orden.push_back (i);
+    std::stable_sort (orden.begin(), orden.end(), [&] (int a, int b) { return antes[(size_t) a].inicio < antes[(size_t) b].inicio; });
+    for (size_t i = 0, z = 0; i < orden.size(); i = z)
+    {
+        const double en = antes[(size_t) orden[i]].inicio; for (z = i + 1; z < orden.size() && antes[(size_t) orden[z]].inicio - en < 0.02;) ++z; if (z - i < 2) continue;
+        const size_t fija = i + (size_t) r.nextInt ((int) (z - i)); for (size_t k = i; k < z; ++k) { const auto& o = antes[(size_t) orden[k]]; const double tarde = k == fija ? 0.0 : juce::jmin ((0.15 + 0.85 * r.nextDouble()) * tiempo * 0.25, o.largo * 0.5); auto& x = n[(size_t) orden[k]]; x.inicio = o.inicio + tarde; x.largo = o.largo - tarde; }
     }
     return n;
 }

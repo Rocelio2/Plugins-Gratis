@@ -37,7 +37,7 @@ private:
     {
         std::vector<Nota> v; auto* k = clip(); if (k == nullptr || padBateria() >= 0) return v; for (auto& p : e.c.pistas) if (p != sel.pista && ! p->audio && ! p->automatica && ! p->soloRitmo() && ! (p->instrumentos.size() == 1 && p->instrumentos[0]->tipo == "dioniso")) for (auto& o : p->clips) { if (o.inicio >= k->inicio + k->largo || o.inicio + o.largo <= k->inicio) continue; for (auto n : o.notas) { if (n.inicio >= o.largo || v.size() > 1500) continue; n.inicio += o.inicio - k->inicio; if (n.inicio + n.largo > 0 && n.inicio < k->largo) v.push_back (n); } } return v;
     }
-    double largo() override { auto* k = clip(); return k != nullptr ? k->largo : 0; } double origen() override { auto* k = clip(); return k != nullptr ? k->inicio : 0; } double posicion() override { return e.motor.posicion.load() - origen(); }
+    double largo() override { auto* k = clip(); return k != nullptr ? k->largo : 0; } double origen() override { auto* k = clip(); return k != nullptr ? k->inicio : 0; } double posicion() override { return e.oida() - origen(); }
     void saltar (double b) override { e.motor.saltar = origen() + b; if (! e.motor.tocando) e.motor.posicion = origen() + b; }
     void cambiar (std::function<void()> f, bool deshacible) override { e.cambiar (f, deshacible); } void deshacer (bool r) override { e.deshacer (r); }
     void tocarNota (int t, float v) override

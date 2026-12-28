@@ -126,6 +126,7 @@ public:
             const int n = juce::jmin (bloque, total - desde); vivo.clear();
             for (const auto m : midi) if (m.samplePosition >= desde && m.samplePosition < desde + n) vivo.addEvent (m.getMessage(), m.samplePosition - desde);
             { tecladoTemp.clear(); teclado.removeNextBlockOfMessages (tecladoTemp, n); vivo.addEvents (tecladoTemp, 0, n, 0); }
+            { const juce::SpinLock::ScopedTryLockType l (cerrojoFrase); if (l.isLocked() && enFrase < frase.size()) { for (; enFrase < frase.size() && frase[enFrase].seg * sr < van + n; ++enFrase) vivo.addEvent (frase[enFrase].m, juce::jlimit (0, n - 1, (int) (frase[enFrase].seg * sr - van))); van += n; } }
             for (const auto m : vivo) { const auto e = m.getMessage(); if (e.isNoteOnOrOff()) pulsada[(size_t) e.getNoteNumber()] = e.isNoteOn(); else if (e.isAllNotesOff() || e.isAllSoundOff()) for (auto& p : pulsada) p = false; }
             mic.leer (entrada, n, sr); enEntrada = desde; trozo (*x->plan, x->memorias, salida, desde, n, daw, true); desde += n;
         }
@@ -160,6 +161,9 @@ public:
     // Escuchar un audio del explorador, aparte de la cancion
     void oir (AudioPtr a) { oidas.erase (std::remove_if (oidas.begin(), oidas.end(), [] (auto& x) { return x.use_count() == 1; }), oidas.end()); if (a != nullptr) oidas.push_back (a); const juce::SpinLock::ScopedLockType l (cerrojoOir); muestra = std::move (a); oirEn = 0; } std::atomic<double> oirEn { 0 }; bool oyendo() const { const juce::SpinLock::ScopedLockType l (cerrojoOir); return muestra != nullptr; }
 
+    // Unas notas para probar un sonido, cada una en su muestra exacta. Vacia: callar
+    struct Suceso { double seg; juce::MidiMessage m; }; void tocarFrase (std::vector<Suceso> f) { const juce::SpinLock::ScopedLockType l (cerrojoFrase); frase.swap (f); enFrase = 0; van = 0; } bool conFrase() const { const juce::SpinLock::ScopedLockType l (cerrojoFrase); return enFrase < frase.size(); }
+
     // Notas tocadas mientras se graba, para la ventana
     template <class F> void recoger (F f) { int a, na, b, nb; cola.prepareToRead (cola.getNumReady(), a, na, b, nb); for (int i = 0; i < na; ++i) f (grabadas[(size_t) (a + i)]); for (int i = 0; i < nb; ++i) f (grabadas[(size_t) (b + i)]); cola.finishedRead (na + nb); }
 
@@ -169,7 +173,7 @@ private:
         const juce::SpinLock::ScopedTryLockType l (cerrojoOir); if (! l.isLocked() || muestra == nullptr) return; const auto& a = *muestra; const double r = a.sr / sr; double x = oirEn.load(); const int n = a.datos.getNumSamples();
         for (int i = 0; i < s.getNumSamples() && (int) x + 1 < n; ++i, x += r) { const int k = (int) x; const float q = (float) (x - k); for (int c = 0; c < juce::jmin (2, s.getNumChannels()); ++c) s.addSample (c, i, 0.8f * (a.datos.getSample (c, k) * (1 - q) + a.datos.getSample (c, k + 1) * q)); } oirEn = x; if ((int) x + 1 >= n) muestra = nullptr; // sigue vivo en "oidas"
     }
-    AudioPtr muestra; std::vector<AudioPtr> oidas; mutable juce::SpinLock cerrojoOir;
+    std::vector<Suceso> frase; size_t enFrase = 0; double van = 0; mutable juce::SpinLock cerrojoFrase; AudioPtr muestra; std::vector<AudioPtr> oidas; mutable juce::SpinLock cerrojoOir;
     struct Paquete { std::shared_ptr<Plan> plan; std::vector<std::shared_ptr<Memoria>> memorias; };
 
     juce::Optional<PositionInfo> getPosition() const override
@@ -234,7 +238,7 @@ private:
 
     void tramo (Plan& p, std::vector<std::shared_ptr<Memoria>>& mem, juce::AudioBuffer<float>& salida, int en, int n, double beat, double bpm, bool toca, bool directo)
     {
-        const double paso = bpm / 60.0 / sr, fin = beat + n * paso; const bool salto = toca != tocaba || (toca && std::abs (beat - espera) > 0.002); tocaba = toca; espera = fin;
+        const double paso = bpm / 60.0 / sr, fin = beat + n * paso; const bool salto = toca != tocaba || (toca && std::abs (beat - espera) > 0.002); const double abre = toca && ! salto ? espera : beat; /* los DAW redondean su posicion: se sigue donde acabo el bloque anterior */ tocaba = toca; espera = fin;
         rBpm = bpm; rBeat = beat; rToca = toca; suma.clear (0, n);
         bool haySolo = false; for (auto& v : p.vias) haySolo = haySolo || v.mandos->solo.load();
         const bool mezcla = soloVia < 0 || porCanales; if (mezcla) for (int k : p.orden) buses[(size_t) k].clear (0, n);
@@ -262,7 +266,7 @@ private:
                 if (salto) { for (int i = 0; i < m.cuantas; ++i) eventos.addEvent (juce::MidiMessage::noteOff (1, m.notas[(size_t) i].tono), 0); m.cuantas = 0; }
                 if (toca)
                 {
-                    auto it = std::lower_bound (v.notas.begin(), v.notas.end(), beat - 1e-9, [] (auto& a, double b) { return a.inicio < b; });
+                    auto it = std::lower_bound (v.notas.begin(), v.notas.end(), abre - 1e-9, [] (auto& a, double b) { return a.inicio < b; });
                     // Las notas largas que ya habian empezado antes de este punto tambien entran
                     if (salto) for (auto k = v.notas.begin(); k != it; ++k) if (k->fin > beat + 0.05) nueva (m, *k, 0);
                     for (; it != v.notas.end() && it->inicio < fin - 1e-9; ++it) nueva (m, *it, juce::jlimit (0, n - 1, (int) ((it->inicio - beat) / paso + 0.5)));

@@ -52,6 +52,9 @@ public:
     bool isBusesLayoutSupported (const BusesLayout& l) const override { const auto in = l.getMainInputChannelSet(); return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo() && (in.isDisabled() || in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo()); }
     void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& m) override { juce::ScopedNoDenormals s; motor.recibirVoz (b, getTotalNumInputChannels()); motor.procesar (b, m, getPlayHead()); m.clear(); std::array<float, kToques> v; for (int i = 0; i < kToques; ++i) v[(size_t) i] = mandos[(size_t) i]->get(); const double t = motor.bpmDaw.load(); toques.procesar (b, v, t > 10 ? t : 120.0); }
 
+    // Lo que se oye va detras de lo que se calcula: los efectos y la tarjeta de sonido tardan. bloques: cuantos bloques mas se suman
+    double atraso (double bloques) const { return (motor.latencia() / motor.frecuencia() + (sistema.latenciaSalida ? sistema.latenciaSalida() + bloques * motor.tamano() / motor.frecuencia() : 0.0)) * (motor.sigueDaw && motor.bpmDaw > 10 ? motor.bpmDaw.load() : c.tempo) / 60.0; }
+    double oida() const { const double p = motor.posicion.load(); if (! motor.tocando && ! motor.sigueDaw) return p; const double q = p - atraso (0.5), d = c.bucleDesde; return c.bucle && p >= d && q < d ? d : q; }
     template <class F> void cadaUnidad (F f) { for (auto& p : c.pistas) { for (auto& u : p->instrumentos) f (*u); for (auto& u : p->efectos) f (*u); } for (auto& k : c.canales) for (auto& u : k->efectos) f (*u); for (auto& u : c.master) f (*u); }
 
     //==== Cambios. Todos pasan por aqui y ocurren en el hilo de la ventana

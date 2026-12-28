@@ -134,7 +134,7 @@ public:
         for (int c = (int) (desde / c1); x (c * c1) < (float) getWidth(); ++c) { const double b = c * c1; const int salto = c1 * zoom < 20 ? 8 : c1 * zoom < 36 ? 4 : c1 * zoom < 64 ? 2 : 1; g.setColour (col::tinta.withAlpha (0.5f)); g.drawVerticalLine ((int) x (b), 15.f, (float) kRegla); if (c % salto == 0) rotulo (g, String (c + 1), { (int) x (b) + 4, 7, 50, 16 }, 11.5f, col::tinta); }
         if (alSoltar.isNotEmpty()) { const auto r = juce::Rectangle<int> (juce::jmin (getWidth() - 20, 420), 34).withCentre ({ getWidth() / 2, juce::jlimit (kRegla + 24, juce::jmax (kRegla + 24, getHeight() - 24), kRegla + n * kAlto - arriba + 24) }); g.setColour (juce::Colour (0xff3f9c86)); g.fillRoundedRectangle (r.toFloat(), 6.f); rotulo (g, alSoltar, r.reduced (10, 0), 14.f, col::crema, true, juce::Justification::centred); }
         if (encimaDe >= 0) { g.setColour (col::luz.withAlpha (0.8f)); g.drawRect (0, kRegla + encimaDe * kAlto - arriba + 1, getWidth(), kAlto - 2, 2); }
-        g.setColour (col::luz); const float px = x (e.motor.posicion.load()); g.fillRect (px - 0.75f, 0.f, 1.5f, (float) getHeight());
+        g.setColour (col::luz); const float px = x (e.oida()); g.fillRect (px - 0.75f, 0.f, 1.5f, (float) getHeight());
     }
     bool buscar (juce::Point<int> m, int& t, int& i) const
     {

@@ -245,11 +245,11 @@ private:
         const bool conNotas = daw && gen (gModo) > 0.5f; const int q = conNotas ? notaPatron : patron.load();
         if (corre && q >= 0)
         {
-            const double fin = ppq + n * porMuestra, retraso = 0.25 * 0.5 * gen (gSwing) * 0.01; const int largo = largos[(size_t) q];
+            const double fin = ppq + n * porMuestra, abre = std::abs (ppq - esperado) < 0.002 ? esperado : ppq, retraso = 0.25 * 0.5 * gen (gSwing) * 0.01; const int largo = largos[(size_t) q];
             for (auto k = (juce::int64) std::floor (ppq * 4) - 1; k <= (juce::int64) std::floor (fin * 4) + 1; ++k)
             {
                 const double t = k * 0.25 + (k & 1 ? retraso : 0.0);
-                if (t < ppq - 1e-9 || t >= fin - 1e-9) continue;
+                if (t < abre - 1e-9 || t >= fin - 1e-9) continue;
                 const int en = juce::jlimit (0, n - 1, (int) ((t - ppq) / porMuestra + 0.5)), i = (int) (((k % largo) + largo) % largo);
                 if (conNotas && (en < desdeNota || (hastaNota >= 0 && en >= hastaNota && hastaNota > desdeNota))) continue;
                 pasoActual = i; patronSonando = q;
@@ -257,6 +257,7 @@ private:
             }
         }
         else pasoActual = -1;
+        esperado = corre ? ppq + n * porMuestra : -1.0;
         if (corre && ! daw) propio += n * porMuestra; else propio = 0;
         if (hastaNota >= desdeNota && hastaNota >= 0) notaPatron = -1;
         desdeNota = 0; hastaNota = -1;
@@ -281,6 +282,6 @@ private:
     std::array<juce::String, kPads> nombres; juce::CriticalSection nombresLock;
     std::array<std::shared_ptr<Muestra>, kPads> muestras; mutable juce::SpinLock muestrasLock; juce::OwnedArray<std::shared_ptr<Muestra>> guardadas;
     std::array<std::atomic<bool>, kPads> prueba {}; std::atomic<int> oirSonido { -1 };
-    double propio = 0; int notaPatron = -1, desdeNota = 0, hastaNota = -1;
+    double propio = 0, esperado = -1; int notaPatron = -1, desdeNota = 0, hastaNota = -1;
 };
 }

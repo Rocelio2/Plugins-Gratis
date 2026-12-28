@@ -4049,6 +4049,13 @@ Progressive house	Progressive house
 House	House
 Trap	Trap
 Synthwave	Synthwave
+Tempo. Pon el ratón sobre los enteros o sobre los decimales y usa la rueda o arrastra. Doble clic para escribirlo	Tempo. Put the mouse over the whole number or the decimal and use the wheel or drag. Double-click to type it
+Humanizar	Humanize
+Separar notas	Spread notes
+Cuánto cambia el volumen de cada nota	How much the volume of each note changes
+Cuánto se separan las notas de un acorde	How far apart the notes of a chord are
+Ritmos ya hechos, arpegio, cuadrar y corregir a la escala	Ready-made rhythms, arpeggio, quantize and fix to scale
+Que suene como tocado a mano: separa un poco las notas de cada acorde y cambia su volumen. Elige unas notas para hacerlo solo en ellas	Makes it sound hand-played: slightly spreads the notes of each chord and varies their volume. Select some notes to change only those
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar
