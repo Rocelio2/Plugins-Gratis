@@ -61,7 +61,9 @@ public:
         for (int i = 0; i < count; ++i) if (keys[i] == n) { for (int k = i; k + 1 < count; ++k) keys[k] = keys[k + 1]; --count; break; }
         if (count < 16) keys[count++] = n;
         strength = velocity;
-        if (gather < 0) gather = (int) (0.011f * fs);        // espera un instante a que lleguen todos los dedos
+        // En vivo espera un instante a que lleguen todos los dedos. Con la cancion sonando, o el acorde ya completo, entra a su tiempo
+        if (gather < 0) gather = song ? (int) (0.002f * fs) : (int) (0.011f * fs);
+        if (count >= 3) gather = 0;
     }
     void noteOff (int n)
     {
@@ -77,7 +79,7 @@ public:
     void advance (int n, double beat, float beatLength, bool rolling)
     {
         const auto& p = patterns[pattern()];
-        sync();
+        song = rolling; sync();
         for (auto& e : events) if (e.at >= 0) { if (e.at < n) { fire (e); e.at = -1; } else e.at -= n; }
         if (letting) { idle += (float) n; if (idle > 0.03f * fs) { letting = false; step = -1; for (auto& e : events) e.at = -1; if (! engine.sustained()) engine.letGoAll(); } }
         bool fresh = false;
@@ -97,7 +99,7 @@ private:
     Event events[96];
     int keys[16] {}, count = 0, held = 0, gather = -1, step = -1, lastStep = 0, shown = 0, keyTech = -1, keyMode = -1, lastMode = -1, root = 0;
     float fs = 48000, strength = 0.8f, idle = 0; double clock = 0;
-    bool letting = false;
+    bool letting = false, song = false;
     Shape shape { -1, -1, -1, -1, -1, -1 };
     Rand rng { 0x1234567u };
 
