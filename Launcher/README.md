@@ -66,7 +66,7 @@ Si usaste el plugin con pistas, tu proyecto se abre con la vista de antes. El bo
 4. Pulsa la barra espaciadora o Enter para escuchar.
 5. Pulsa **Exportar**.
 
-En la barra del centro están tocar, grabar, el tempo, el compás, la escala del proyecto, el metrónomo y el bucle.
+En la barra del centro están play, grabar, el tempo, el compás, la escala del proyecto, el metrónomo y el bucle.
 
 ### La ventana
 

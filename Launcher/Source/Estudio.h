@@ -295,7 +295,7 @@ public:
         if (juce::jmin (i, d) < 0.01f * juce::jmax (i, d)) a->datos.copyFrom (i > d ? 1 : 0, 0, a->datos, i > d ? 0 : 1, 0, n); else if (tomaMono) { a->datos.applyGain (1, 0, n, 0.5f); a->datos.addFrom (1, 0, a->datos, 0, 0, n, 0.5f); a->datos.copyFrom (0, 0, a->datos, 1, 0, n); }
         escribirWav (toma, a->datos, a->sr, 24); a->dibujar(); Clip k; k.inicio = juce::jmax (0.0, motor.tomaInicio.load()); k.audio = a; k.nombre = "Toma " + String (++numeroToma); k.salto = retraso; k.largo = (a->segundos() - retraso) * c.tempo / 60.0;
         cambiar ([&] { p->clips.push_back (k); }); motor.posicion = k.inicio;
-        aviso = juce::jmax (i, d) < 0.002f ? tx ("No llegó sonido. Revisa el micrófono elegido y el permiso de micrófono en la configuración de privacidad de Windows.") : juce::jmax (i, d) > 0.999f ? tx ("Toma guardada, pero entró demasiado fuerte y se saturó. Baja la entrada y repítela.") : tx ("Toma guardada. Pulsa Tocar para escucharla.");
+        aviso = juce::jmax (i, d) < 0.002f ? tx ("No llegó sonido. Revisa el micrófono elegido y el permiso de micrófono en la configuración de privacidad de Windows.") : juce::jmax (i, d) > 0.999f ? tx ("Toma guardada, pero entró demasiado fuerte y se saturó. Baja la entrada y repítela.") : tx ("Toma guardada. Pulsa Play para escucharla.");
     }
     // Pone la cadena del genero en la pista. tono: -1 no se sabe, 0 a 11 mayores, 12 a 23 menores
     bool ponerSonido (PistaPtr p, int f, int g, bool mujer, int tono)

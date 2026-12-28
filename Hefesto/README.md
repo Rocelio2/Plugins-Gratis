@@ -13,7 +13,7 @@ Crea tus propios kicks, cajas, claps, hats y subidas, y móntalos en un secuenci
 ## Cómo se usa
 
 1. Elige un kit arriba a la derecha: pone ocho sonidos, un ritmo y un tempo.
-2. Pulsa **Tocar**. Si tu DAW está reproduciendo, Hefesto sigue la canción.
+2. Pulsa **Play**. Si tu DAW está reproduciendo, Hefesto sigue la canción.
 3. Haz clic en las casillas para poner o quitar golpes. Arrastra una casilla hacia arriba o hacia abajo para cambiar su fuerza, y hacia los lados para pintar varias.
 4. Haz clic en un sonido de la izquierda para escucharlo y cambiarlo con las perillas.
 

@@ -95,7 +95,7 @@ public:
     void empezarAprender() { if (p.muestra == nullptr) return; teclas.soltarTodo(); p.aprendida = -1; p.aprender = p.aprender.load() >= 0 ? -1 : p.elegido; grabKeyboardFocus(); }
     void menuEstilos() { juce::PopupMenu m; for (int i = 0; i < (int) estilos().size(); ++i) m.addItem (tx (estilos()[(size_t) i].nombre) + ":  " + tx (estilos()[(size_t) i].para), [this, i] { ponerEstilo (i); }); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (estilo)); }
     void ponerEstilo (int i) { if (p.muestra == nullptr) p.ponerMuestra (vozDeEjemplo()); p.ponerEstilo (i); decir (tx (estilos()[(size_t) i].para) + "."); }
-    void escribirNotas (int o) { double l = 4; const auto n = p.notasDe (o, l, juce::Random::getSystemRandom().nextInt()); if (n.empty()) { decir ("Carga primero un audio."); return; } if (p.si (gMelodia)) p.poner (gMelodia, 0); if (p.ponerNotas) p.ponerNotas (n, l); decir (tx ("Notas escritas. Pulsa «Tocar» abajo, o abre el piano roll para cambiarlas.")); }
+    void escribirNotas (int o) { double l = 4; const auto n = p.notasDe (o, l, juce::Random::getSystemRandom().nextInt()); if (n.empty()) { decir ("Carga primero un audio."); return; } if (p.si (gMelodia)) p.poner (gMelodia, 0); if (p.ponerNotas) p.ponerNotas (n, l); decir (tx ("Notas escritas. Pulsa «Play» abajo, o abre el piano roll para cambiarlas.")); }
     void menuNotas() { juce::PopupMenu m; for (int i = 0; i < kOrdenes; ++i) m.addItem (tx (nombreOrden (i)), [this, i] { escribirNotas (i); }); m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (escribir_)); }
     void menuTrozo (int i)
     {

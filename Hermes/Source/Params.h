@@ -66,7 +66,7 @@ inline const Def kDefs[kParams] {
     { "vancho", "Ancho", 0, 100, 40, 0, uPor, hVocoder, "Voces", "Reparte las bandas a los lados" },
 
     { "tonda", "Sonido", 0, 4, 0, 0, uLista, hTalk, "Sonido del teclado", "La onda que sube por el tubo", "Sierra|Cuadrada|Pulso fino|Sierra y cuadrada|Órgano" },
-    { "tpoli", "Tocar", 0, 1, 0, 0, uLista, hTalk, "Sonido del teclado", "Una nota: melodías clásicas. Acordes: varias a la vez", "Una nota|Acordes" },
+    { "tpoli", "Notas", 0, 1, 0, 0, uLista, hTalk, "Sonido del teclado", "Una nota: melodías clásicas. Acordes: varias a la vez", "Una nota|Acordes" },
     { "tglide", "Deslizar", 0, 800, 60, 120, uMs, hTalk, "Sonido del teclado", "Pasa de una nota a otra sin saltos. Muy de talk box" },
     { "tvib", "Vibrato", 0, 100, 15, 0, uPor, hTalk, "Sonido del teclado", "Las notas ondulan" },
     { "tvibv", "Vel. vibrato", 1, 12, 5.5f, 5, uHz, hTalk, "Sonido del teclado", "Rapidez del vibrato" },

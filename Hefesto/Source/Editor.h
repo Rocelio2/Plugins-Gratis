@@ -2,6 +2,7 @@
 #include "Processor.h"
 #include "../../Comun/Aspecto.h"
 #include "../../Comun/Notas.h"
+#include "../../Comun/Cuaderno.h"
 
 namespace hefesto
 {
@@ -91,6 +92,27 @@ private:
     std::vector<int> filas; juce::ListBox lista; juce::TextButton fuera;
 };
 
+// Se arrastra a la playlist del DAW o a una pista de Olimpo y deja alli el ritmo
+struct FichaRitmo : juce::Component, juce::SettableTooltipClient
+{
+    FichaRitmo() { setMouseCursor (juce::MouseCursor::DraggingHandCursor); }
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds(); g.setColour (juce::Colour (0xff3f9c86).brighter (isMouseOver() ? 0.15f : 0.f)); g.fillRoundedRectangle (r.toFloat(), 5.f); g.setColour (col::crema);
+        for (int i = 0; i < 3; ++i) for (int k = 0; k < 2; ++k) g.fillEllipse (9.f + (float) k * 6.f, (float) r.getCentreY() - 8.f + (float) i * 6.f, 3.f, 3.f);
+        g.setFont (juce::FontOptions (14.f, juce::Font::bold)); g.drawText (vida > 0 ? pista : titulo, r.withTrimmedLeft (26).withTrimmedRight (6), juce::Justification::centredLeft);
+    }
+    void mouseEnter (const juce::MouseEvent&) override { repaint(); } void mouseExit (const juce::MouseEvent&) override { repaint(); }
+    void mouseDrag (const juce::MouseEvent& m) override
+    {
+        if (yendo || m.getDistanceFromDragStart() < 6) return; yendo = true; const auto f = archivo ? archivo() : juce::File(); if (! f.existsAsFile()) { decir (tx ("El patrón está vacío")); return; } SafePointer<FichaRitmo> yo (this);
+        juce::DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this, [yo] { if (yo == nullptr) return; yo->yendo = false; if (auto* t = yo->getTopLevelComponent(); t != nullptr && ! t->getScreenBounds().toFloat().contains (juce::Desktop::getInstance().getMainMouseSource().getScreenPosition()) && yo->alSoltar) yo->alSoltar(); });
+    }
+    void mouseUp (const juce::MouseEvent&) override { if (! yendo && clic) clic(); yendo = false; }
+    void decir (const juce::String& s) { pista = s; vida = 90; repaint(); } void latir() { if (vida > 0 && --vida == 0) repaint(); }
+    juce::String titulo, pista; std::function<juce::File()> archivo; std::function<void()> clic, alSoltar; bool yendo = false; int vida = 0;
+};
+
 class Contenido : public juce::Component, public juce::FileDragAndDropTarget, private juce::Timer
 {
 public:
@@ -98,7 +120,7 @@ public:
     {
         setLookAndFeel (&aspecto);
         auto boton = [this] (juce::TextButton& b, const juce::String& t, std::function<void()> f) { b.setButtonText (t); b.onClick = std::move (f); b.setWantsKeyboardFocus (false); addAndMakeVisible (b); };
-        boton (tocar, "Tocar", [this] { p.tocando = ! p.tocando; });
+        boton (tocar, "Play", [this] { p.tocando = ! p.tocando; });
         boton (modo, "", [this] { p.poner ("modo", p.gen (gModo) > 0.5f ? 0.f : 1.f); });
         modo.setTooltip (tx ("\"Suena siempre\": el patrón elegido acompaña a la canción. \"Con notas\": cada patrón suena mientras dure su nota (C3 = patrón A)."));
         boton (largo, "", [this] { auto& l = p.largos[(size_t) p.patron.load()]; l = l == 16 ? 32 : 16; });
@@ -119,11 +141,32 @@ public:
         tipo.onChange = [this] { p.poner (Procesador::id (elegido, aTipo), (float) tipo.getSelectedId() - 1.f); }; addAndMakeVisible (tipo);
         for (auto& k : perillas) addChildComponent (k);
         for (int g = 0; g < 5; ++g) { static const int cual[5] { gTempo, gSwing, gReverb, gCorte, gVol }; addAndMakeVisible (generales[(size_t) g]); generales[(size_t) g].unir (p.arbol, kGen[cual[g]].id, tx (kGen[cual[g]].nombre), col::crema); }
+        for (auto* x : { &ritmo, &ritmoAudio }) { x->alSoltar = [this] { p.poner ("modo", 1.f); }; /* las notas de la pista mandan: el patron no suena doble */ addAndMakeVisible (x); }
+        ritmo.titulo = "Ritmo a la playlist"; ritmo.archivo = [this] { return archivoRitmo (false); }; ritmo.clic = [this] { ponerEnPlaylist(); };
+        ritmoAudio.titulo = "Audio"; ritmoAudio.setTooltip (tx ("Lo mismo, pero como archivo de audio. Arrástralo a una pista de audio")); ritmoAudio.archivo = [this] { return archivoRitmo (true); }; ritmoAudio.clic = [this] { ritmoAudio.decir (tx ("¡Arrástralo!")); };
         addAndMakeVisible (rejilla); elegir (0); setSize (1080, 690); startTimerHz (30); timerCallback();
     }
     ~Contenido() override { setLookAndFeel (nullptr); }
 
-    ListaSonidos sonidosLista;
+    ListaSonidos sonidosLista; FichaRitmo ritmo, ritmoAudio;
+    // El patron que se ve, repetido hasta llenar cuatro compases. Vacio: lo que haya en el piano roll
+    std::vector<olimpo::Nota> notasRitmo (double& largo) const
+    {
+        auto* c = dynamic_cast<olimpo::Cuaderno*> (&p); if (c == nullptr || ! c->deFabrica) return {}; const auto n = c->deFabrica (largo); if (n.empty()) { largo = c->p.largo; return c->p.notas; }
+        std::vector<olimpo::Nota> r; const double uno = largo; for (largo = 0; largo < 16; largo += uno) for (auto x : n) { x.inicio += largo; r.push_back (x); } return r;
+    }
+    juce::File archivoRitmo (bool audio)
+    {
+        auto* c = dynamic_cast<olimpo::Cuaderno*> (&p); double largo = 4; const auto n = notasRitmo (largo); if (c == nullptr || n.empty()) return {};
+        const auto f = olimpo::carpetaCongelados().getChildFile ("Hefesto ritmo " + juce::String::charToString ((juce::juce_wchar) ('A' + p.patron.load())) + juce::Time::getCurrentTime().formatted (" %Y-%m-%d %H-%M-%S") + (audio ? ".wav" : ".mid")).getNonexistentSibling(); const double bpm = c->dawManda() ? c->tempo() : (double) p.gen (gTempo);
+        if (! audio) return olimpo::guardarNotasMidi (f, n, largo, bpm, c->compas(), "Hefesto") ? f : juce::File();
+        juce::MouseCursor::showWaitCursor(); auto otro_ = c->copia ? c->copia() : nullptr; juce::AudioBuffer<float> b; const double sr = p.getSampleRate() > 1000 ? p.getSampleRate() : 48000.0; const bool bien = otro_ != nullptr && olimpo::rendirNotas (*otro_, n, largo, bpm, sr, b) && olimpo::guardarWav (f, b, sr); juce::MouseCursor::hideWaitCursor(); return bien ? f : juce::File();
+    }
+    void ponerEnPlaylist()
+    {
+        auto* c = dynamic_cast<olimpo::Cuaderno*> (&p); if (c == nullptr || ! c->enCancion) { ritmo.decir (tx ("Arrástralo a una pista")); return; }
+        double largo = 4; const auto n = notasRitmo (largo); if (n.empty()) { ritmo.decir (tx ("El patrón está vacío")); return; } p.poner ("modo", 1.f); ritmo.decir (c->enCancion (n, largo));
+    }
     Rejilla& rejillaParaPruebas() { return rejilla; }
     void elegir (int s)
     {
@@ -161,7 +204,7 @@ public:
     void timerCallback() override
     {
         const int q = p.patron; const bool daw = p.dawTocando;
-        tocar.setButtonText (daw ? tx ("Sigue la canción") : p.tocando ? "Parar" : "Tocar"); tocar.setToggleState (p.tocando || daw, juce::dontSendNotification);
+        tocar.setButtonText (daw ? tx ("Sigue la canción") : p.tocando ? "Parar" : "Play"); tocar.setToggleState (p.tocando || daw, juce::dontSendNotification);
         modo.setButtonText (textoGeneral (gModo, p.gen (gModo))); largo.setButtonText (juce::String (p.largos[(size_t) q].load()) + " pasos");
         for (int i = 0; i < kPatrones; ++i) patrones[(size_t) i].setToggleState (i == q, juce::dontSendNotification);
         for (int s = 0; s < kPads; ++s)
@@ -171,13 +214,27 @@ public:
             pads[(size_t) s].setColour (juce::TextButton::textColourOffId, col::crema);
         }
         if (! tipo.isPopupActive()) refrescar();
-        rejilla.repaint();
+        rejilla.repaint(); ritmo.latir(); ritmoAudio.latir(); if (auto* c = dynamic_cast<olimpo::Cuaderno*> (&p); (++latido % 30) == 1) { const bool dentro = c != nullptr && c->enCancion != nullptr; ritmo.titulo = dentro ? "Poner en la playlist" : "Ritmo a la playlist"; ritmo.setTooltip (dentro ? tx ("Un clic pone cuatro compases de este ritmo en la canción. También puedes arrastrarlo") : tx ("Mantén pulsado y arrástralo a una pista de tu DAW: deja cuatro compases de este ritmo. Pon la pista donde está Hefesto")); ritmo.repaint(); }
+        if (vidaAviso > 0 && --vidaAviso == 0) { avisoSample = {}; repaint(); }
     }
-    bool isInterestedInFileDrag (const juce::StringArray& f) override { return f.size() == 1; }
+    static bool esAudio (const juce::String& s) { for (auto* e : { ".wav", ".mp3", ".flac", ".aif", ".aiff", ".ogg" }) if (s.endsWithIgnoreCase (e)) return true; return false; }
+    // La fila del secuenciador (con su nombre y su volumen) que hay a esa altura, o -1
+    int filaDe (int y) const { const auto r = rejilla.getBounds(); return y >= r.getY() && y < r.getBottom() ? juce::jlimit (0, kPads - 1, (y - r.getY()) * kPads / r.getHeight()) : -1; }
+    void marcarSuelta (int f, int cuantos) { if (f != sueltaEn || cuantos != sueltas) { sueltaEn = f; sueltas = cuantos; repaint(); } }
+    void fileDragMove (const juce::StringArray& f, int, int y) override { int n = 0; for (auto& s : f) n += esAudio (s) ? 1 : 0; const int k = filaDe (y); marcarSuelta (k < 0 ? elegido : k, n); }
+    void fileDragExit (const juce::StringArray&) override { marcarSuelta (-1, 0); }
+    void paintOverChildren (juce::Graphics& g) override
+    {
+        if (sueltaEn >= 0) for (int s = sueltaEn; s < juce::jmin (kPads, sueltaEn + sueltas); ++s) { const auto r = juce::Rectangle<int> (14, rejilla.getY() + s * rejilla.getHeight() / kPads, getWidth() - 28, rejilla.getHeight() / kPads).toFloat().reduced (1.f); g.setColour (col::fondo.withAlpha (0.72f)); g.fillRoundedRectangle (r, 5.f); g.setColour (col::luz); g.drawRoundedRectangle (r, 5.f, 2.f); g.setFont (juce::FontOptions (16.f, juce::Font::bold)); g.drawText (tx ("Suelta aquí para cambiar «") + p.nombre (s) + tx ("»"), r, juce::Justification::centred); }
+        if (avisoSample.isNotEmpty()) { const auto r = rejilla.getBounds().withSizeKeepingCentre (420, 40).toFloat(); g.setColour (col::fondo); g.fillRoundedRectangle (r, 6.f); g.setColour (col::luz); g.drawRoundedRectangle (r, 6.f, 1.5f); g.setFont (juce::FontOptions (15.f)); g.drawText (avisoSample, r, juce::Justification::centred); }
+    }
+    bool isInterestedInFileDrag (const juce::StringArray& f) override { for (auto& s : f) if (esAudio (s)) return true; return false; }
+    // Un sample cambia la fila donde cae; varios, esa y las siguientes
     void filesDropped (const juce::StringArray& f, int, int y) override
     {
-        const auto r = rejilla.getBounds(); if (y >= r.getY() && y < r.getBottom()) elegir ((y - r.getY()) * kPads / r.getHeight());
-        p.cargarSample (elegido, juce::File (f[0]));
+        marcarSuelta (-1, 0); const int k = filaDe (y); int en = k < 0 ? elegido : k, primera = -1; bool mal = false;
+        for (auto& s : f) { if (! esAudio (s) || en >= kPads) continue; if (p.cargarSample (en, juce::File (s))) { if (primera < 0) primera = en; ++en; } else mal = true; }
+        if (primera >= 0) { tipoVisto = -1; elegir (primera); p.probar (primera); } if (mal) { avisoSample = tx ("No se pudo leer ese audio"); vidaAviso = 90; } repaint();
     }
     void paint (juce::Graphics& g) override
     {
@@ -192,7 +249,7 @@ public:
     void resized() override
     {
         auto r = getLocalBounds(); auto alto = r.removeFromTop (58).reduced (0, 14);
-        alto.removeFromLeft (170); tocar.setBounds (alto.removeFromLeft (130)); alto.removeFromLeft (8); modo.setBounds (alto.removeFromLeft (120)); alto.removeFromLeft (8);
+        alto.removeFromLeft (170); tocar.setBounds (alto.removeFromLeft (130)); alto.removeFromLeft (8); modo.setBounds (alto.removeFromLeft (120)); alto.removeFromLeft (16); ritmo.setBounds (alto.removeFromLeft (230)); alto.removeFromLeft (6); ritmoAudio.setBounds (alto.removeFromLeft (118)); alto.removeFromLeft (8);
         kit.setBounds (alto.removeFromRight (200).withTrimmedRight (14)); 
         auto fila = getLocalBounds().withTrimmedTop (74).withHeight (26).reduced (14, 0); fila.removeFromLeft (248);
         for (auto& b : patrones) { b.setBounds (fila.removeFromLeft (38)); fila.removeFromLeft (4); }
@@ -205,7 +262,7 @@ public:
         int i = 0; for (auto& k : generales) { k.setBounds (derecha.getX() + (i % 2) * 100, derecha.getY() + (i / 2) * 72, 98, 70); ++i; }
     }
 private:
-    Procesador& p; Aspecto aspecto; Rejilla rejilla; int elegido = 0; juce::TooltipWindow ayuda { this };
+    Procesador& p; Aspecto aspecto; Rejilla rejilla; int elegido = 0, sueltaEn = -1, sueltas = 0, latido = 0, vidaAviso = 0; juce::String avisoSample; juce::TooltipWindow ayuda { this };
     juce::TextButton tocar, modo, largo, vaciar, copiar, cargar, ritmos, otro; int tipoVisto = -1; std::array<juce::Slider, kPads> niveles; std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, kPads> uniones; std::array<juce::TextButton, kPatrones> patrones; std::array<juce::TextButton, kPads> pads;
     juce::TextButton sonido; juce::ComboBox kit, tipo; std::array<Perilla, kAjustes - 1> perillas; std::array<Perilla, 5> generales; std::unique_ptr<juce::FileChooser> selector;
 };
