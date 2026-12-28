@@ -43,6 +43,12 @@ No hay que registrarse, y solo usa internet para descargar plugins.
 - **+ Añadir efecto** pone [Polytheist](../Polytheist) o [Hermes](../Hermes) con sus presets.
 - **Abrir** muestra el instrumento completo, con todas sus perillas.
 
+### Pestañas
+
+Al elegir un instrumento en la lista de la izquierda, o al pulsar **Abrir**, se abre en una pestaña dentro de la misma ventana de Olimpo. Puedes tener varias a la vez, también de efectos como Hermes.
+
+Arrastra una pestaña fuera de Olimpo para que tenga su propia ventana.
+
 ### Las seis perillas
 
 **Brillo, Cuerpo, Calor, Movimiento, Eco y Espacio** sirven para cualquier sonido, y puedes automatizarlas desde tu DAW.
@@ -55,6 +61,7 @@ Si usaste el plugin con pistas, tu proyecto se abre con la vista de antes. El bo
 
 1. Elige una **plantilla** (reguetón, pop, videojuego de acción, relajada y más) o empieza en blanco.
 2. Arrastra un instrumento desde **VST**, a la derecha, hasta la canción: se crea su pista. Los que te falten están en **Descargar**.
+   **Olimpo** también está en esa lista: es el plugin entero, con su biblioteca, sus capas y sus pestañas, dentro de una pista.
 3. Haz doble clic en la pista para escribir sus notas, o abre el **Piano roll**. Con las teclas **A S D F G H J K L** tocas la pista elegida.
 4. Pulsa la barra espaciadora o Enter para escuchar.
 5. Pulsa **Exportar**.

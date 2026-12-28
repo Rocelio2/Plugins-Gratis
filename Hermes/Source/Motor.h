@@ -36,7 +36,7 @@ public:
     void preparar (double s) { fs = s; for (auto& v : voces) v = {}; lfo = 0; std::uint32_t r = 7; for (auto& v : voces) for (auto& f : v.fase) { r = r * 1664525u + 1013904223u; f = (r >> 8) / 16777216.0; } }
     void sonar (const Notas& q, const Timbre& t, float* izq, float* der, int n)
     {
-        const int u = juce::jlimit (1, 7, t.unison); const float sube = suave (0.004, fs), baja = suave (0.05, fs), desl = t.glide < 0.002f ? 1.f : suave (t.glide * 0.4, fs); const float norma = 0.5f / std::sqrt ((float) u);
+        const int u = t.detune < 0.005f ? 1 : juce::jlimit (1, 7, t.unison); const float sube = suave (0.004, fs), baja = suave (0.05, fs), desl = t.glide < 0.002f ? 1.f : suave (t.glide * 0.4, fs); const float norma = 0.5f / std::sqrt ((float) u);
         for (int i = 0; i < n; ++i)
         {
             lfo += t.velVib / fs; if (lfo > 1) lfo -= 1; const double vib = t.vibrato > 0 ? 1.0 + t.vibrato * 0.035 * std::sin (2 * kPi * lfo) : 1.0; float l = 0, r = 0;

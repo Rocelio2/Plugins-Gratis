@@ -44,7 +44,7 @@ Sampler que corta voces, canciones y ritmos en trozos y te deja tocarlos con el 
 
 ## [Hermes](Hermes)
 
-Modulador de voz: tono, formante, velocidad, de hombre a mujer y al revés, vocoder, talk box, coros y voces de dios. Graba con tu micrófono y exporta en MP3.
+Modulador de voz: tono, formante, velocidad, de hombre a mujer y al revés, vocoder, talk box, coros y voces de dios. Graba con tu micrófono y exporta en MP3. También limpia el ruido de fondo.
 
 **[Descargar Hermes.exe](../../releases/download/hermes-v1.1.0/Hermes.exe)** · [Plugin VST3](../../releases/download/hermes-v1.1.0/Hermes-1.1.0-VST3.zip) · [Cómo se usa](Hermes#cómo-se-usa)
 
