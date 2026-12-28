@@ -175,7 +175,7 @@ struct HojaInst : juce::Component, private juce::AsyncUpdater
     void mirar() { if (std::abs (escala() - puesta) > 0.001) acomodar(); }
     void acomodar()
     {
-        if (moviendo || getWidth() < 20 || getHeight() < 20) return; const juce::ScopedValueSetter<bool> s (moviendo, true); puesta = escala(); if (estira) { const double f = juce::jlimit (0.3, 2.0, juce::jmin (getWidth() * puesta / natural.x, getHeight() * puesta / natural.y)); ed->setSize (juce::roundToInt (natural.x * f), juce::roundToInt (natural.y * f)); } centrar();
+        if (moviendo || getWidth() < 20 || getHeight() < 20) return; const juce::ScopedValueSetter<bool> s (moviendo, true); const double antes = puesta; puesta = escala(); escalar(); /* antes que el tamaño: la ventana de fuera se mide con ella */ if (estira) { const double f = juce::jlimit (0.3, 2.0, juce::jmin (getWidth() * puesta / natural.x, getHeight() * puesta / natural.y)); ed->setSize (juce::roundToInt (natural.x * f), juce::roundToInt (natural.y * f)); } if (std::abs (antes - puesta) > 0.001) ed->setTopLeftPosition (ed->getX() + 1, ed->getY()); centrar();
     }
     // Algunos vuelven a su tamaño al aparecer: se les pide otra vez que quepan
     void childBoundsChanged (juce::Component*) override
@@ -183,7 +183,8 @@ struct HojaInst : juce::Component, private juce::AsyncUpdater
         if (moviendo) return; { const juce::ScopedValueSetter<bool> s (moviendo, true); centrar(); } const auto ahora = juce::Time::getMillisecondCounter(); if (ahora - ultimo > 1000) intentos = 0; ultimo = ahora; if (estira && intentos < 5) { ++intentos; triggerAsyncUpdate(); }
     }
     void handleAsyncUpdate() override { acomodar(); }
-    void centrar() { const double k = puesta; ed->setTransform (std::abs (k - 1) < 0.001 ? juce::AffineTransform() : juce::AffineTransform::scale ((float) (1 / k))); ed->setTopLeftPosition (juce::jmax (0, juce::roundToInt ((getWidth() * k - ed->getWidth()) / 2)), juce::jmax (0, juce::roundToInt ((getHeight() * k - ed->getHeight()) / 2))); }
+    void escalar() { ed->setTransform (std::abs (puesta - 1) < 0.001 ? juce::AffineTransform() : juce::AffineTransform::scale ((float) (1 / puesta))); }
+    void centrar() { const double k = puesta; ed->setTopLeftPosition (juce::jmax (0, juce::roundToInt ((getWidth() * k - ed->getWidth()) / 2)), juce::jmax (0, juce::roundToInt ((getHeight() * k - ed->getHeight()) / 2))); }
     bool cabe() const { const auto r = getLocalArea (ed.get(), ed->getLocalBounds()); return r.getRight() <= getWidth() + 2 && r.getBottom() <= getHeight() + 2 && (r.getWidth() >= getWidth() - 4 || r.getHeight() >= getHeight() - 4 || ! estira); }
     double puesta = 1; int intentos = 0; juce::uint32 ultimo = 0;
     UnidadPtr u; std::unique_ptr<juce::AudioProcessorEditor> ed; juce::Point<int> natural; bool estira = false, moviendo = false;
