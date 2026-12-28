@@ -1,0 +1,39 @@
+Z|Pad pop que crece|0|-19.7|0.37|0.92|-15
+Z|Pad pop de aire|0|-19.6|0.41|0.89|-16
+Z|Pad pop con vaivén|0|-21.0|0.28|1.00|-15
+Z|Pad pop que se apaga|0|-20.8|0.27|1.00|-41
+Z|Violín pop brillante|0|-19.7|0.35|0.62|-160
+Z|Violonchelo pop|0|-19.6|0.35|0.90|-160
+Z|Sinte pop abierto|0|-26.0|0.24|0.80|-154
+Z|Sinte pop de casete|0|-19.7|0.33|0.66|-67
+Z|Sinte pop gastado|0|-19.6|0.32|0.85|-63
+Z|Bajo pop corto|1|-31.6|0.13|0.80|-148
+Z|Bajo pop con golpe|1|-24.4|0.17|0.80|-156
+Z|Pad trap nublado|0|-19.8|0.32|0.65|-17
+Z|Pad trap oscuro|0|-19.6|0.29|0.40|-18
+Z|Bajo trap que crece|1|-28.1|0.15|0.71|-77
+Z|Bajo trap con cuerpo|1|-28.0|0.19|0.73|-85
+Z|Bajo trap áspero|1|-28.1|0.13|0.64|-152
+Z|Bajo trap denso|1|-27.9|0.12|0.70|-84
+Z|Bajo trap rugoso|1|-28.1|0.13|0.52|-78
+Z|Bajo house hondo|1|-28.0|0.10|0.66|-152
+Z|Bajo house que cae|1|-31.7|0.14|1.00|-148
+Z|Bajo house mordido|1|-27.9|0.19|0.80|-152
+Z|Bajo progressive corto|1|-27.9|0.13|0.49|-80
+Z|Bajo progressive abisal|1|-28.0|0.12|0.96|-110
+Z|Bajo progressive firme|1|-28.1|0.09|0.42|-152
+Z|Bajo progressive redondo|1|-28.0|0.12|0.90|-152
+Z|Bajo progressive brillante|1|-28.3|0.12|1.00|-152
+Z|Bajo progressive constante|1|-28.0|0.11|0.50|-152
+Z|Bajo progressive clásico|1|-28.0|0.11|0.80|-152
+Z|Bajo synthwave eterno|1|-28.0|0.12|0.73|-152
+Z|Bajo synthwave nocturno|1|-28.0|0.11|0.54|-84
+Z|Bajo synthwave de carretera|1|-28.0|0.10|0.45|-152
+Z|Bajo synthwave seco|1|-28.0|0.13|0.69|-152
+Z|Bajo synthwave que se apaga|1|-27.5|0.13|0.80|-153
+Z|Bajo synthwave con filtro|1|-28.1|0.17|0.44|-152
+Z|Bajo synthwave de neón|1|-29.7|0.19|1.00|-150
+Z|Bajo synthwave apretado|1|-28.0|0.13|0.65|-88
+META|-29.0|-19.7
+codigo 0
+3005321624
