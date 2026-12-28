@@ -55,7 +55,7 @@ struct BarraTempo : public juce::Slider // La rueda y el arrastre mueven lo que 
         setSliderStyle (juce::Slider::LinearBar); setRange (40, 240, 0.1); setSliderSnapsToMousePosition (false); setColour (juce::Slider::trackColourId, juce::Colours::transparentBlack); textFromValueFunction = [] (double v) { return String (v, 1) + " BPM"; };
         setTooltip (tx ("Tempo. Pon el ratón sobre los enteros o sobre los decimales y usa la rueda o arrastra. Doble clic para escribirlo"));
     }
-    double pasoEn (float px) const
+    double pasoEn (float px)
     {
         const auto t = getTextFromValue (getValue()); juce::Font f { juce::FontOptions (13.f) }; for (auto* c : getChildren()) if (auto* l = dynamic_cast<juce::Label*> (c)) f = l->getFont();
         const float todo = juce::GlyphArrangement::getStringWidth (f, t), entero = juce::GlyphArrangement::getStringWidth (f, t.upToFirstOccurrenceOf (".", false, false)); return px < ((float) getWidth() - todo) * 0.5f + entero ? 1.0 : 0.1;

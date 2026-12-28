@@ -87,7 +87,7 @@ inline const char* nombreQue (int q) { static const char* n[] { "Mando", "Volume
 inline String claveDe (juce::AudioProcessorParameter* p) { if (auto* h = dynamic_cast<juce::HostedAudioProcessorParameter*> (p)) return h->getParameterID(); return {}; }
 inline juce::AudioProcessorParameter* mandoDe (juce::AudioProcessor& p, const Destino& d)
 {
-    const auto& l = p.getParameters(); if (d.indice >= 0 && d.indice < l.size() && (d.clave.isEmpty() || claveDe (l[d.indice]) == d.clave)) return l[d.indice]; if (d.clave.isNotEmpty()) for (auto* x : l) if (claveDe (x) == d.clave) return x; return nullptr;
+    const auto& l = p.getParameters(); if (d.indice >= 0 && d.indice < l.size() && (d.clave.isEmpty() || claveDe (l[d.indice]) == d.clave)) return l[d.indice]; if (d.clave.isNotEmpty()) for (auto* x : l) if (const auto k = claveDe (x); k == d.clave || String (k.hashCode() & 0x7fffffff) == d.clave) return x; return nullptr; // el numero: como los nombraba el VST3 cuando el instrumento no venia dentro
 }
 // El recorrido de un fader, igual que en una mesa: arriba se afina mas
 inline float dbDeFader (float v) { return v <= 0.022f ? -60.f : juce::jlimit (-60.f, 6.f, 6.f + 40.f * std::log10 (v)); } inline float faderDeDb (float db) { return db <= -59.f ? 0.f : juce::jlimit (0.f, 1.f, std::pow (10.f, (db - 6.f) / 40.f)); }
@@ -134,6 +134,13 @@ inline bool notasPropias (Unidad& u, Pauta& s, bool callar)
     return false;
 }
 
+// Las canciones de cuando el instrumento era un VST3 aparte guardan su sonido envuelto en lo que anade el VST3
+inline juce::MemoryBlock sinEnvoltorio (const juce::MemoryBlock& m)
+{
+    auto x = juce::AudioProcessor::getXmlFromBinary (m.getData(), (int) m.getSize()); auto* k = x != nullptr ? x->getChildByName ("IComponent") : nullptr; juce::MemoryBlock b; if (k == nullptr || ! b.fromBase64Encoding (k->getAllSubText().trim())) return m;
+    const auto* d = static_cast<const char*> (b.getData()); const int n = (int) b.getSize(); for (int i = 0; i + 8 < juce::jmin (n, 4096); ++i) if (std::memcmp (d + i, "OlC1", 4) == 0 || std::memcmp (d + i, "VC2!", 4) == 0) return { d + i, (size_t) (n - i) }; return b;
+}
+
 inline juce::File carpetaOlimpo() { return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Olimpo"); }
 
 inline std::unique_ptr<juce::AudioProcessor> crearOlimpo (const juce::File& vst3); // el plugin Olimpo dentro del de escritorio, en Coleccion.h
@@ -144,7 +151,8 @@ struct Cargador
     juce::AudioPluginFormatManager formatos; juce::File carpeta = instalador::carpetaVst3();
     Cargador() { formatos.addFormat (new juce::VST3PluginFormat()); }
 
-    static bool incluido (const String& tipo) { return tipo == "hefesto" || tipo == "polytheist" || tipo == "hermes" || tipo == "dioniso" || tipo == "olimpo"; }
+    static bool incluido (const String& tipo) { return tipo == "hefesto" || tipo == "polytheist" || tipo == "hermes" || tipo == "dioniso" || tipo == "olimpo" || instrumento (tipo); }
+    static bool instrumento (const String& tipo) { return tipo == "zeus" || tipo == "synth-atenea" || tipo == "bajo-hades" || tipo == "retro-loki" || tipo == "apolo"; }
     bool disponible (const Producto& p) const { return p.propio ? ! p.malo : incluido (p.id) || instalador::mirar (carpeta, p).version.isNotEmpty(); }
 
     // Devuelve siempre una unidad; si no se pudo cargar queda vacia y "error" dice por que
@@ -156,6 +164,7 @@ struct Cargador
         else if (prod.id == "hermes") u->p = crearHermes();
         else if (prod.id == "dioniso") u->p = crearDioniso();
         else if (prod.id == "olimpo") u->p = crearOlimpo (carpeta);
+        else if (instrumento (prod.id)) u->p = crearInstrumento (prod.id);
         else if (prod.propio)
         {
             const auto f = propios::archivo (prod.id); if (! f.exists()) { error = prod.nombre + tx (prod.delPc() ? " ya no está instalado en este PC." : " ya no está en tu carpeta."); return u; }

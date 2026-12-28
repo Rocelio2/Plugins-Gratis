@@ -364,8 +364,8 @@ public:
     String idFicha() const { if (mirada.isNotEmpty()) return mirada; const auto u = elegida(); return u != nullptr ? u->tipo : String(); }
 
     //==== Escuchar
-    juce::MidiMessage mensaje (int n, float v) { const auto u = elegida(); const int canal = u != nullptr && u->midi > 0 ? u->midi : 1; return v > 0 ? juce::MidiMessage::noteOn (canal, n, v) : juce::MidiMessage::noteOff (canal, n); }
-    void enviar (int n, float v) { auto m = mensaje (n, v); m.setTimeStamp (juce::Time::getMillisecondCounterHiRes() * 0.001); e.motor.teclado.addMessageToQueue (m); }
+    juce::MidiMessage notaMidi (int n, float v) { const auto u = elegida(); const int canal = u != nullptr && u->midi > 0 ? u->midi : 1; return v > 0 ? juce::MidiMessage::noteOn (canal, n, v) : juce::MidiMessage::noteOff (canal, n); }
+    void enviar (int n, float v) { auto m = notaMidi (n, v); m.setTimeStamp (juce::Time::getMillisecondCounterHiRes() * 0.001); e.motor.teclado.addMessageToQueue (m); }
     struct Suceso { double ms; int nota; float vel; }; std::vector<Suceso> frase;
     // Unas notas que pegan con ese tipo de sonido. Con el DAW sonando no se toca nada encima
     void empezarFrase()
@@ -380,7 +380,7 @@ public:
             case cSolo: case cVientos: { const int n[] { 67, 72, 74, 76, 74, 79 }; const int d[] { 180, 180, 180, 360, 180, 900 }; double en = 0; for (int i = 0; i < 6; ++i) { pon (en, d[i] - 15, n[i], 0.8f); en += d[i]; } break; } default: pon (0, 1700, 60, 0.8f); break;
         }
         for (auto& s : frase) { while (s.nota < u->bajo && s.nota + 12 <= u->alto) s.nota += 12; while (s.nota > u->alto && s.nota - 12 >= u->bajo) s.nota -= 12; } // dentro de sus teclas
-        std::stable_sort (frase.begin(), frase.end(), [] (auto& a, auto& b) { return a.ms < b.ms || (a.ms == b.ms && a.vel < b.vel); }); std::vector<Motor::Suceso> s; for (auto& x : frase) s.push_back ({ x.ms * 0.001 + 0.06, mensaje (x.nota, x.vel) }); e.motor.tocarFrase (std::move (s)); // la lleva el sonido, no el reloj de la ventana
+        std::stable_sort (frase.begin(), frase.end(), [] (auto& a, auto& b) { return a.ms < b.ms || (a.ms == b.ms && a.vel < b.vel); }); std::vector<Motor::Suceso> s; for (auto& x : frase) s.push_back ({ x.ms * 0.001 + 0.06, notaMidi (x.nota, x.vel) }); e.motor.tocarFrase (std::move (s)); // la lleva el sonido, no el reloj de la ventana
     }
     void pararFrase() { if (frase.empty()) return; e.motor.tocarFrase ({}); std::set<int> n; for (auto& x : frase) n.insert (x.nota); frase.clear(); for (int x : n) enviar (x, 0); }
     void seguirFrase() { if (! frase.empty() && ! e.motor.conFrase()) frase.clear(); }

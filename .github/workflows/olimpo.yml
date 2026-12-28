@@ -2,7 +2,7 @@ name: Olimpo
 on:
   push:
     branches: ['**']
-    paths: ['Comun/*.h', 'Comun/idioma/**', 'Launcher/**', 'Hefesto/Source/**', 'Hermes/Source/**', 'Dioniso/Source/**', 'Polytheist/Source/**', 'Zeus/Source/Presets.h', 'SynthAtenea/Source/Presets.h', 'BajoHades/Source/Presets.h', 'Apolo/Source/Presets.h', 'RetroLoki/Source/Presets.h', '.github/workflows/olimpo.yml']
+    paths: ['Comun/*.h', 'Comun/idioma/**', 'Launcher/**', 'Hefesto/Source/**', 'Hermes/Source/**', 'Dioniso/Source/**', 'Polytheist/Source/**', 'Zeus/Source/**', 'SynthAtenea/Source/**', 'BajoHades/Source/**', 'Apolo/Source/**', 'RetroLoki/Source/**', '.github/workflows/olimpo.yml']
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

@@ -95,9 +95,9 @@ public:
         cambiar ([&] { for (auto& p : c.pistas) if (p->congelada == nullptr) for (auto& x : f) if (x.first == p->id) p->clips = x.second; }, false);
     }
 
-    static Producto elMismo() { Producto p; p.id = "olimpo"; p.nombre = "Olimpo"; p.codigo = "4f6c6939"; p.descripcion = tx ("Toda la biblioteca de sonidos en una pista: varios instrumentos a la vez, con sus efectos."); p.color = 0xffb8862b; return p; }
+    static Producto elMismo() { Producto p; p.id = "olimpo"; p.nombre = tx ("Biblioteca de sonidos"); p.codigo = "4f6c6939"; p.descripcion = tx ("Todos los sonidos de Olimpo en una pista: varios instrumentos a la vez, con sus efectos."); p.color = 0xffb8862b; return p; }
     // La lista de siempre y, en el escritorio, lo que hay en la carpeta del usuario
-    std::vector<Producto> todos (bool conMalos = false) const { auto v = catalogo.plugins; if (deEscritorio() && ! interior) v.push_back (elMismo()); if (carpeta != nullptr) for (auto& p : carpeta->lista) if (conMalos || ! p.malo) v.push_back (p); return v; }
+    std::vector<Producto> todos (bool conMalos = false) const { auto v = catalogo.plugins; if (deEscritorio() && ! interior) v.insert (v.begin(), elMismo()); if (carpeta != nullptr) for (auto& p : carpeta->lista) if (conMalos || ! p.malo) v.push_back (p); return v; }
     Producto producto (const String& id) const
     {
         for (auto& p : todos (true)) if (p.id == id) return p;
@@ -110,7 +110,7 @@ public:
         if (prod.id.isEmpty()) { auto u = std::make_shared<Unidad>(); u->tipo = tipo; u->nombre = tipo; u->estado = estado; return u; }
         String error; auto u = cargador.crear (prod, motor.frecuencia(), motor.tamano(), error); if (error.isNotEmpty()) aviso = error;
         if (u->falta()) { u->estado = estado; return u; }
-        if (estado.getSize() > 0) u->p->setStateInformation (estado.getData(), (int) estado.getSize());
+        if (estado.getSize() > 0) { const auto m = Cargador::instrumento (tipo) ? sinEnvoltorio (estado) : estado; u->p->setStateInformation (m.getData(), (int) m.getSize()); }
         if (tipo == "hefesto" && deEscritorio() && ! interior) if (auto* k = dynamic_cast<Cuaderno*> (u->p.get())) k->enCancion = [this, w = std::weak_ptr<Unidad> (u)] (std::vector<Nota> n, double largo) { const auto x = w.lock(); return x != nullptr ? ponerRitmo (*x, std::move (n), largo) : String(); };
         motor.prepararUnidad (*u); return u;
     }

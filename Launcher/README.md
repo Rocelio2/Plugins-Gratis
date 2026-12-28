@@ -35,7 +35,7 @@ El plugin se abre en inglés, y se cambia a español en **Más**. El cambio vale
 2. Haz clic en un sonido de la lista: suena una frase corta y sus instrumentos se abren como pestañas. Al elegir otro, las pestañas cambian.
 3. Tócalo con tu teclado MIDI, con las teclas de abajo o con las letras del ordenador.
 
-[Hefesto](../Hefesto) y [Dioniso](../Dioniso) ya vienen dentro. Los demás instrumentos tienen que estar instalados; si falta uno, Olimpo te ofrece descargarlo.
+Todos sus instrumentos ya vienen dentro: no hay que instalar nada más.
 
 ### Biblioteca
 
@@ -77,7 +77,7 @@ Si usaste el plugin con pistas, tu proyecto se abre con la vista de antes. El bo
 
 1. Elige una **plantilla** (reguetón, pop, videojuego de acción, relajada y más) o empieza en blanco.
 2. Arrastra un instrumento desde **VST**, a la derecha, hasta la canción: se crea su pista. Los que te falten están en **Descargar**.
-   **Olimpo** también está en esa lista: es el plugin entero, con su biblioteca, sus capas y sus pestañas, dentro de una pista.
+   La primera de la lista es la **Biblioteca de sonidos**: todos los sonidos de Olimpo, con sus capas y sus efectos, dentro de una pista. Viene de fábrica, como los demás instrumentos de Olimpo.
 3. Haz doble clic en la pista para escribir sus notas, o abre el **Piano roll**. Con las teclas **A S D F G H J K L** tocas la pista elegida.
 4. Pulsa la barra espaciadora o Enter para escuchar.
 5. Pulsa **Exportar**.
@@ -208,7 +208,7 @@ Olimpo is two things with the same name:
 3. Use **ADSR** to change the instrument's envelope, and the six macro knobs for the overall sound.
 4. Press **Effects** to open Polytheist. Hermes, for voices, is in the instrument list.
 
-[Hefesto](../Hefesto) and [Dioniso](../Dioniso) are built in. The other instruments must be installed; if one is missing, Olimpo offers to download it.
+All its instruments are built in: there is nothing else to install.
 
 **The Windows program**
 

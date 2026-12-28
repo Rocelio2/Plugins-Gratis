@@ -3,6 +3,7 @@
 #include <memory>
 #include "../../Comun/Base.h"
 
+std::unique_ptr<juce::AudioProcessor> crearInstrumento (const juce::String& id); // Zeus, Synth Atenea, Bajo Hades, Retro Loki y Apolo, en Instrumentos.cpp
 std::unique_ptr<juce::AudioProcessor> crearHermes(); // Hermes entero, en Hermes.cpp
 std::unique_ptr<juce::AudioProcessor> crearDioniso(); // Dioniso con su piano roll, en Dioniso.cpp
 bool dionisoPonerAudio (juce::AudioProcessor&, const juce::File&); // para trocear un audio desde el explorador
