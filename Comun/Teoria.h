@@ -56,7 +56,7 @@ inline const std::vector<Escala>& escalas()
     { "Frigia", "Modos", { 0,1,3,5,7,8,10 }, "Frigia", "Oscura, tensa, amenazante.",
       "La b2, a un semitono de la raíz, crea peligro inmediato. Úsala en riffs graves e insistentes. Con poco basta: raíz, b2 y b3.",
       "b2 cayendo en la raíz.", "Muchos acordes: funciona mejor casi sin moverse de la raíz.", "Trap, drill, metal, techno, flamenco",
-      { { "Amenaza", "1 2 1 2", "El bII es su acorde estrella." }, { "Caída", "4 3 2 1", "Descenso con aire andaluz." } } },
+      { { "Amenaza", "1 2 1 2", "El bII es su acorde estrella." }, { "Caída libre", "4 3 2 1", "Descenso con aire andaluz." } } },
     { "Lidia", "Modos", { 0,2,4,6,7,9,11 }, "Lidia", "Flotante, mágica, de asombro.",
       "Es la mayor con la 4 subida, así que desaparece la nota que chocaba. Da sensación de volar o descubrir algo. Mantén un bajo fijo en la raíz y mueve los acordes encima.",
       "La #4 sobre el acorde I.", "Un V-I muy marcado: devuelve el oído a la mayor normal.", "Cine, videojuegos, ambient, synthwave, dream pop",

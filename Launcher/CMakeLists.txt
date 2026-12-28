@@ -12,6 +12,7 @@ FetchContent_Declare(JUCE
     GIT_TAG 8.0.4
     GIT_SHALLOW ON)
 FetchContent_MakeAvailable(JUCE)
+include(${CMAKE_CURRENT_LIST_DIR}/../Comun/idioma/idioma.cmake)
 
 # La imagen de cada tarjeta es la captura de su plugin
 set(IMAGENES)

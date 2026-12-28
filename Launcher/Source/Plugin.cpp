@@ -22,6 +22,7 @@ public:
     {
         if (esOrden()) { setApplicationReturnValue (instalador::ejecutar (getCommandLineParameterArray(), instalador::carpetaVst3())); quit(); return; }
         if (esMirar()) { setApplicationReturnValue (olimpo::propios::mirar (getCommandLineParameterArray())); quit(); return; }
+        juce::Idioma::deFabrica (juce::SystemStats::getUserLanguage().startsWithIgnoreCase ("es")); // sin elegir otro, el de Windows
         olimpo::propios::raiz() = olimpo::propios::carpeta(); // antes de abrir la cancion anterior, que puede usar plugins de ahi
         auto* t = new juce::LocalisedStrings (juce::String::fromUTF8 ("language: Spanish\n\n\"Output:\" = \"Salida:\"\n\"Input:\" = \"Entrada:\"\n\"Device:\" = \"Aparato:\"\n\"Audio device type:\" = \"Tipo de sonido:\"\n\"Sample rate:\" = \"Frecuencia:\"\n\"Audio buffer size:\" = \"Memoria de audio:\"\n\"Active MIDI inputs:\" = \"Teclados MIDI:\"\n\"MIDI inputs\" = \"Teclados MIDI\"\n\"Test\" = \"Probar\"\n\"Audio/MIDI Settings\" = \"Salida y MIDI\"\n\"Show advanced settings...\" = \"Más opciones...\"\n\"(No MIDI inputs available)\" = \"(Ningún teclado conectado)\"\n\"Active output channels:\" = \"Canales de salida:\"\n\"Options\" = \"Opciones\"\n"), false); juce::LocalisedStrings::setCurrentMappings (t);
         ventana = std::make_unique<juce::StandaloneFilterWindow> ("Olimpo", juce::Colour (0xff1b1816), std::make_unique<juce::StandalonePluginHolder> (ajustes.getUserSettings(), false, juce::String(), nullptr, juce::Array<juce::StandalonePluginHolder::PluginInOuts>(), true));

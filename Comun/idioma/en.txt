@@ -1,0 +1,3540 @@
+Centro	Center
+Izq	Left
+Der	Right
+Pauta	Pattern
+Congelados	Frozen
+Congelar	Freeze
+Escribe notas aquí mismo	Write notes right here
+Escucha tus notas en bucle	Hear your notes in a loop
+Grabar	Record
+Apunta lo que toques con tu teclado mientras suena	Captures what you play on your keyboard while it runs
+Suena con la canción	Play with the song
+Enciéndelo para que estas notas suenen al darle a reproducir en tu DAW	Turn it on so these notes sound when you press play in your DAW
+Convierte tus notas en un archivo de audio para arrastrarlo a una pista	Turns your notes into an audio file you can drag to a track
+Compás	Time sig.
+compás	bar
+compases	bars
+Cuánto dura antes de repetirse	How long it lasts before repeating
+Notas	Notes
+El piano roll queda callado para que no suene doble. Enciéndelo con «Suena con la canción».	The piano roll goes quiet so it doesn't sound twice. Turn it on with "Play with the song".
+Escribe primero algunas notas en el piano roll.	Write some notes in the piano roll first.
+Congelando...	Freezing...
+Listo: arrastra «Audio» a una pista.	Done: drag "Audio" to a track.
+No se pudo congelar.	Couldn't freeze.
+Con el DAW	With the DAW
+Parar	Stop
+Lo pone tu DAW	Set by your DAW
+Arrastra o haz doble clic para escribirlo	Drag or double-click to type it
+Congela primero y luego arrastra el audio a tu pista	Freeze first, then drag the audio to your track
+Arrastra las notas (MIDI) a una pista de tu DAW o de Olimpo	Drag the notes (MIDI) to a track in your DAW or in Olimpo
+1/2 tresillo	1/2 triplet
+1/4 puntillo	1/4 dotted
+1/4 tresillo	1/4 triplet
+1/8 puntillo	1/8 dotted
+1/8 tresillo	1/8 triplet
+1/16 tresillo	1/16 triplet
+1/32 tresillo	1/32 triplet
+Clásicas	Classic
+Sube	Up
+Baja	Down
+Sube y baja	Up and down
+Baja y sube	Down and up
+De fuera a dentro	Outside in
+De dentro a fuera	Inside out
+Bajo fijo	Fixed bass
+Al azar	Random
+Con acordes	With chords
+Acorde repetido	Repeated chord
+Dibujos	Patterns
+A saltos	Skipping
+Escalera que sube	Rising staircase
+Escalera que baja	Falling staircase
+Cada nota dos veces	Each note twice
+Agudo fijo	Fixed high note
+Piano clásico	Classical piano
+Con salto de octava	With octave jump
+Notas de dos en dos	Two notes at a time
+Con ritmo	With rhythm
+Galope	Gallop
+Tres, tres, dos	Three, three, two
+Con silencios	With rests
+A contratiempo	Offbeat
+Ráfagas	Bursts
+Vals: bajo y dos acordes	Waltz: bass and two chords
+Bajo y acorde	Bass and chord
+Acorde a cortes	Chopped chord
+Al azar con silencios	Random with rests
+falta el nombre de una forma	a shape name is missing
+Bajo	Bass
+Negras	Quarter notes
+Corcheas seguidas	Straight eighths
+Reguetón	Reggaeton
+Reguetón profundo	Deep reggaeton
+House, a contratiempo	House, offbeat
+Octavas disco	Disco octaves
+Techno rodante	Rolling techno
+Galope synthwave	Synthwave gallop
+Funk con slap	Slap funk
+Caminante	Walking
+Balada	Ballad
+Acordes	Chords
+Largos	Long
+Balada en corcheas	Eighth-note ballad
+Trance con cortes	Gated trance
+Funk cortado	Choppy funk
+Melodía	Melody
+Arpegio suave	Soft arpeggio
+Caja de música	Music box
+Tresillo cantado	Singing triplet
+Semicorcheas de sinte	Synth sixteenths
+Preguntas y respuestas	Question and answer
+Latino	Latin
+Reguetón con más caja	Reggaeton with more snare
+Dembow rápido	Fast dembow
+Electrónica	Electronic
+Dubstep, medio tiempo	Dubstep, half time
+Urbano	Urban
+Trap con redobles	Trap with rolls
+Banda	Band
+Rock, medio tiempo	Rock, half time
+Balada de los 80	80s ballad
+Subir	Rise
+Bajar	Fall
+Subir y bajar	Rise and fall
+Olas	Waves
+Bombeo (como un sidechain)	Pumping (like a sidechain)
+Escalones	Steps
+Cortes rápidos	Fast cuts
+Fuerza	Velocity
+Otra vez	Again
+Cambiar el azar	New random
+Volver a los acordes	Back to the chords
+Cambiando el arpegio que ya tenías	Changing the arpeggio you already had
+Tus acordes quedan guardados: puedes volver siempre	Your chords are kept: you can always go back
+Orden	Order
+Velocidad	Speed
+Octavas	Octaves
+Largo	Length
+Tiempo	Time
+En todas las notas	On all notes
+En las notas elegidas	On the selected notes
+Notas sueltas	Single notes
+Elige un acorde y cada clic lo pondrá completo	Choose a chord and each click will place it whole
+División de la rejilla	Grid division
+Las notas nuevas y las que tocas con el teclado caen siempre dentro de la escala	New notes and the ones you play on the keyboard always stay in the scale
+Toca los acordes nota a nota. Si ya hay un arpegio, lo cambia o vuelve a los acordes. Elige una de sus notas para cambiar solo ese	Plays the chords note by note. If there is already an arpeggio, it changes it or goes back to the chords. Select one of its notes to change only that one
+Ritmos ya hechos, arpegio, azar, cuadrar y corregir a la escala	Ready-made rhythms, arpeggio, random, quantize and fix to scale
+Lápiz	Pencil
+Elegir	Choose
+Borrar	Delete
+Cortar	Cut
+Clic: poner una nota. Arrastra para moverla y su borde para alargarla. Clic derecho: borrar. Con Mayús arrastras una copia	Click: place a note. Drag to move it, or its edge to stretch it. Right-click: delete. With Shift you drag a copy
+Arrastra un cuadro para elegir varias notas	Drag a box to select several notes
+Pasa por encima de las notas para borrarlas	Pass over the notes to delete them
+Clic en una nota para partirla en dos	Click a note to split it in two
+Toca con el teclado del ordenador: A S D F G H J K L. Con Z y X cambias de octava	Play with the computer keyboard: A S D F G H J K L. Z and X change octave
+Teclas, octava	Keys, octave
+Escribe primero algunas notas.	Write some notes first.
+Escribe primero un acorde: el arpegio lo toca nota a nota.	Write a chord first: the arpeggio plays it note by note.
+Ritmos ya hechos	Ready-made rhythms
+Cambiar el arpegio...	Change the arpeggio...
+Arpegio...	Arpeggio...
+Quitar el arpegio y volver a los acordes	Remove the arpeggio and go back to the chords
+Juntar en un acorde por compás	Join into one chord per bar
+Azar...	Random...
+Cuadrar a la rejilla	Quantize to the grid
+Corregir a la escala	Fix to scale
+Duplicar   (Ctrl+D)	Duplicate   (Ctrl+D)
+Cambiar arpegio	Change arpeggio
+Arpegio	Arpeggio
+Solo la escala	Scale only
+Herramientas	Tools
+Do	C
+Do#	C#
+Re	D
+Re#	D#
+Mi	E
+Fa	F
+Fa#	F#
+Sol	G
+Sol#	G#
+La	A
+La#	A#
+Si	B
+Mayor	Major
+Básicas	Basic
+Alegre, clara y estable. Es la referencia con la que se comparan todas las demás.	Happy, clear and stable. It is the reference every other scale is compared to.
+Úsala cuando la canción deba sentirse abierta, optimista o heroica. Las notas 1, 3 y 5 son puntos de descanso: termina ahí las frases. Las notas 2, 4, 6 y 7 son de paso y piden moverse. Para una melodía fácil de recordar, avanza por notas vecinas y guarda un solo salto grande para el momento importante.	Use it when the song should feel open, optimistic or heroic. Notes 1, 3 and 5 are resting points: end phrases there. Notes 2, 4, 6 and 7 are passing notes and want to move. For an easy-to-remember melody, move by neighbouring notes and save a single big jump for the important moment.
+La 7 está a un semitono de la raíz y tira hacia ella: ponla justo antes de volver a casa.	The 7 is one semitone from the root and pulls towards it: place it right before coming home.
+La 4 sostenida sobre el acorde I choca con su 3. Úsala de paso o resuélvela bajando a la 3.	The 4 held over the I chord clashes with its 3. Use it in passing or resolve it down to the 3.
+Pop, rock, house, gospel, country, infantil, cine	Pop, rock, house, gospel, country, kids' music, film
+Pop universal	Universal pop
+La más usada del pop. Funciona en estrofa y en estribillo.	The most used in pop. Works in verse and chorus.
+Años 50	The fifties
+Dulce y nostálgica.	Sweet and nostalgic.
+Jazz básico	Basic jazz
+Tensión y descanso completos. Sirve para cerrar cualquier sección.	Full tension and release. Good for closing any section.
+Emotiva	Emotional
+Empieza lejos de casa: ideal para un estribillo que levanta.	It starts away from home: ideal for a chorus that lifts.
+Canon	Canon
+Larga y ceremonial, con un bajo que baja casi por pasos.	Long and ceremonial, with a bass that falls almost step by step.
+Menor natural	Natural minor
+Triste, seria o íntima, sin llegar a ser dramática.	Sad, serious or intimate, without getting dramatic.
+Es la menor de partida para casi toda la música moderna. Apóyate en 1, b3 y 5. La b6 da el suspiro melancólico y la b7 suena suave porque no obliga a volver a la raíz: por eso sirve para bucles que giran sin fin.	It is the starting minor for nearly all modern music. Lean on 1, b3 and 5. The b6 gives the melancholic sigh and the b7 sounds soft because it doesn't force a return to the root: that is why it suits endless loops.
+La b6 bajando a la 5 es el gesto más triste de la escala.	The b6 falling to the 5 is the saddest gesture in the scale.
+Si el final te suena flojo, cambia a la menor armónica solo en el acorde V.	If the ending sounds weak, switch to harmonic minor only on the V chord.
+Reguetón, trap, pop, rock, techno, lo-fi, EDM	Reggaeton, trap, pop, rock, techno, lo-fi, EDM
+Himno menor	Minor anthem
+La versión oscura del pop universal.	The dark version of universal pop.
+Descenso	Descent
+Movimiento de rock y electrónica: fuerte y sencillo.	A rock and electronic move: strong and simple.
+Vuelta corta, deja mucho sitio a la voz.	A short loop that leaves plenty of room for the voice.
+Melancólica	Melancholic
+El iv suaviza y el v menor deja la frase abierta.	The iv softens and the minor v leaves the phrase open.
+Sube hacia la raíz y se queda: perfecta para un drop.	It climbs to the root and stays: perfect for a drop.
+Menor armónica	Harmonic minor
+Dramática, clásica, con un punto oriental.	Dramatic, classical, with an eastern touch.
+Es la menor natural con la 7 subida. Existe para que el acorde V sea mayor y empuje con fuerza hacia la raíz. Úsala en finales de frase, puentes tensos y solos con carácter.	It is natural minor with a raised 7. It exists so the V chord is major and pushes hard towards the root. Use it in phrase endings, tense bridges and solos with character.
+El salto de b6 a 7 es su firma: enséñalo entero si quieres sonar exótico.	The jump from b6 to 7 is its signature: show it whole if you want to sound exotic.
+Si toda la melodía usa ese salto, cansa. Combínala con la menor natural en los tramos tranquilos.	If the whole melody uses that jump, it gets tiring. Combine it with natural minor in the calm parts.
+Clásica, metal, tango, flamenco, balcánica, trap oscuro	Classical, metal, tango, flamenco, Balkan, dark trap
+Cadencia clásica	Classical cadence
+La forma más firme de cerrar en menor.	The firmest way to close in minor.
+Crece hasta un V que exige volver.	It grows up to a V that demands a return.
+Jazz menor	Minor jazz
+El ii-V-i, base del jazz en menor.	The ii-V-i, the basis of jazz in minor.
+Menor melódica	Melodic minor
+Menor, pero elegante y luminosa por arriba.	Minor, but elegant and bright on top.
+Sube la 6 y la 7 para que la melodía llegue a la raíz sin el salto raro de la armónica. En la música clásica se usa al subir y se vuelve a la natural al bajar. En jazz se usa igual en los dos sentidos.	It raises the 6 and 7 so the melody reaches the root without the odd jump of harmonic minor. Classical music uses it going up and returns to natural going down. Jazz uses it the same both ways.
+La 6 mayor sobre un acorde menor: sofisticada, de cine negro.	The major 6 over a minor chord: sophisticated, film noir.
+Necesita acordes que la acompañen. Sobre un bucle menor de pop la 6 mayor puede parecer un error.	It needs chords that support it. Over a minor pop loop the major 6 can sound like a mistake.
+Jazz, bossa nova, cine, neo soul	Jazz, bossa nova, film, neo soul
+Cine negro	Film noir
+Un IV mayor dentro de un tono menor.	A major IV inside a minor key.
+Paseo	Stroll
+Fluida, buena para líneas de bajo que caminan.	Fluid, good for walking bass lines.
+Pentatónica mayor	Major pentatonic
+Pentatónicas y blues	Pentatonics and blues
+Abierta, amable. Es casi imposible fallar una nota.	Open, friendly. It is almost impossible to hit a wrong note.
+Es la mayor sin las dos notas que chocan. Úsala para melodías pegadizas, solos rápidos y para improvisar sin miedo: cualquier nota encaja con casi todos los acordes del tono.	It is major without the two notes that clash. Use it for catchy melodies, fast solos and fearless improvising: any note fits almost every chord in the key.
+La 6 y la 2 dan el aire campestre y soul.	The 6 and the 2 give the country and soul feel.
+Sin semitonos no hay mucha tensión: si suena plana, añade la 4 o la 7 de paso.	Without semitones there is little tension: if it sounds flat, add the 4 or the 7 in passing.
+Country, pop, soul, folk, música asiática	Country, pop, soul, folk, Asian music
+Soul feliz	Happy soul
+Rueda clásica, se repite sin cansar.	A classic loop that never gets old.
+Campo	Countryside
+Directa, para melodías que se cantan.	Direct, for melodies people sing.
+Pentatónica menor	Minor pentatonic
+Directa, con fuerza y algo de calle.	Direct, strong and a bit street.
+Es la escala más útil para riffs, bajos y solos. Repite un dibujo corto de 3 o 4 notas y cambia solo el final. En el funk, juega con la raíz, la b7 y la octava.	It is the most useful scale for riffs, basses and solos. Repeat a short 3 or 4 note pattern and change only the ending. In funk, play with the root, the b7 and the octave.
+De b7 a raíz: el movimiento que hace que un bajo camine.	From b7 to root: the move that makes a bass walk.
+Subir y bajar la escala entera suena a ejercicio. Deja silencios.	Running the whole scale up and down sounds like an exercise. Leave silences.
+Deja espacio a un bajo protagonista.	Leaves room for a lead bass.
+Rock menor	Minor rock
+Empuja hacia delante sin descanso.	Pushes forward without rest.
+Áspera y expresiva.	Rough and expressive.
+Es la pentatónica menor más la nota blue (b5). Esa nota no es para quedarse: resbala desde la 4 o hacia la 5. Funciona incluso encima de acordes mayores con séptima; ese roce es el sonido del blues.	It is minor pentatonic plus the blue note (b5). That note is not for staying on: it slides from the 4 or into the 5. It even works over major seventh chords; that friction is the sound of the blues.
+La b5 breve, con prisa por llegar a la 5.	The b5 kept short, in a hurry to reach the 5.
+Mantener la b5 larga sobre un acorde estable.	Holding the b5 long over a stable chord.
+Vuelta menor	Minor turnaround
+Ocho compases con sabor a blues menor.	Eight bars with a minor blues flavour.
+Para tocar encima sin parar.	To play over forever.
+Blues mayor	Major blues
+Sonriente y pícara.	Smiling and cheeky.
+Pentatónica mayor con la b3 de paso hacia la 3. Perfecta para pianos de gospel, metales de funk y solos alegres con algo de barro.	Major pentatonic with the b3 passing to the 3. Perfect for gospel piano, funk horns and happy solos with some dirt.
+b3 resbalando a 3: un gesto que suena a gospel al instante.	b3 sliding to 3: a gesture that sounds like gospel instantly.
+Descansar en la b3 sobre el acorde I.	Resting on the b3 over the I chord.
+Llena los huecos con respuestas cortas.	Fill the gaps with short answers.
+Rueda	Wheel
+Para solos juguetones.	For playful solos.
+Dórica	Dorian
+Modos	Modes
+Menor con luz: tranquila, con swing.	Minor with light: calm, with swing.
+Es la menor natural con la 6 subida. Ideal para grooves largos sobre uno o dos acordes. Alterna i con IV mayor y ya tienes funk o deep house. Haz que la 6 se oiga: es lo que la distingue.	It is natural minor with a raised 6. Ideal for long grooves over one or two chords. Alternate i with a major IV and you have funk or deep house. Let the 6 be heard: it is what sets it apart.
+La 6 mayor, sobre todo encima del acorde IV.	The major 6, especially over the IV chord.
+Usar b6 en el acompañamiento: borra el color dórico.	Using b6 in the accompaniment: it erases the Dorian colour.
+Funk eterno	Endless funk
+Dos acordes y todo el groove del mundo.	Two chords and all the groove in the world.
+Acordes con séptima que respiran.	Seventh chords that breathe.
+Menor que no se pone triste.	Minor that doesn't get sad.
+Frigia	Phrygian
+Oscura, tensa, amenazante.	Dark, tense, threatening.
+La b2, a un semitono de la raíz, crea peligro inmediato. Úsala en riffs graves e insistentes. Con poco basta: raíz, b2 y b3.	The b2, one semitone from the root, creates instant danger. Use it in low, insistent riffs. A little is enough: root, b2 and b3.
+b2 cayendo en la raíz.	b2 falling to the root.
+Muchos acordes: funciona mejor casi sin moverse de la raíz.	Many chords: it works better barely moving from the root.
+Amenaza	Threat
+El bII es su acorde estrella.	The bII is its star chord.
+Caída	Decay
+Descenso con aire andaluz.	A descent with an Andalusian feel.
+Lidia	Lydian
+Flotante, mágica, de asombro.	Floating, magical, full of wonder.
+Es la mayor con la 4 subida, así que desaparece la nota que chocaba. Da sensación de volar o descubrir algo. Mantén un bajo fijo en la raíz y mueve los acordes encima.	It is major with a raised 4, so the clashing note disappears. It feels like flying or discovering something. Keep a fixed bass on the root and move the chords above.
+La #4 sobre el acorde I.	The #4 over the I chord.
+Un V-I muy marcado: devuelve el oído a la mayor normal.	A very strong V-I: it takes the ear back to normal major.
+Cine, videojuegos, ambient, synthwave, dream pop	Film, video games, ambient, synthwave, dream pop
+Asombro	Wonder
+I y II mayores: el sonido del cielo.	Major I and II: the sound of the sky.
+Viaje	Journey
+Mantén el mismo bajo todo el rato.	Keep the same bass all the time.
+Mixolidia	Mixolydian
+Alegre pero terrenal, con actitud.	Happy but earthy, with attitude.
+Es la mayor con la 7 bajada. No tira hacia casa, por eso sirve para bucles festivos y para tocar sobre un acorde con séptima sin resolverlo.	It is major with a lowered 7. It doesn't pull home, so it suits festive loops and playing over a seventh chord without resolving it.
+La b7, en el bajo o en la melodía.	The b7, in the bass or the melody.
+La 7 mayor: suena a nota equivocada en este contexto.	The major 7: it sounds like a wrong note here.
+Funk, rock clásico, blues, música celta, afrobeat	Funk, classic rock, blues, Celtic music, afrobeat
+Rock clásico	Classic rock
+Tres acordes mayores con mucha pegada.	Three major chords with a lot of punch.
+Un solo acorde con séptima puede llenar toda la parte.	A single seventh chord can fill the whole part.
+Locria	Locrian
+Inestable, enferma, sin suelo.	Unstable, sick, groundless.
+Su quinta está bajada, así que ni el acorde de raíz descansa. Úsala a ratos, para tensión pura o riffs extremos.	Its fifth is lowered, so not even the root chord rests. Use it now and then, for pure tension or extreme riffs.
+La b5 insistente contra la raíz.	The insistent b5 against the root.
+Pretender que una canción entera descanse aquí.	Expecting a whole song to rest here.
+Metal extremo, terror, experimental	Extreme metal, horror, experimental
+Tensión	Tension
+Mejor corta y como transición.	Better short and as a transition.
+Frigia dominante	Phrygian dominant
+Del mundo	World
+Pasional, española y oriental a la vez.	Passionate, Spanish and eastern at once.
+Quinto modo de la menor armónica: b2 con 3 mayor. Brilla sobre un acorde mayor fijo. El hueco de b2 a 3 es lo que la hace reconocible.	Fifth mode of harmonic minor: b2 with a major 3. It shines over a fixed major chord. The gap from b2 to 3 is what makes it recognisable.
+El giro 3, b2, 1.	The 3, b2, 1 turn.
+Mezclarla con acordes del tono mayor normal.	Mixing it with chords from the normal major key.
+Flamenco, metal, árabe, psytrance, trap	Flamenco, metal, Arabic, psytrance, trap
+Andaluza	Andalusian
+Descenso que termina en acorde mayor.	A descent that ends on a major chord.
+Danza	Dance
+Para bases de percusión marcadas.	For strong percussion beats.
+Doble armónica	Double harmonic
+Muy exótica, solemne.	Very exotic, solemn.
+Tiene dos saltos de tono y medio. Sirve para melodías principales con personalidad sobre un bajo fijo. Adórnala con notas rápidas vecinas.	It has two jumps of a tone and a half. Good for lead melodies with personality over a fixed bass. Decorate it with fast neighbouring notes.
+1, b2, 3: tres notas y ya se reconoce.	1, b2, 3: three notes and you recognise it.
+Llenarla de acordes: con una nota de bajo sostenida gana mucho.	Filling it with chords: with one held bass note it gains a lot.
+Árabe, balcánica, surf rock, cine de aventuras	Arabic, Balkan, surf rock, adventure films
+Misterio	Mystery
+Dos acordes mayores a un semitono.	Two major chords a semitone apart.
+Húngara menor	Hungarian minor
+Gitana, teatral y tensa.	Theatrical and tense, Eastern European.
+Menor armónica con la 4 subida. Muy expresiva para violines, plomos y melodías de villano.	Harmonic minor with a raised 4. Very expressive for violins, leads and villain melodies.
+b3, #4, 5 seguidas.	b3, #4, 5 in a row.
+Acompañarla con un iv menor normal: la #4 chocará.	Backing it with a normal minor iv: the #4 will clash.
+Centroeuropea, metal, cine de terror y vampiros	Central European, metal, horror and vampire films
+Villano	Villain
+Marcha oscura.	Dark march.
+Japonesa hirajoshi	Japanese hirajoshi
+Delicada, melancólica y espaciosa.	Delicate, melancholic and spacious.
+Cinco notas con saltos grandes. Toca pocas notas y deja que resuenen. Queda muy bien en campanas, cuerdas pulsadas y plomos suaves.	Five notes with big jumps. Play few notes and let them ring. Lovely on bells, plucked strings and soft leads.
+El semitono 2-b3 y el semitono 5-b6.	The 2-b3 semitone and the 5-b6 semitone.
+Tocar rápido y sin silencios.	Playing fast and without silences.
+Tradicional japonesa, lo-fi, ambient, trap melódico	Traditional Japanese, lo-fi, ambient, melodic trap
+Jardín	Garden
+Acordes largos y pocos golpes.	Long chords and few hits.
+Japonesa in sen	Japanese in sen
+Misteriosa, casi inmóvil.	Mysterious, almost still.
+No tiene tercera, por eso no es alegre ni triste. Perfecta para introducciones y paisajes sobre una nota grave.	It has no third, so it is neither happy nor sad. Perfect for intros and landscapes over a low note.
+La b2 suave, como una sombra.	The soft b2, like a shadow.
+Forzarla sobre acordes mayores.	Forcing it over major chords.
+Ambient, cine, meditación	Ambient, film, meditation
+Niebla	Fog
+Notas largas con mucha reverb.	Long notes with lots of reverb.
+Bebop dominante	Dominant bebop
+Color y jazz	Colour and jazz
+Fluida, conversadora.	Fluid, talkative.
+Añade una nota de paso para que, tocando en corcheas, las notas del acorde caigan siempre en los tiempos fuertes. Úsala bajando desde la raíz.	It adds a passing note so that, playing eighths, the chord notes always land on strong beats. Use it going down from the root.
+Las dos séptimas seguidas, de paso.	The two sevenths in a row, in passing.
+Parar la frase en la 7 mayor.	Stopping the phrase on the major 7.
+Vuelta	Turnaround
+Donde más luce es sobre el V.	It shines most over the V.
+Tonos enteros	Whole tone
+De sueño, sin dirección.	Dreamlike, directionless.
+Todas las distancias son iguales, así que nada pesa más que lo demás. Úsala un momento: transiciones, recuerdos, efectos de caída.	All distances are equal, so nothing weighs more than the rest. Use it for a moment: transitions, memories, falling effects.
+Subidas rápidas de arpa o campana.	Fast harp or bell runs.
+Una sección larga: el oído se pierde.	A long section: the ear gets lost.
+Cine, impresionismo, jazz	Film, impressionism, jazz
+Sueño	Dream
+Acordes aumentados que suben por tonos.	Augmented chords rising by tones.
+Disminuida	Diminished
+Suspense mecánico.	Mechanical suspense.
+Alterna tono y semitono. Los dibujos se repiten cada tres semitonos: mueve cualquier idea +3 y sigue encajando. Úsala sobre acordes disminuidos.	It alternates tone and semitone. Patterns repeat every three semitones: move any idea +3 and it still fits. Use it over diminished chords.
+Repetir una frase subiendo de 3 en 3 semitonos.	Repeating a phrase up 3 semitones at a time.
+Usarla sobre acordes tranquilos.	Using it over calm chords.
+Jazz, terror, metal, música clásica moderna	Jazz, horror, metal, modern classical music
+Escalera	Staircase
+Cuatro disminuidos seguidos, tensión creciente.	Four diminished chords in a row, growing tension.
+Cromática	Chromatic
+Todas las notas: libre, sin color propio.	All the notes: free, with no colour of its own.
+No se usa como tono sino como pegamento: rellena huecos entre notas de otra escala. Una nota cromática suena bien si dura poco y llega a una buena.	It is not used as a key but as glue: it fills gaps between notes of another scale. A chromatic note sounds good if it is short and lands on a good one.
+Llegar a una nota importante desde un semitono por debajo.	Reaching an important note from a semitone below.
+Caer en notas al azar en los tiempos fuertes.	Landing on random notes on the strong beats.
+Transiciones, bajos de jazz, efectos	Transitions, jazz basses, effects
+Libre	Free
+Acordes mayores normales; el cromatismo va en la melodía.	Normal major chords; the chromaticism goes in the melody.
+Quinta	Fifth
+Básicos	Basic
+Neutro y potente: ni alegre ni triste.	Neutral and powerful: neither happy nor sad.
+Con distorsión, donde los acordes completos se embarran. También para doblar un bajo.	With distortion, where full chords get muddy. Also for doubling a bass.
+Añade la octava para darle más cuerpo.	Add the octave to give it more body.
+Estable y luminoso.	Stable and bright.
+Es el punto de llegada por excelencia. Sirve en cualquier estilo.	It is the arrival point par excellence. Works in any style.
+Si suena infantil, abre las notas: pon la 3 una octava más arriba.	If it sounds childish, spread the notes: put the 3 an octave higher.
+Menor	Minor
+Estable y sombrío.	Stable and sombre.
+Base de casi toda la música urbana y electrónica.	The basis of almost all urban and electronic music.
+En graves suena turbio: tócalo de Do3 hacia arriba.	It sounds murky down low: play it from C3 up.
+Disminuido	Diminished
+Tenso, incómodo.	Tense, uncomfortable.
+De paso entre dos acordes separados por un tono.	Passing between two chords a tone apart.
+Resuélvelo subiendo un semitono.	Resolve it up a semitone.
+Aumentado	Augmented
+Suspendido, extraño.	Suspended, strange.
+Entre un acorde mayor y el siguiente, para dar impulso.	Between one major chord and the next, to give momentum.
+Mueve solo la quinta: 5, #5, 6. La línea se canta sola.	Move only the fifth: 5, #5, 6. The line sings itself.
+Suspendidos y añadidos	Suspended and added
+Abierto, moderno.	Open, modern.
+Sustituye a mayores y menores cuando no quieras definir el ánimo.	Replaces majors and minors when you don't want to set the mood.
+Muy bueno para capas largas y arpegios.	Very good for long layers and arpeggios.
+Espera algo.	It waits for something.
+Justo antes del mismo acorde en mayor.	Right before the same chord in major.
+Retrasa la resolución uno o dos tiempos y ganarás emoción.	Delay the resolution one or two beats and you will gain emotion.
+Séptima suspendida	Suspended seventh
+Tensión blanda.	Soft tension.
+En lugar del V7 cuando ese suena demasiado clásico.	Instead of the V7 when that sounds too classical.
+Muy usado en house y neo soul.	Widely used in house and neo soul.
+Novena añadida	Added ninth
+Mayor con brillo.	Major with sparkle.
+Para dar aire a un pop sencillo sin volverlo jazz.	To give air to simple pop without making it jazz.
+Pon la 9 arriba del todo.	Put the 9 at the very top.
+Menor con novena añadida	Minor with added ninth
+Triste y bonito.	Sad and pretty.
+Baladas, lo-fi y trap melódico.	Ballads, lo-fi and melodic trap.
+El roce entre 2 y b3 es parte de su encanto.	The rub between 2 and b3 is part of its charm.
+Sexta	Sixth
+Retro y amable.	Retro and friendly.
+Final de canción swing o bossa.	Ending of a swing or bossa song.
+Sustituye al mayor con séptima si la melodía está en la raíz.	Replaces the major seventh if the melody is on the root.
+Menor sexta	Minor sixth
+De cine negro.	Film noir.
+Como i en tonos menores elegantes.	As i in elegant minor keys.
+Encaja con la escala dórica y la menor melódica.	It fits the Dorian scale and melodic minor.
+Mayor séptima	Major seventh
+Séptimas	Sevenths
+Cálido, soñador.	Warm, dreamy.
+Grados I y IV en mayor. Básico en lo-fi, house y bossa.	Degrees I and IV in major. Essential in lo-fi, house and bossa.
+Evita la raíz en la melodía: choca con la 7.	Avoid the root in the melody: it clashes with the 7.
+Séptima (dominante)	Seventh (dominant)
+Pide moverse.	It wants to move.
+Grado V. En blues y funk también puede ser el acorde de casa.	Degree V. In blues and funk it can also be the home chord.
+Resuelve una quinta por debajo: Sol7 va a Do.	It resolves a fifth below: G7 goes to C.
+Menor séptima	Minor seventh
+Suave, relajado.	Soft, relaxed.
+Grados ii, iii y vi. En funk y deep house, un solo m7 basta.	Degrees ii, iii and vi. In funk and deep house, a single m7 is enough.
+Muévelo en bloque dos semitonos y tendrás un groove.	Move it as a block two semitones and you'll have a groove.
+Menor con séptima mayor	Minor major seventh
+Misterio, espionaje.	Mystery, espionage.
+Como color de paso entre menor y menor séptima.	As a passing colour between minor and minor seventh.
+Baja solo la nota de arriba: 1, 7, b7, 6.	Lower only the top note: 1, 7, b7, 6.
+Semidisminuido	Half-diminished
+Triste y tenso.	Sad and tense.
+Grado ii en tono menor, antes del V7.	Degree ii in a minor key, before the V7.
+Es un acorde menor con el bajo una tercera más abajo.	It is a minor chord with the bass a third lower.
+Disminuido séptima	Diminished seventh
+Suspense total.	Total suspense.
+Lleva a cualquier acorde que esté un semitono por encima.	It leads to any chord a semitone above.
+Se repite igual cada 3 semitonos: solo existen tres distintos.	It repeats every 3 semitones: only three different ones exist.
+Aumentado séptima	Augmented seventh
+Dominante exagerado.	Exaggerated dominant.
+Un V7 que quiere llegar con más fuerza.	A V7 that wants to arrive with more force.
+Va muy bien hacia un acorde menor con novena.	It goes very well to a minor ninth chord.
+Mayor novena	Major ninth
+Extendidos	Extended
+Lujoso y calmado.	Luxurious and calm.
+Neo soul, lo-fi, house elegante.	Neo soul, lo-fi, elegant house.
+Deja la raíz al bajo y toca solo las cuatro de arriba.	Leave the root to the bass and play only the top four.
+Novena	Ninth
+Funk puro.	Pure funk.
+Golpes cortos de guitarra o teclado.	Short guitar or keyboard hits.
+Acércate desde un semitono por debajo o por encima.	Approach it from a semitone below or above.
+Menor novena	Minor ninth
+Nocturno, profundo.	Nocturnal, deep.
+Con la 5 fuera sigue sonando completo y ocupa menos.	Without the 5 it still sounds complete and takes less room.
+Séptima bemol nueve	Seventh flat nine
+Oscuro, urgente.	Dark, urgent.
+V hacia un acorde menor.	V towards a minor chord.
+Muy flamenco y muy de tango.	Very flamenco and very tango.
+Séptima sostenida nueve	Seventh sharp nine
+Mayor y menor a la vez: agresivo.	Major and minor at once: aggressive.
+Rock psicodélico y funk sobre el acorde de casa.	Psychedelic rock and funk over the home chord.
+Sin la quinta se entiende mejor.	It is clearer without the fifth.
+Menor once	Minor eleventh
+Amplio, flotante.	Wide, floating.
+Capas de sintetizador, jazz modal.	Synth layers, modal jazz.
+Reparte las notas en dos octavas.	Spread the notes over two octaves.
+Mayor nueve con #11	Major nine with #11
+Mágico, de cine.	Magical, cinematic.
+Acorde final o grado IV.	Final chord or degree IV.
+Trae todo el color de la escala lidia.	It brings all the colour of the Lydian scale.
+Séptima trece	Thirteenth
+Rico, con swing.	Rich, with swing.
+V en jazz, soul y gospel.	V in jazz, soul and gospel.
+Lo esencial: 3, b7 y 13. Lo demás se puede quitar.	The essentials: 3, b7 and 13. The rest can go.
+Menor trece	Minor thirteenth
+Sofisticado, dórico.	Sophisticated, Dorian.
+Sobre un groove de un solo acorde.	Over a one-chord groove.
+La 13 pide la escala dórica, no la menor natural.	The 13 asks for the Dorian scale, not natural minor.
+Alterado	Altered
+Complejos	Complex
+Máxima tensión.	Maximum tension.
+V7 en jazz moderno, justo antes de resolver.	V7 in modern jazz, right before resolving.
+Que dure poco: su gracia es cómo descansa después.	Keep it short: its charm is how it rests afterwards.
+Por cuartas	Quartal
+Moderno, sin centro.	Modern, with no centre.
+Muévelo en paralelo por la escala.	Move it in parallel along the scale.
+Típico del jazz modal y del house de los 90.	Typical of modal jazz and 90s house.
+m11 abierto	open m11
+Sereno y amplio.	Serene and wide.
+Alterna dos separados por un tono sobre un bajo dórico.	Alternate two a tone apart over a Dorian bass.
+Tres cuartas y una tercera: cópialo tal cual en otras alturas.	Three fourths and a third: copy it as is at other pitches.
+Racimo	Cluster
+Choque puro.	Pure clash.
+Terror, golpes de efecto, texturas.	Horror, stabs, textures.
+Con volumen bajo y mucha reverb se vuelve una niebla.	At low volume with lots of reverb it becomes a fog.
+Poliacorde	Polychord
+Dos acordes mayores a la vez: épico.	Two major chords at once: epic.
+Finales y momentos de revelación en el cine.	Endings and moments of revelation in film.
+Separa las dos manos al menos media octava.	Separate the two hands by at least half an octave.
+Qué es una escala	What a scale is
+Una escala es un grupo de notas que suenan bien juntas, elegido entre las doce que existen. La primera es la raíz: la nota que se siente como casa. Al elegir raíz y escala en Olimpo, las notas del grupo se iluminan en el piano roll. Lo que cambia el ánimo no es la raíz sino las distancias entre notas: Do menor y La menor se sienten igual, solo que una suena más aguda. Elige la raíz por comodidad de la voz o por dónde suena mejor el bajo: entre Mi y La los graves tienen mucho peso.	A scale is a group of notes that sound good together, chosen from the twelve that exist. The first one is the root: the note that feels like home. When you choose root and scale in Olimpo, the notes of the group light up in the piano roll. What changes the mood is not the root but the distances between notes: C minor and A minor feel the same, one just sounds higher. Choose the root for vocal comfort or where the bass sounds best: between E and A the lows carry a lot of weight.
+Cómo elegir la escala	How to choose the scale
+Piensa primero en la emoción. Alegre y claro: mayor. Serio o triste: menor natural. Con groove: dórica o pentatónica menor. Amenazante: frigia. Mágico: lidia. Festivo con actitud: mixolidia. Dramático: menor armónica. Si dudas, empieza por una pentatónica: casi no se puede fallar. Luego prueba a añadir una nota de la escala completa y escucha qué cambia.	Think of the emotion first. Happy and clear: major. Serious or sad: natural minor. With groove: Dorian or minor pentatonic. Threatening: Phrygian. Magical: Lydian. Festive with attitude: Mixolydian. Dramatic: harmonic minor. If in doubt, start with a pentatonic: it's hard to go wrong. Then try adding one note from the full scale and hear what changes.
+Qué es un acorde	What a chord is
+Un acorde son tres o más notas a la vez. Se construye saltando de dos en dos por la escala: la 1, la 3 y la 5. La tercera decide si es mayor (4 semitonos) o menor (3). Si sigues saltando aparecen la séptima, la novena, la once y la trece. Cuantas más notas, más color y menos claridad: reparte el trabajo y deja la raíz al bajo.	A chord is three or more notes at once. You build it by skipping every other note of the scale: 1, 3 and 5. The third decides whether it is major (4 semitones) or minor (3). Keep skipping and you get the seventh, ninth, eleventh and thirteenth. The more notes, the more colour and the less clarity: share the work and leave the root to the bass.
+Los grados y su trabajo	The degrees and their job
+Los acordes de un tono se numeran del I al VII. Hay tres trabajos. Reposo: I, vi y iii. Salida: IV y ii, alejan de casa. Tensión: V y vii, quieren volver. Una progresión no es más que un paseo entre esos tres lugares. Reposo, salida, tensión, reposo funciona siempre. Terminar en tensión deja la frase abierta, ideal para el final de una estrofa.	The chords of a key are numbered I to VII. There are three jobs. Rest: I, vi and iii. Departure: IV and ii, they move away from home. Tension: V and vii, they want to return. A progression is just a walk between those three places. Rest, departure, tension, rest always works. Ending on tension leaves the phrase open, ideal for the end of a verse.
+Cambiar acordes sin saltos	Changing chords without jumps
+Un acorde puede tocarse en distinto orden: eso es una inversión. Busca siempre la posición más cercana al acorde anterior y deja quietas las notas que se repiten. Suena más profesional que mover el bloque entero. Las progresiones que inserta Olimpo ya vienen así.	A chord can be played in a different order: that is an inversion. Always look for the position closest to the previous chord and keep the repeated notes still. It sounds more professional than moving the whole block. The progressions Olimpo inserts already come this way.
+Hacer una melodía	Making a melody
+Empieza con un ritmo hablado y ponle notas después. En los tiempos fuertes usa notas del acorde que esté sonando; en los débiles, cualquiera de la escala. Repite la idea: igual, igual con otro final, y algo nuevo. Coloca la nota más aguda una sola vez, cerca del final. Y respira: los silencios hacen que se recuerde.	Start with a spoken rhythm and add notes later. On strong beats use notes of the current chord; on weak ones, any from the scale. Repeat the idea: the same, the same with another ending, and something new. Place the highest note only once, near the end. And breathe: silences make it memorable.
+Hacer un bajo	Making a bass line
+La raíz de cada acorde en el primer tiempo es suficiente para empezar. Después añade la octava y la quinta. Para llegar al siguiente acorde usa la nota que esté un semitono o un tono antes. En funk importa más dónde callas que lo que tocas. Haz que el bajo y el kick no peguen exactamente encima todo el rato: o se turnan, o van juntos a propósito.	The root of each chord on the first beat is enough to start. Then add the octave and the fifth. To reach the next chord use the note a semitone or a tone before. In funk, where you stay quiet matters more than what you play. Don't let bass and kick hit exactly together all the time: either they take turns, or they go together on purpose.
+Construir la batería	Building the drums
+Kick en los tiempos 1 y 3, caja en 2 y 4: ya hay ritmo. En house, kick en los cuatro. En reguetón la caja va a contratiempo sobre un kick constante. Los hats llevan la velocidad: baja la fuerza de uno de cada dos para que respire. Cambia algo pequeño cada 4 compases y algo grande cada 8. Las subidas terminan justo donde empieza la parte nueva.	Kick on beats 1 and 3, snare on 2 and 4: there's your rhythm. In house, kick on all four. In reggaeton the snare is offbeat over a constant kick. The hats carry the speed: lower the velocity of every other one so it breathes. Change something small every 4 bars and something big every 8. Risers end right where the new part begins.
+Ordenar una canción	Arranging a song
+Una estructura que funciona: intro 8 compases, estrofa 16, subida 8, estribillo 16, estrofa 16, subida 8, estribillo 16, final 8. Piensa en energía: cada parte añade o quita algo. Un truco sencillo es construir primero el estribillo con todo sonando y hacer las demás partes quitando pistas.	A structure that works: intro 8 bars, verse 16, build 8, chorus 16, verse 16, build 8, chorus 16, outro 8. Think in energy: each part adds or removes something. A simple trick is to build the chorus first with everything playing and make the other parts by removing tracks.
+Tensión y sorpresa	Tension and surprise
+La tensión sale de tres sitios: notas fuera de los acordes, silencios inesperados y repetición. Presta un acorde del modo menor dentro de un tono mayor (el iv menor es el más bonito). Quita el kick un compás antes del estribillo. Sube toda la última repetición uno o dos semitonos. Una sorpresa por sección es suficiente.	Tension comes from three places: notes outside the chords, unexpected silences and repetition. Borrow a chord from the minor mode inside a major key (the minor iv is the prettiest). Remove the kick one bar before the chorus. Raise the whole last repeat by one or two semitones. One surprise per section is enough.
+Combinar instrumentos	Combining instruments
+Cada instrumento necesita su sitio. En altura: bajo hasta Do2, acordes alrededor de Do3, melodía por encima. En volumen: decide quién manda en cada momento. En los lados: bajo, kick y voz al centro, lo demás repartido. Si juntas dos sintetizadores en la misma pista, dale a uno el ataque y al otro la cola. Con el reparto por notas una sola pista puede tener bajo a la izquierda y piano a la derecha.	Every instrument needs its place. In pitch: bass up to C2, chords around C3, melody above. In volume: decide who leads at each moment. On the sides: bass, kick and voice in the centre, the rest spread out. If you put two synths on the same track, give one the attack and the other the tail. By splitting the keys, a single track can have bass on the left and piano on the right.
+Errores comunes	Common mistakes
+Acordes muy graves que se vuelven barro: súbelos una octava. Demasiadas pistas haciendo lo mismo: quita la que menos se eche de menos. Todo al máximo volumen: baja todo y sube solo lo importante. Una escala bien elegida pero una melodía que nunca descansa en 1, 3 o 5. Y el más frecuente: no terminar. Congela las pistas, exporta y pasa a la siguiente canción.	Very low chords that turn to mud: raise them an octave. Too many tracks doing the same thing: remove the one you'd miss least. Everything at full volume: lower it all and raise only what matters. A well-chosen scale but a melody that never rests on 1, 3 or 5. And the most common: not finishing. Freeze the tracks, export and move on to the next song.
+Retardo	Delay
+Onda	Wave
+Triángulo	Triangle
+Sierra	Saw
+Cuadrada	Square
+Azar	Random
+Destino	Destination
+Los dos	Both
+Ancho pulso	Pulse width
+Lo mueve	Modulated by
+Mod. cruzada	Cross mod
+Octava	Octave
+Pulso	Pulse
+No	No
+Sí	Yes
+Modo	Mode
+Lento	Slow
+Tono	Pitch
+Afinar	Tune
+Seno	Sine
+Ruido	Noise
+Corte	Cutoff
+Resonancia	Resonance
+Pendiente	Slope
+Envolvente	Envelope
+Cuál	Which
+Teclado	Keyboard
+Nivel	Level
+Ataque	Attack
+Sostener	Sustain
+Soltar	Release
+Polaridad	Polarity
+Invertida	Inverted
+Teclas	Keys
+Capas	Layers
+Entero	Whole
+División	Split point
+Balance I-S	Balance L-U
+Afinación	Tuning
+Volumen	Volume
+Solo sup.	Upper only
+Filtro	Filter
+Sentido	Direction
+Al tempo	Tempo sync
+Voces	Voices
+Estéreo	Stereo
+Variación	Variation
+MODULADOR DE LOS VCO	VCO MODULATOR
+ENV-2 (volumen)	ENV-2 (volume)
+CAPAS	LAYERS
+RUEDA	WHEEL
+sintetizador polifónico	polyphonic synthesizer
+Capa que editas	Layer you edit
+Superior	Upper
+Inferior	Lower
+Mis sonidos	My sounds
+Guardar este sonido...	Save this sound...
+Copiar Superior a Inferior	Copy Upper to Lower
+Copiar Inferior a Superior	Copy Lower to Upper
+Guardados	Saved
+No pude abrir ese sonido: el archivo está dañado.	I couldn't open that sound: the file is damaged.
+Guardar este sonido	Save this sound
+Mi sonido.zeus8	My sound.zeus8
+No pude guardar el sonido en esa carpeta.	I couldn't save the sound in that folder.
+Metales	Brass
+Metal clásico	Classic brass
+Metal suave	Soft brass
+Metal grande ochentero	Big 80s brass
+Golpe de metal	Brass stab
+Metal con azar	Random brass
+Cuerdas	Strings
+Cuerdas graves	Low strings
+Cuerdas medias	Mid strings
+Cuerdas altas	High strings
+Cuerdas cálidas	Warm strings
+Conjunto PWM	PWM ensemble
+Colchones	Pads
+Colchón resonante	Resonant pad
+Nube lenta	Slow cloud
+Cristal	Crystal
+Atardecer	Sunset
+Coro	Choir
+Barrido	Sweep
+Solistas	Leads
+Solo con sync	Sync lead
+Barrido con sync	Sync sweep
+Solo suave	Soft lead
+Solo gordo	Fat lead
+Silbido	Whistle
+Unison enorme	Huge unison
+Bajos	Basses
+Bajo redondo	Round bass
+Bajo punzante	Punchy bass
+Bajo unison	Unison bass
+Bajo de goma	Rubber bass
+Subgrave	Sub bass
+Teclas y cuerda pulsada	Keys and plucks
+Pulsado invertido	Inverted pluck
+Funk jugoso	Juicy funk
+Clavecín	Harpsichord
+Piano eléctrico	Electric piano
+Arpa	Harp
+Órganos	Organs
+Órgano de barras	Drawbar organ
+Órgano de combo	Combo organ
+Órgano de iglesia	Church organ
+Campanas	Bells
+Campana cruzada	Cross bell
+Xilófono	Xylophone
+Efectos	Effects
+Viento	Wind
+Pájaros	Birds
+Computadora	Computer
+Despegue	Liftoff
+Palmas	Claps
+Dos capas	Two layers
+Dual: metal y cuerdas	Dual: brass and strings
+Dual: campana y colchón	Dual: bell and pad
+Split: bajo y solo	Split: bass and lead
+Split: arpegio y cuerdas	Split: arpeggio and strings
+Salida	Output
+Mezcla	Mixer
+un grupo por control	one group per control
+Capa superior	Upper layer
+Capa inferior	Lower layer
+Palanca	Lever
+General	General
+Inicial	Initial
+Osc 3 - Ruido	Osc 3 - Noise
+Mueve tono	Pitch mod
+Mueve filtro	Filter mod
+Tiburón	Shark
+Ancha	Wide
+Angosta	Narrow
+Rampa	Ramp
+Sigue teclas	Key track
+Color	Color
+Blanco	White
+Rosa	Pink
+Retorno	Feedback
+Énfasis	Emphasis
+Contorno	Contour
+Todo	All
+Decay suelta	Release decay
+Manda	Priority
+Última	Last
+Más grave	Lowest
+Al ligar	Legato
+Sigue	Follows
+Ataca	Retrigger
+Modelo	Model
+Posición	Position
+Forma	Shape
+Env. filtro	Filter env.
+Tono A	Pitch A
+Pulso A	Pulse A
+LFO - Ruido	LFO - Noise
+Tono B	Pitch B
+Pulso A y B	Pulse A and B
+Ancho	Width
+Medio	Medium
+Versión	Version
+Algoritmo	Algorithm
+Realimenta	Feedback
+Fase fija	Key sync
+Transponer	Transpose
+Trémolo	Tremolo
+Sens. tono	Pitch sens.
+Vel. 1	Rate 1
+Vel. 2	Rate 2
+Vel. 3	Rate 3
+Vel. 4	Rate 4
+Frecuencia	Frequency
+Fija	Fixed
+Múltiplo	Ratio
+Fino	Fine
+Desafinar	Detune
+Agudos rápidos	Fast highs
+Punto	Breakpoint
+Izquierda	Left
+Derecha	Right
+Curva izq.	Left curve
+Curva der.	Right curve
+Sinte	Synth
+Cinco 78	Five 78
+una voz, tres osciladores y escalera	one voice, three oscillators and a ladder
+seis voces y chorus de cubetas	six voices and bucket-brigade chorus
+cinco voces con poly-mod	five voices with poly-mod
+seis operadores y 32 algoritmos	six operators and 32 algorithms
+CONTORNO DEL FILTRO	FILTER CONTOUR
+CONTORNO DEL VOLUMEN	VOLUME CONTOUR
+OSCILADOR A	OSCILLATOR A
+OSCILADOR B	OSCILLATOR B
+ENV. FILTRO	FILTER ENV.
+ENV. VOLUMEN	VOLUME ENV.
+NIVEL DE LOS OPERADORES	OPERATOR LEVELS
+NIVEL SEGÚN LA TECLA	LEVEL BY KEY
+ENVOLVENTE DE TONO	PITCH ENVELOPE
+OPERADOR	OPERATOR
+(elígelo en el dibujo)	(choose it in the diagram)
+ENVOLVENTE DEL OPERADOR	OPERATOR ENVELOPE
+Mi sonido.supersynth	My sound.supersynth
+Bajo funk con uau	Funk bass with wah
+Bajo funk al rojo	Red-hot funk bass
+Bajo de terror 82	Horror bass 82
+Pedal gigante	Giant pedal
+Bajo disco en octavas	Octave disco bass
+Bajo del oeste	Western bass
+Bajo electro	Electro bass
+Bajo que canta	Singing bass
+Sub limpio	Clean sub
+Ladrillo	Brick
+Solos	Leads
+Silbido del oeste	Western whistle
+Solo sinfónico	Symphonic lead
+Solo de fusión	Fusion lead
+Solo en quintas	Lead in fifths
+Autopista	Highway
+Flauta mágica	Magic flute
+Trompeta de sinte	Synth trumpet
+Guitarra de circuitos	Circuit guitar
+Metal de una voz	Single-voice brass
+Sirena	Siren
+Bombo de sinte	Synth kick
+Tom espacial	Space tom
+Colchón clásico	Classic pad
+Cuerdas ochenteras	80s strings
+Amanecer	Dawn
+Solo nórdico 85	Nordic lead 85
+Punteo brillante	Bright pluck
+Acordes de house	House chords
+Teclas de cristal	Crystal keys
+Órgano con giro	Rotary organ
+Clavi eléctrico	Electric clavi
+Metal amable	Friendly brass
+Metal de estadio	Stadium brass
+Bajo funk de goma	Rubber funk bass
+Bajo con sub	Bass with sub
+Bajo ácido	Acid bass
+Bajo ancho	Wide bass
+Solo con PWM	PWM lead
+Unison de neón	Neon unison
+Flautín	Piccolo
+Barrido lento	Slow sweep
+Lluvia de láser	Laser rain
+Oleaje	Surf
+Metal del 78	Brass from 78
+Metal en octavas	Octave brass
+Fanfarria suave	Soft fanfare
+Colchón de cine	Cinema pad
+Ciudad con lluvia	Rainy city
+Cuerdas del 78	Strings from 78
+Coro de circuitos	Circuit choir
+Pulso ancho	Wide pulse
+Teclas en el aire	Keys in the air
+Clavi funk	Funk clavi
+Latido eléctrico	Electric heartbeat
+Órgano de humo	Smoke organ
+Campana poly-mod	Poly-mod bell
+Vidrio roto	Broken glass
+Sync que corta	Cutting sync
+Sync en acordes	Sync chords
+Unison monstruoso	Monster unison
+Solo que ruge	Roaring lead
+Bajo de película 82	Movie bass 82
+Bajo funk jugoso	Juicy funk bass
+Bajo sync	Sync bass
+Bajo profundo	Deep bass
+Máquina loca	Crazy machine
+Radio de otro planeta	Radio from another planet
+Piano eléctrico de balada	Ballad electric piano
+Piano eléctrico duro	Hard electric piano
+Clavi de plástico	Plastic clavi
+Clavecín digital	Digital harpsichord
+Bajo de los hits 86	Hit bass 86
+Bajo slap	Slap bass
+Bajo funk de goma FM	FM rubber funk bass
+Bajo de disco italiano	Italo disco bass
+Sub con clic	Clicky sub
+Campanas tubulares	Tubular bells
+Cristal de hielo	Ice crystal
+Vibráfono con trémolo	Vibraphone with tremolo
+Tambor de acero	Steel drum
+Metal digital 84	Digital brass 84
+Trompetas lejanas	Distant trumpets
+Cuerdas digitales	Digital strings
+Voces de silicio	Silicon voices
+Armónica	Harmonica
+Flauta dulce FM	FM recorder
+Solo de neón FM	FM neon lead
+Partido 57	Split 57
+Dos bobinas 62	Two coils 62
+Activo 76	Active 76
+Filo 64	Edge 64
+Violín 63	Violin 63
+Moderno 5	Modern 5
+Sin trastes	Fretless
+Contrabajo	Double bass
+Forma de tocar	Playing style
+Dedos	Fingers
+Dónde tocas	Where you pluck
+Yema / uña	Flesh / nail
+Trasteo	Fret noise
+Fantasmas	Ghost notes
+Tirón en slap	Pop on slap
+Cuerdas agudas	High strings
+Muy fuerte	Very hard
+Nunca	Never
+Apagar	Damping
+Humano	Human
+Ruido de dedos	Finger noise
+Mano en traste	Fretting hand
+Ligar notas	Hammer-ons
+Deslizar	Slide
+Viejas / nuevas	Old / new
+Duración	Duration
+Espuma	Foam
+Pastillas	Pickups
+Graves	Lows
+Medios	Mids
+Zona media	Mid freq.
+Agudos	Highs
+Compresor	Compressor
+Uau	Wah
+Sensible	Sensitivity
+Chillido	Squeal
+Suciedad	Dirt
+Amplificador	Amplifier
+Una pastilla partida: gordo y con pegada. El del soul y el rock.	One split pickup: fat and punchy. The soul and rock one.
+Dos pastillas que se mezclan: gruñe hacia el puente. Muy de funk.	Two pickups that blend: it growls near the bridge. Very funky.
+Pastilla doble y circuito activo: brillante y con golpe. Ideal para slap.	Double pickup and active circuit: bright and punchy. Ideal for slap.
+Cuerdas metálicas y mucho filo. Se abre paso en la mezcla.	Metallic strings with a lot of edge. It cuts through the mix.
+Corto y hueco, con cuerdas lisas: redondo, de los 60.	Short and hollow, with flat strings: round, from the 60s.
+Escala larga y circuito activo: claro, parejo y moderno.	Long scale and active circuit: clear, even and modern.
+La cuerda roza la madera: canta y se desliza sin escalones.	The string brushes the wood: it sings and slides without steps.
+Grande y de madera, pellizcado. Aire de jazz y de boogaloo.	Big and wooden, plucked. A jazz and boogaloo feel.
+DEDOS	FINGERS
+PULGAR Y PALMA	THUMB AND PALM
+Tirón	Pop
+Fant.	Ghost
+Arm.	Harm.
+CÓMO SE TOCA	HOW IT IS PLAYED
+MANO IZQUIERDA	LEFT HAND
+UAU	WAH
+cuerdas simuladas, sin grabaciones	simulated strings, no recordings
+Mi sonido.superbajo	My sound.superbajo
+Funk con dedos	Finger funk
+Semicorcheas de Oakland	Oakland sixteenths
+Dos bobinas al puente	Two coils at the bridge
+Padrino del funk	Godfather of funk
+Cuerda gruñona	Growling string
+Disco en octavas	Octave disco
+Funk moderno	Modern funk
+Sucio de barrio	Dirty street
+Slap clásico	Classic slap
+Slap brillante 79	Bright slap 79
+Slap gordo	Fat slap
+Slap moderno 5 cuerdas	Modern 5-string slap
+Slap agresivo	Aggressive slap
+Solo pulgar	Thumb only
+Tirones con uau	Pops with wah
+Mute con pulgar	Thumb mute
+Mute seco de funk	Dry funk mute
+Reggae profundo	Deep reggae
+Pop de estudio	Studio pop
+Mute con uau	Mute with wah
+Uau y efectos	Wah and effects
+Uau espacial	Space wah
+Uau gomoso	Rubbery wah
+Uau con mugre	Dirty wah
+Soul y clásicos	Soul and classics
+Soul de Detroit	Detroit soul
+Violín de los 60	60s violin
+Balada redonda	Round ballad
+Filo inglés	British edge
+Muro de distorsión	Wall of distortion
+Corcheas rectas	Straight eighth notes
+Sin trastes y contrabajo	Fretless and double bass
+Fretless que canta	Singing fretless
+Fretless suave	Soft fretless
+Contrabajo de jazz	Jazz double bass
+Slap de rockabilly	Rockabilly slap
+Puente	Bridge
+Mástil	Neck
+Al aire	Open
+Traste	Fret
+Época	Era
+Ordenador 82	Computer 82
+Consola 83	Console 83
+Portátil 89	Handheld 89
+Portátil 01	Handheld 01
+Doble 04	Dual 04
+Fuente	Source
+Muestra	Sample
+Batería	Drums
+Movimiento	Movement
+Quieto	Still
+Golpe fino	Fine hit
+Ondula	Wavy
+Seno 4 bits	4-bit sine
+Órgano	Organ
+Metálica	Metallic
+Campana	Bell
+Hueca	Hollow
+Voz	Voice
+Instrumento	Instrument
+Trompeta	Trumpet
+P. eléctrico	E. piano
+Flauta	Flute
+Caja música	Music box
+Guitarra	Guitar
+Acordeón	Accordion
+Timbal	Timpani
+Tipo de ruido	Noise type
+Soplo	Hiss
+Metálico	Metallic
+Segundo canal	Second channel
+Igual	Same
+Octava abajo	Octave down
+Octava arriba	Octave up
+Eco	Echo
+Vol. segundo	Second vol.
+Múltiplo 1	Ratio 1
+Múltiplo 2	Ratio 2
+Múltiplo 3	Ratio 3
+Múltiplo 4	Ratio 4
+Caída 1	Decay 1
+Caída 2	Decay 2
+Caída 3	Decay 3
+Caída 4	Decay 4
+Cuarta	Fourth
+Séptima	Seventh
+Vel. arpegio	Arpeggio rate
+Vel. vibrato	Vibrato rate
+Espera	Wait
+Tiempo barrido	Sweep time
+Sostén	Sustain
+Suave	Soft
+16 pasos	16 steps
+Rejilla	Grid
+Color consola	Console color
+Se oye por	Heard through
+Cable	Cable
+Altavocito	Tiny speaker
+Tele vieja	Old TV
+Tiempo eco	Echo time
+Repetir	Repeat
+Sala	Room
+Acorde a arpegio	Chord to arpeggio
+Ordenadores domésticos: tres voces, ondas que se mueven y un filtro analógico.	Home computers: three voices, moving waves and an analog filter.
+Consolas de cartucho: dos pulsos, un bajo en escalera y un canal de ruido.	Cartridge consoles: two pulses, a staircase bass and a noise channel.
+La portátil gris: dos pulsos, una onda dibujada a mano de 32 puntos y ruido.	The gray handheld: two pulses, a hand-drawn 32-step wave and noise.
+Consolas de 16 bits con FM: metales ásperos, bajos con chasquido y campanas.	16-bit FM consoles: rough brass, snappy basses and bells.
+Consolas de 16 bits con muestras: sonidos redondos y su eco característico.	16-bit sample consoles: round sounds and their characteristic echo.
+Consolas de CD y 3D: muestras más largas dentro de una sala.	CD and 3D consoles: longer samples inside a room.
+La portátil de 32 bits: metales y cuerdas de 8 bits, con su grano.	The 32-bit handheld: 8-bit brass and strings, with their grain.
+La portátil de dos pantallas: orquestas pequeñas junto a pulsos de los de antes.	The dual-screen handheld: small orchestras next to old-school pulses.
+SEGUNDO CANAL	SECOND CHANNEL
+ARPEGIO Y BARRIDO	ARPEGGIO AND SWEEP
+ECO Y SALA	ECHO AND ROOM
+Mi sonido.superretro	My sound.superretro
+Melodías	Melodies
+Solo de demo	Demo lead
+Pantallas de presentación de los 80, con el ancho del pulso siempre en movimiento	80s intro screens, with a pulse width always on the move
+Sierra filtrada	Filtered saw
+Juegos de naves en ordenador	Computer spaceship games
+Bajo de cinta	Tape bass
+Aventuras cargadas desde casete	Adventures loaded from cassette
+Bajo ácido 82	Acid bass 82
+Carreras y acción en ordenador	Computer racing and action
+Arpegios	Arpeggios
+Acorde burbujeante	Bubbling chord
+El acorde rápido típico de la época	The fast chord typical of the era
+Arpegio mayor filtrado	Filtered major arpeggio
+Pantalla de puntuaciones	High score screen
+Percusión	Percussion
+Batería de ordenador	Computer drums
+Golpes hechos con ruido y barridos	Hits made of noise and sweeps
+Héroe saltarín	Jumping hero
+Plataformas alegres de colores	Happy, colorful platformers
+Flauta de leyenda	Legend flute
+Aventuras con espada y mapas secretos	Adventures with a sword and secret maps
+Robot veloz	Fast robot
+Acción futurista muy rápida	Very fast futuristic action
+Cazadora espacial	Space huntress
+Exploración solitaria en otro planeta	Lonely exploration on another planet
+Castillo gótico	Gothic castle
+Terror gótico con órgano	Gothic horror with organ
+Fantasía de cristal	Crystal fantasy
+Arpegios suaves de un juego de rol	Soft arpeggios from a role-playing game
+Bajo en escalera	Staircase bass
+El bajo de casi toda la consola	The bass of almost the whole console
+Bajo en escalera corto	Short staircase bass
+Plataformas con bajo saltarín	Platformers with a bouncy bass
+Acorde en un canal	One-channel chord
+Tres notas que parecen una	Three notes that sound like one
+Moneda	Coin
+Recoger algo brillante	Picking up something shiny
+Salto	Jump
+Barrido corto hacia arriba	Short upward sweep
+Batería de cartucho	Cartridge drums
+Bombo en escalera, caja y platos de ruido	Staircase kick, noise snare and cymbals
+Ruido metálico	Metallic noise
+Pasos, motores y golpes de metal	Footsteps, engines and metal hits
+Criaturas	Creatures
+Pueblo natal	Hometown
+Aventura con criaturas: el primer pueblo, tranquilo	Creature adventure: the first town, peaceful
+Ruta con hierba alta	Tall grass route
+Aventura con criaturas: caminar por la primera ruta	Creature adventure: walking along the first route
+Combate salvaje	Wild battle
+Aventura con criaturas: melodía tensa de combate	Creature adventure: tense battle melody
+Rival importante	Important rival
+Aventura con criaturas: combate importante, con dos canales	Creature adventure: big battle, with two channels
+Torre encantada	Haunted tower
+Aventura con criaturas: el pueblo que daba miedo	Creature adventure: the scary town
+Centro de curación	Healing center
+Aventura con criaturas: el sitio donde descansan	Creature adventure: the place where they rest
+Bicicleta	Bicycle
+Aventura con criaturas: paseo rápido	Creature adventure: fast ride
+Grito de criatura	Creature cry
+Aventura con criaturas: voz inventada, cambia con cada tecla	Creature adventure: made-up voice, changes with each key
+Bajo de onda	Wave bass
+Aventura con criaturas: el canal de 32 puntos en los graves	Creature adventure: the 32-step channel down low
+Bajo de onda marcado	Punchy wave bass
+Aventura con criaturas: bajo de combate, seco y rápido	Creature adventure: battle bass, dry and fast
+Nube saltarina	Bouncing cloud
+Plataformas tiernas y redondas	Cute, round platformers
+Bloques que caen	Falling blocks
+Rompecabezas con aire folclórico	Folk-flavored puzzle
+Isla del sueño	Dream island
+Aventura portátil junto al mar	Handheld adventure by the sea
+Arpegio portátil	Handheld arpeggio
+Acordes en un solo canal	Chords in a single channel
+Batería portátil	Handheld drums
+Aventura con criaturas: ruido corto para el ritmo	Creature adventure: short noise for the rhythm
+Bajo veloz	Speedy bass
+Velocidad pura: bajo con chasquido	Pure speed: a snappy bass
+Bajo de calle	Street bass
+Peleas con ritmo de club	Fights with a club beat
+Metal áspero	Rough brass
+Intros de acción arcade	Arcade action intros
+Solo de zona	Zone lead
+Melodía brillante de carreras	Bright racing melody
+Guitarra eléctrica FM	FM electric guitar
+Jefe final con mucha distorsión	Final boss with a lot of distortion
+Piano eléctrico FM	FM electric piano
+Zonas acuáticas y menús	Water zones and menus
+Campana FM	FM bell
+Niveles de hielo	Ice levels
+Órgano FM	FM organ
+Mazmorras y casinos	Dungeons and casinos
+Batería FM	FM drums
+Bombo y caja de consola de 16 bits	16-bit console kick and snare
+Orquesta	Orchestra
+Cuerdas de reino	Kingdom strings
+Juegos de rol con castillos y aeronaves	Role-playing games with castles and airships
+Trompeta heroica	Heroic trumpet
+Fanfarria de victoria	Victory fanfare
+Coro de la torre	Tower choir
+La mazmorra final	The final dungeon
+Flauta del bosque	Forest flute
+Un bosque con niebla	A foggy forest
+Timbal lejano	Distant timpani
+Entrada del jefe	The boss's entrance
+Arpa de menú	Menu harp
+Elegir partida en un juego de rol	Choosing a save file in a role-playing game
+Marimba de la selva	Jungle marimba
+Selva, saltos y lianas	Jungle, jumps and vines
+Bruma submarina	Underwater mist
+Fase acuática de ensueño	Dreamy water stage
+Bajo slap de carreras	Racing slap bass
+Carreras de karts con funk	Funky kart racing
+Bajo redondo 16	Round bass 16
+Plataformas con dinosaurios	Platformers with dinosaurs
+Tambor y ocarina	Drum and ocarina
+Isla con playas y tortugas	Island with beaches and turtles
+Acordeón de pueblo	Village accordion
+Taberna de aventuras	Adventure tavern
+Batería de 16 bits	16-bit drums
+Golpes redondos con eco corto	Round hits with a short echo
+Cuerdas de la ciudad	City strings
+Rol de ciudades oscuras y mercenarios	RPG of dark cities and mercenaries
+Coro del ángel	Angel choir
+Jefe final con coro	Final boss with choir
+Metales de batalla	Battle brass
+Combates por turnos en 3D	3D turn-based battles
+Ocarina del templo	Temple ocarina
+Aventura en 3D, praderas y templos	3D adventure, meadows and temples
+Piano de la mansión	Mansion piano
+Terror con pasillos y puertas	Horror with corridors and doors
+Caja de música rota	Broken music box
+Terror con niebla	Foggy horror
+Campanitas de estadio	Stadium chimes
+Aventura con criaturas: torneos en 3D	Creature adventure: 3D tournaments
+Bajo slap en 3D	3D slap bass
+Plataformas en 3D con funk	Funky 3D platformers
+Guitarra del desierto	Desert guitar
+Vaqueros y ruinas	Cowboys and ruins
+Batería de CD	CD drums
+Golpes con sala	Hits with room
+Trompetas del mar	Sea trumpets
+Aventura con criaturas: las famosas trompetas de la región tropical	Creature adventure: the famous trumpets of the tropical region
+Metales de combate	Combat brass
+Aventura con criaturas: combate contra un líder	Creature adventure: battle against a leader
+Cuerdas de la ruta	Route strings
+Aventura con criaturas: rutas largas bajo la lluvia	Creature adventure: long routes in the rain
+Pulso con orquesta	Pulse with orchestra
+Aventura con criaturas: el pulso antiguo que seguía sonando	Creature adventure: the old pulse that kept playing
+Piano del pueblo	Town piano
+Aventura con criaturas: pueblos y laboratorio	Creature adventure: towns and laboratory
+Marimba de la playa	Beach marimba
+Aventura con criaturas: ciudad junto al agua	Creature adventure: city by the water
+Bajo slap portátil	Handheld slap bass
+Aventura con criaturas: bajo movido de combate	Creature adventure: lively battle bass
+Flauta de reinos	Realm flute
+Estrategia por turnos con caballeros	Turn-based strategy with knights
+Pizzicato de misterio	Mystery pizzicato
+Abogados y detectives	Lawyers and detectives
+Batería de 8 bits con grano	Grainy 8-bit drums
+Aventura con criaturas: ritmo con caja crujiente	Creature adventure: rhythm with a crunchy snare
+Nieve del norte	Northern snow
+Aventura con criaturas: ruta helada con piano y campanas	Creature adventure: icy route with piano and bells
+Lago legendario	Legendary lake
+Aventura con criaturas: algo antiguo despierta	Creature adventure: something ancient awakens
+Combate de campeona	Champion battle
+Aventura con criaturas: el piano rápido antes del final	Creature adventure: the fast piano before the end
+Sinte de la gran ciudad	Big city synth
+Aventura con criaturas: ciudad moderna con puentes	Creature adventure: modern city with bridges
+Acordeón de otoño	Autumn accordion
+Aventura con criaturas: pueblo tranquilo	Creature adventure: quiet town
+Guitarra de la hoguera	Campfire guitar
+Aventura con criaturas: noche en la ruta	Creature adventure: night on the route
+Bajo de dos pantallas	Dual-screen bass
+Aventura con criaturas: bajo limpio y con golpe	Creature adventure: clean, punchy bass
+Piano eléctrico de menú	Menu electric piano
+Juegos de entrenar la mente	Brain training games
+Cuerdas de aventura	Adventure strings
+Exploración con lápiz táctil	Stylus exploration
+Batería de dos pantallas	Dual-screen drums
+Ritmo limpio con algo de sala	Clean rhythm with some room
+Abierto	Open
+Patrón	Pattern
+Cerrar	Close
+Poner	Use
+Un clic para escuchar. Poner para usarlo.	One click to listen. Use to apply it.
+El patrón está vacío	The pattern is empty
+"Suena siempre": el patrón elegido acompaña a la canción. "Con notas": cada patrón suena mientras dure su nota (C3 = patrón A).	"Always plays": the chosen pattern goes along with the song. "With notes": each pattern plays while its note lasts (C3 = pattern A).
+Vaciar	Clear
+Copiar al siguiente	Copy to next
+Ritmos	Rhythms
+Ritmos típicos ya hechos. Los sonidos no cambian	Typical ready-made rhythms. The sounds don't change
+Cargar sample	Load sample
+Elige un sample	Choose a sample
+Otro parecido	Similar one
+Cambia un poco los mandos al azar: cada clic da un sonido nuevo	Nudges the knobs at random: each click gives a new sound
+Volumen de esta pista. Doble clic: como estaba	Volume of this track. Double-click: as it was
+Elegir kit y ritmo	Choose kit and rhythm
+Ver la lista de sonidos y escucharlos antes de elegir	See the list of sounds and hear them before choosing
+Ritmo a la playlist	Rhythm to playlist
+Lo mismo, pero como archivo de audio. Arrástralo a una pista de audio	The same, but as an audio file. Drag it to an audio track
+¡Arrástralo!	Drag it!
+Hefesto ritmo	Hefesto rhythm
+Arrástralo a una pista	Drag it to a track
+Elegir sonido	Choose sound
+Sigue la canción	Follow the song
+pasos	steps
+Poner en la playlist	Add to playlist
+Un clic pone cuatro compases de este ritmo en la canción. También puedes arrastrarlo	One click places four bars of this rhythm in the song. You can also drag it
+Mantén pulsado y arrástralo a una pista de tu DAW: deja cuatro compases de este ritmo. Pon la pista donde está Hefesto	Press, hold and drag it to a track in your DAW: it drops four bars of this rhythm. Use the track where Hefesto is
+Suelta aquí para cambiar «	Drop here to change "
+No se pudo leer ese audio	Couldn't read that audio
+forja de ritmos	rhythm forge
+Sonido	Sound
+Tipo	Type
+Golpe	Punch
+Tiempo golpe	Punch time
+Clic	Click
+Brillo	Brightness
+Saturación	Saturation
+Comp. paralela	Parallel comp.
+Paneo	Pan
+Cuerpo	Body
+Aguante	Hold
+Tono del clic	Click tone
+Golpe seco	Dry hit
+Quitar grave	Low cut
+Volumen de la pista	Track volume
+Tamaño reverb	Reverb size
+Corte reverb	Reverb cut
+Secuenciador	Sequencer
+Kick Reguetón	Kick Reggaeton
+Kick Reguetón clásico	Kick Classic reggaeton
+Kick Reguetón grave	Kick Low reggaeton
+Kick Dembow seco	Kick Dry dembow
+Kick 808 largo	Kick Long 808
+Kick Trap corto	Kick Short trap
+Kick Funk seco	Kick Dry funk
+Kick 808 corto	Kick Short 808
+Kick 808 distorsionado	Kick Distorted 808
+Kick Trap golpe	Kick Trap punch
+Kick House clásico	Kick Classic house
+Kick Techno oscuro	Kick Dark techno
+Kick Acústico	Kick Acoustic
+Kick Acústico blando	Kick Soft acoustic
+Kick Cinta vieja	Kick Old tape
+Kick 8 bits	Kick 8-bit
+Caja 80s enorme	Snare Huge 80s
+Caja Balada 80s	Snare 80s ballad
+Caja EDM	Snare EDM
+Caja House	Snare House
+Caja Reguetón	Snare Reggaeton
+Caja Reguetón clásica	Snare Classic reggaeton
+Caja Dembow	Snare Dembow
+Aro de caja	Rimshot
+Caja Trap	Snare Trap
+Caja Hardcore	Snare Hardcore
+Caja Rock	Snare Rock
+Caja Funk apretada	Snare Tight funk
+Caja Drum & bass	Snare Drum & bass
+Caja Boom bap	Snare Boom bap
+Caja Lo-fi	Snare Lo-fi
+Clap Reguetón	Clap Reggaeton
+Hat cerrado	Closed hat
+Hat abierto	Open hat
+Hat abierto House	Open hat House
+Plato crash	Crash cymbal
+Tom grave	Low tom
+Tom 80s	80s tom
+Percusión aguda	High percussion
+Subida de ruido	Noise riser
+Subida con tono	Tonal riser
+Subida larga	Long riser
+Subida invertida	Reversed riser
+Caída con tono	Tonal drop
+Caja	Snare
+Subida	Riser
+Nada	Nothing
+Mudo	Mute
+1/2 compás	1/2 bar
+1 compás	1 bar
+2 compases	2 bars
+4 compases	4 bars
+8 compases	8 bars
+Suena siempre	Always plays
+Con notas	With notes
+variado	varied
+Limpiar ruido	Remove noise
+Doble voz	Double voice
+Sonido del teclado	Keyboard sound
+Megáfono	Megaphone
+Graves y agudos	Lows and highs
+Puerta	Gate
+Suavizar eses	Soften esses
+Tartamudeo	Stutter
+Ancho total	Total width
+Ecualizador	Equalizer
+Encender	Turn on
+Con luz: se está usando. Sin luz: no hace nada. Pulsa para encender o apagar	Lit: in use. Unlit: does nothing. Click to turn on or off
+Grabando	Recording
+Pulsa Grabar y habla, o suelta aquí un audio	Press Record and talk, or drop an audio file here
+Habla por la pista del DAW, o graba o suelta aquí un audio	Talk through the DAW track, or record or drop an audio file here
+Exportar	Export
+Graba tu voz. Pulsa otra vez para terminar	Records your voice. Press again to finish
+Escucha la grabación. También con la barra espaciadora	Listen to the recording. Also with the space bar
+Bucle	Loop
+Repite la grabación sin parar	Repeats the recording endlessly
+Cargar audio	Load audio
+Abre un WAV, MP3, FLAC u OGG	Opens a WAV, MP3, FLAC or OGG
+Escucharme	Hear myself
+Oír entrada	Hear input
+Tu voz suena cambiada mientras hablas. Usa auriculares para que no se acople	Your voice sounds changed while you talk. Use headphones to avoid feedback
+Guarda la voz en MP3, WAV, FLAC u OGG	Saves the voice as MP3, WAV, FLAC or OGG
+Seguir la canción	Follow the song
+La grabación suena junto con tu DAW, desde el principio de la canción	The recording plays along with your DAW, from the start of the song
+Grabar notas	Record notes
+Lo que toques en el teclado mientras suena la voz se queda guardado y sale al exportar	What you play on the keyboard while the voice runs is kept and included when exporting
+Borrar notas	Clear notes
+Quita las notas grabadas	Removes the recorded notes
+De hombre a mujer	Male to female
+Mide tu voz y la sube lo justo	Measures your voice and raises it just enough
+De mujer a hombre	Female to male
+Mide tu voz y la baja lo justo	Measures your voice and lowers it just enough
+Quitar cambios	Remove changes
+Deja la voz como estaba	Leaves the voice as it was
+Apagar todo	Turn all off
+Se oye tu voz tal cual, sin nada. Pulsa otra vez y todo vuelve a como estaba	You hear your voice as it is, untouched. Press again and everything returns
+Oír lo que quita	Hear what's removed
+Escucha solo el ruido que se está quitando. Si oyes tu voz ahí, baja Limpiar	Hear only the noise being removed. If you hear your voice there, lower Clean
+Apaga los otros sonidos de la mezcla	Turns off the other sounds in the mix
+Espacio	Space
+Pulir	Polish
+Dioses	Gods
+Cambiar la voz	Change the voice
+Personajes	Characters
+Más personajes	More characters
+Cantar	Singing
+Limpiar	Clean
+Vocoder para hombre	Vocoder for men
+Vocoder para mujer	Vocoder for women
+Más vocoder	More vocoder
+Talk box para hombre	Talk box for men
+Talk box para mujer	Talk box for women
+Más talk box	More talk box
+Reverb y espacio	Reverb and space
+Aparatos	Devices
+Ajustes hechos para el ecualizador	Ready-made settings for the equalizer
+Ajustes hechos para el compresor	Ready-made settings for the compressor
+Elegir una voz	Choose a voice
+Micrófono	Microphone
+No hay micrófono	No microphone
+Micrófono que se graba	Microphone to record
+Cantidad	Amount
+Arrástralo a tu DAW o a una carpeta. Un clic abre dónde está	Drag it to your DAW or a folder. One click shows where it is
+No se pudo abrir ese audio.	Couldn't open that audio.
+Ahora suena: solo tu voz original	Now playing: only your original voice
+Ahora no suena nada: todo está apagado	Nothing is playing now: everything is off
+Ahora suena:	Now playing:
+la voz de los dioses	the voice of the gods
+Cada tarjeta suma copias de tu voz.\nEl punto de color en una pestaña avisa de que ahí hay algo encendido.	Each card adds copies of your voice.\nThe colored dot on a tab tells you something is on in there.
+Tu voz pone las palabras y el teclado de abajo pone las notas.\nPara que se entienda: más Claridad y Eses, y Soltar bajo. Habla claro.	Your voice brings the words and the keyboard below brings the notes.\nTo make it clear: more Clarity and Esses, and low Release. Speak clearly.
+Tu voz mueve la boca y el teclado sopla por el tubo.\nPara que se entienda: más Consonantes. Suena mejor con una nota a la vez.	Your voice moves the mouth and the keyboard blows through the tube.\nTo make it clear: more Consonants. It sounds best one note at a time.
+El último paso, después de todos los efectos. Solo sirve para que la voz quede más bonita.\nEl compresor es suave a propósito: nunca aprieta más de 6 dB.	The last step, after all the effects. It only makes the voice nicer.\nThe compressor is gentle on purpose: never more than 6 dB.
+Aprieta ahora	Compressing now
+Volumen y paneo	Volume and pan
+Exportando	Exporting
+Limpiando el ruido. Mientras tanto se oye sin limpiar.	Cleaning the noise. Until then you hear it uncleaned.
+Barra espaciadora: play o parar. Doble clic en una perilla: vuelve a su sitio.	Space bar: play or stop. Double-click a knob: back to its place.
+Oír solo el vocoder	Hear only the vocoder
+Oír solo el talk box	Hear only the talk box
+Listo. Pulsa Play y prueba las voces de la lista.	Done. Press Play and try the voices in the list.
+No llegó sonido. Revisa el micrófono y el permiso de micrófono de Windows.	No sound arrived. Check the microphone and Windows' microphone permission.
+Elige un audio	Choose an audio file
+Primero graba tu voz o carga un audio.	Record your voice or load an audio file first.
+WAV (24 bits)	WAV (24-bit)
+Exportado. Arrastra la ficha de arriba a donde quieras, o haz clic para ver el archivo.	Exported. Drag the chip above wherever you want, or click it to see the file.
+Terminar	Finish
+Todo apagado	Everything off
+Octava normal	Normal octave
+Sube o baja las notas una octava	Moves the notes an octave up or down
+No se pudo guardar ahí. Prueba con otra carpeta.	Couldn't save there. Try another folder.
+Este Windows no pudo crear el MP3. Expórtalo en WAV o FLAC.	This Windows couldn't create the MP3. Export it as WAV or FLAC.
+Más grave o más aguda, sin cambiar la velocidad	Lower or higher, without changing the speed
+Tono fino	Fine pitch
+Ajuste pequeño del tono, en centésimas de semitono	Small pitch adjustment, in hundredths of a semitone
+Formante	Formant
+El tamaño de la garganta. Abajo: gigante. Arriba: pequeñito. La nota no cambia	The size of the throat. Low: giant. High: tiny. The note doesn't change
+Entonación	Intonation
+0 % habla plano. Más de 100 % exagera las subidas y bajadas: muy cómico	0 % speaks flat. Over 100 % exaggerates the ups and downs: very funny
+Nota	Note
+Natural: tu entonación. Robot: siempre la misma nota. Teclado: canta la nota que toques	Natural: your intonation. Robot: always the same note. Keyboard: sings the note you play
+Nota del robot	Robot note
+La nota fija cuando eliges Robot	The fixed note when you choose Robot
+Temblor	Wobble
+El tono tiembla, como un cantante o un anciano	The pitch trembles, like a singer or an old person
+Vel. temblor	Wobble rate
+Rapidez del temblor	How fast it wobbles
+Más rápido o más lento con el mismo tono. Funciona con la voz grabada	Faster or slower at the same pitch. Works with the recorded voice
+Cinta	Tape
+Como acelerar una cinta: cambian a la vez la velocidad y el tono. Funciona con la voz grabada	Like speeding up a tape: speed and pitch change together. Works with the recorded voice
+Otras dos tomas tuyas, una a cada lado	Two more takes of you, one on each side
+Personas	People
+Cuántas voces hay en el coro	How many voices are in the choir
+Coro de	Choir of
+Qué canta cada voz del coro	What each choir voice sings
+Misma nota	Same note
+Quintas	Fifths
+Acorde mayor	Major chord
+Acorde menor	Minor chord
+Multitud	Crowd
+Coro del Olimpo	Choir of Olympus
+Inframundo	Underworld
+Volumen del coro	Choir volume
+Desorden	Looseness
+Cuánto se adelantan, atrasan y desafinan	How much they rush, drag and drift out of tune
+Reparte las voces a los lados	Spreads the voices to the sides
+Una sombra grave debajo de tu voz: autoridad divina	A low shadow under your voice: divine authority
+Un brillo agudo encima de tu voz	A high shine on top of your voice
+Bandas	Bands
+Pocas: robot antiguo. Muchas: se entiende mejor	Few: old robot. Many: easier to understand
+Tamaño de la garganta del vocoder	Size of the vocoder's throat
+Lo que tarda en abrirse cada sílaba	How long each syllable takes to open
+Lo que tarda en cerrarse. Alto: se derrite	How long it takes to close. High: it melts
+Nitidez	Sharpness
+Marca más unas vocales de otras	Makes vowels stand apart more
+Eses	Esses
+Deja pasar las eses y las tes para que se entienda	Lets the esses and tees through so it can be understood
+Se queda con la vocal que suena ahora	Holds the vowel sounding right now
+La onda que habla	The wave that talks
+Pulso fino	Thin pulse
+Sierra y cuadrada	Saw and square
+Copias de cada nota	Copies of each note
+Separa las capas. Más grueso	Spreads the layers. Thicker
+Refuerzo grave	Low boost
+Aire	Air
+Añade soplo. Todo aire: susurro	Adds breath. All air: whisper
+Pasa de una nota a otra sin saltos	Glides from one note to the next
+Las notas ondulan	The notes sway
+Dos copias, una a cada lado	Two copies, one on each side
+Ancho y brillante, como varias voces	Wide and bright, like several voices
+Reparte las bandas a los lados	Spreads the bands to the sides
+La onda que sube por el tubo	The wave that goes up the tube
+Una nota: melodías clásicas. Acordes: varias a la vez	One note: classic melodies. Chords: several at once
+Una nota	One note
+Pasa de una nota a otra sin saltos. Muy de talk box	Glides from one note to the next. Very talk box
+Rapidez del vibrato	Vibrato speed
+Tamaño de boca	Mouth size
+Boca y tubo	Mouth and tube
+Boca grande a la izquierda, pequeña a la derecha	Big mouth on the left, small on the right
+Cuánto marca las vocales	How strongly it shapes the vowels
+Tubo	Tube
+El color del tubo de plástico	The color of the plastic tube
+Bocina	Horn
+Aprieta el altavoz que empuja el sonido por el tubo	Pushes the speaker that drives the sound through the tube
+Consonantes	Consonants
+Deja pasar tus consonantes para que se entienda	Lets your consonants through so it can be understood
+Abre el sonido a los lados	Opens the sound to the sides
+De dónde salen las notas del vocoder y del talk box	Where the vocoder and talk box notes come from
+Siguen mi voz	Follow my voice
+Acorde fijo	Fixed chord
+Acorde	Chord
+Qué notas suenan a la vez	Which notes sound together
+Suspendido	Suspended
+De la escala	From the scale
+Misterioso	Mysterious
+Tono de la canción	Song key
+Escala	Scale
+Al seguir tu voz, solo usa notas de esta escala	When following your voice, only uses notes from this scale
+Todas las notas	All notes
+Sube o baja el sonido del teclado	Moves the keyboard sound up or down
+Mantener	Hold
+Las notas del teclado siguen sonando al soltarlas	The keyboard notes keep sounding after you let go
+Carácter	Character
+Voz de robot de película antigua	Old movie robot voice
+Zumbido	Buzz
+Grave: monstruo. Agudo: campana	Low: monster. High: bell
+Como por un altavoz pequeño	As if through a small speaker
+Del calor a la furia	From warmth to fury
+Pecho	Chest
+Claridad	Clarity
+Iguala lo flojo y lo fuerte	Evens out quiet and loud
+El volumen sube y baja	The volume goes up and down
+Vel. trémolo	Tremolo rate
+Rapidez del trémolo	Tremolo speed
+Cuánto se oye de las repeticiones y cuánto de la voz seca	How much of the repeats you hear and how much dry voice
+Separación entre repeticiones	Time between repeats
+Repeticiones	Repeats
+Cuántas veces se repite	How many times it repeats
+De lado a lado	Side to side
+Las repeticiones saltan de izquierda a derecha	The repeats jump from left to right
+Cuánto se oye de la sala y cuánto de la voz seca	How much of the room you hear and how much dry voice
+Tamaño	Size
+De un cuarto a un templo	From a bedroom to a temple
+Oscura o brillante	Dark or bright
+Volumen de la voz cambiada	Volume of the changed voice
+Volumen del vocoder	Vocoder volume
+Volumen del talk box	Talk box volume
+Tu voz sin cambios	Your voice unchanged
+Paneo voz	Voice pan
+Paneo de la voz	Pan of the voice
+Paneo vocoder	Vocoder pan
+Paneo del vocoder	Pan of the vocoder
+Paneo talk box	Talk box pan
+Paneo del talk box	Pan of the talk box
+Paneo original	Original pan
+Paneo de la voz original	Pan of the original voice
+Volumen final	Final volume
+Lleva tu voz a las notas de la escala de abajo	Takes your voice to the notes of the scale below
+Tarda	Speed
+0: salta de nota en nota, muy robótico. Alto: se nota poco	0: jumps from note to note, very robotic. High: barely noticeable
+Tipo de audio	Audio type
+Una voz sola se cambia mejor de una forma, y una canción o varias voces, de otra	A single voice is best changed one way, and a song or several voices another way
+Automático	Automatic
+Voz sola	Single voice
+Con música	With music
+Entender	Intelligibility
+Iguala el sonido del teclado para que se entiendan todas las letras. Bajo: más oscuro y antiguo	Evens out the keyboard sound so every letter is clear. Low: darker and older
+Limpiar y destrozar	Clean and destroy
+Calla del todo cuando no hablas. Para limpiar mientras hablas, usa Limpiar ruido en la pestaña Voz	Goes fully silent when you don't talk. To clean while you talk, use Remove noise on the Voice tab
+Baja las eses que molestan	Lowers annoying esses
+A la izquierda quita agudos, a la derecha quita graves	Left removes highs, right removes lows
+Mover filtro	Move filter
+El filtro va y viene solo	The filter sweeps by itself
+Rompe el sonido como una consola antigua	Breaks the sound like an old console
+Repite trocitos al azar	Repeats little pieces at random
+Trozo	Piece
+Lo que dura cada trocito	How long each little piece lasts
+Ancho y brillante	Wide and bright
+Como un avión que pasa	Like a plane passing by
+Remolino suave	Soft swirl
+0: todo al centro. 200: muy abierto	0: all in the center. 200: very wide
+Color de la reverb	Reverb color
+Qué lugar se oye	Which place you hear
+Según tamaño	By size
+Placa	Plate
+Habitación	Room
+Cámara	Chamber
+Catedral	Cathedral
+Muelle	Spring
+Abismo	Abyss
+Separación	Separation
+La reverb espera un poco y la voz queda delante	The reverb waits a little and the voice stays in front
+Brillo celestial	Heavenly shine
+La cola sube una octava, como un coro lejano	The tail rises an octave, like a distant choir
+Apartarse	Step aside
+La reverb baja mientras hablas y sale al callar	The reverb drops while you talk and comes out when you stop
+Quita el ruido de fondo: ventilador, soplido, calle. 60 % suele bastar	Removes background noise: fan, hiss, street. 60 % is usually enough
+Cuidar agudos	Protect highs
+Devuelve el brillo de la voz que la limpieza se llevaría	Brings back the voice brightness that cleaning would remove
+Limpiar ruido: mezcla	Remove noise: mix
+Cuánto se oye del efecto y cuánto del sonido sin él	How much of the effect you hear and how much of the sound without it
+Limpiar ruido: encendido	Remove noise: on
+Enciende o apaga esta parte	Turns this part on or off
+Cambio de voz: encendido	Voice change: on
+Cambio de voz: mezcla	Voice change: mix
+Afinar: encendido	Tune: on
+Doble voz: encendido	Double voice: on
+Coro: encendido	Choir: on
+Octavas: encendido	Octaves: on
+Canal de voz: encendido	Voice channel: on
+Vocoder: encendido	Vocoder: on
+Talk box: encendido	Talk box: on
+Original: encendido	Original: on
+Vocoder: mezcla	Vocoder: mix
+Talk box: mezcla	Talk box: mix
+Metálico: encendido	Metallic: on
+Metálico: mezcla	Metallic: mix
+Megáfono: encendido	Megaphone: on
+Megáfono: mezcla	Megaphone: mix
+Saturación: encendido	Saturation: on
+Saturación: mezcla	Saturation: mix
+Graves y agudos: encendido	Lows and highs: on
+Graves y agudos: mezcla	Lows and highs: mix
+Compresor: encendido	Compressor: on
+Compresor: mezcla	Compressor: mix
+Trémolo: encendido	Tremolo: on
+Trémolo: mezcla	Tremolo: mix
+Puerta: encendido	Gate: on
+Puerta: mezcla	Gate: mix
+Suavizar eses: encendido	Soften esses: on
+Suavizar eses: mezcla	Soften esses: mix
+Filtro: encendido	Filter: on
+Filtro: mezcla	Filter: mix
+Lo-fi: encendido	Lo-fi: on
+Lo-fi: mezcla	Lo-fi: mix
+Tartamudeo: encendido	Stutter: on
+Tartamudeo: mezcla	Stutter: mix
+Chorus: encendido	Chorus: on
+Chorus: mezcla	Chorus: mix
+Flanger: encendido	Flanger: on
+Flanger: mezcla	Flanger: mix
+Phaser: encendido	Phaser: on
+Phaser: mezcla	Phaser: mix
+Delay: encendido	Delay: on
+Reverb: encendido	Reverb: on
+Ancho total: encendido	Total width: on
+Quitar retumbe	Remove rumble
+Quita los golpes y el ruido grave por debajo de la voz. 20 Hz: no quita nada	Removes thumps and low noise under the voice. 20 Hz: removes nothing
+Voz más llena o más delgada	Fuller or thinner voice
+Bájalo si la voz suena encerrada o embarrada	Lower it if the voice sounds boxy or muddy
+Presencia	Presence
+Acerca la voz y se entienden mejor las palabras	Brings the voice closer and makes words clearer
+Brillo fino, por encima de todo	Fine shine, above everything
+Ecualizador final: encendido	Final equalizer: on
+Ecualizador final: mezcla	Final equalizer: mix
+Acerca lo flojo a lo fuerte. Es suave a propósito: nunca aprieta más de 6 dB	Brings quiet closer to loud. Gentle on purpose: never more than 6 dB
+Rapidez	Speed
+Lento: natural. Rápido: más firme	Slow: natural. Fast: firmer
+Volumen después del compresor	Volume after the compressor
+Compresor final: encendido	Final compressor: on
+Compresor final: mezcla	Final compressor: mix
+Se oye tu voz tal cual, sin nada. Vuelve a pulsar y todo queda como estaba	You hear your voice as it is, untouched. Press again and everything goes back
+Apagado	Off
+Dios del trueno	God of thunder
+Dios que se cree importante	Self-important god
+Dios resfriado	God with a cold
+Dios recién levantado	God who just woke up
+Dios enano con ego gigante	Tiny god with a giant ego
+Dios borracho	Drunk god
+Dios adolescente	Teenage god
+Voz desde las nubes	Voice from the clouds
+Dios del inframundo	God of the underworld
+Oráculo misterioso	Mysterious oracle
+Dios de la tele	TV god
+Diosa solemne	Solemn goddess
+Niño	Child
+Gigante	Giant
+Abuelo	Grandpa
+Locutor	Announcer
+Ardilla	Chipmunk
+Cámara lenta	Slow motion
+Robot de película antigua	Old movie robot
+Extraterrestre	Alien
+Monstruo	Monster
+Gente en la plaza	People in the square
+Doble voz de estudio	Studio double voice
+Robot funk	Funk robot
+Coro electrónico	Electronic choir
+Robot antiguo	Old robot
+Susurro	Whisper
+Dios digital	Digital god
+Se derrite	It melts
+Órgano del templo	Temple organ
+Funk de la costa	West coast funk
+Introducción brillante	Bright intro
+Grave y lento	Low and slow
+Tubo barato	Cheap tube
+Dios del funk	God of funk
+Afinado natural	Natural tuning
+Afinado de estadio	Stadium tuning
+Balada con lluvia	Rainy ballad
+Trap nocturno	Night trap
+Coro de iglesia	Church choir
+Pop brillante	Bright pop
+Grito rasgado	Raspy scream
+Cantante de los 50	50s singer
+Placa de estudio	Studio plate
+Catedral vacía	Empty cathedral
+Muelle viejo	Old spring
+Nube celestial	Heavenly cloud
+Baño de azulejos	Tiled bathroom
+Eco del cañón	Canyon echo
+Reverb que respira	Breathing reverb
+Remolino	Swirl
+Avión que pasa	Plane passing by
+Teléfono	Telephone
+Radio vieja	Old radio
+Consola de 8 bits	8-bit console
+Llamada sin cobertura	Call with no signal
+Disco rayado	Scratched record
+Debajo del agua	Underwater
+Altavoz del aeropuerto	Airport speaker
+Voz anónima	Anonymous voice
+Demonio	Demon
+Hada	Fairy
+Fantasma	Ghost
+Inteligencia artificial	Artificial intelligence
+Insecto	Insect
+Gemelos	Twins
+Ogro con hambre	Hungry ogre
+Voces de neón	Neon voices
+Robot claro	Clear robot
+Banda de androides	Android band
+Bajo que habla	Talking bass
+Nube de voces	Cloud of voices
+Robot y persona	Robot and person
+Vocoder de ruido	Noise vocoder
+Funk redondo	Round funk
+Fiesta de barrio	Block party
+Solo con tubo	Tube solo
+Tubo suave	Soft tube
+Robot que se entiende	Intelligible robot
+Barítono eléctrico	Electric baritone
+Acordes de medianoche	Midnight chords
+Robot y tu voz	Robot and your voice
+Gigante de metal	Metal giant
+Androide clara	Clear android
+Coro de cristal	Crystal choir
+Contralto eléctrica	Electric contralto
+Sirena digital	Digital siren
+Androide y tu voz	Android and your voice
+Tubo claro	Clear tube
+Funk de calle	Street funk
+Grave y gordo	Low and fat
+Estribillo con acordes	Chorus with chords
+Tubo dulce	Sweet tube
+Diva del tubo	Tube diva
+Funk brillante	Bright funk
+Coro de tubos	Tube choir
+Quitar el ruido	Remove the noise
+Mucho ruido	A lot of noise
+Voz limpia y cerca	Clean, close voice
+Clara	Clear
+Cálida	Warm
+Voz de hombre	Male voice
+Voz de mujer	Female voice
+Menos encerrada	Less boxy
+Con aire	Airy
+Casi nada	Almost nothing
+Para hablar	For talking
+Para cantar	For singing
+Cerca y firme	Close and firm
+Grabación	Recording
+Voz de ejemplo	Sample voice
+En su orden	In order
+Repetir cada trozo	Repeat each slice
+Tartamudeo al final	Stutter at the end
+Del final al principio	From end to start
+Uno sí y uno no	Every other one
+Trozos	Slices
+Arrastra aquí una canción, una voz o un ritmo	Drag a song, a voice or a beat here
+O pulsa «Voz de ejemplo» para probar	Or press "Sample voice" to try it
+Arrastrar trozo	Drag slice
+WAV, MP3, FLAC, AIFF u OGG. También puedes arrastrarlo a la onda	WAV, MP3, FLAC, AIFF or OGG. You can also drag it onto the wave
+Una voz generada, para probar	A generated voice, to try it out
+Estilos	Styles
+Ajustes ya hechos: hip-hop, voz cortada, melodía...	Ready-made settings: hip-hop, chopped vocal, melody...
+Deshacer	Undo
+Deshace el último cambio de cortes o de trozos (Ctrl+Z)	Undoes the last change to cuts or slices (Ctrl+Z)
+Escribir notas	Write notes
+Escribe los trozos en el piano roll: en su orden, al azar, con tartamudeo...	Writes the slices in the piano roll: in order, random, with stutter...
+Suéltalo en una pista: sale el trozo elegido, con sus cambios, como archivo de audio	Drop it on a track: you get the chosen slice, with its changes, as an audio file
+Por golpes	By hits
+Por tempo	By tempo
+Partes iguales	Equal parts
+A mano	By hand
+Corta donde empieza cada golpe o cada sílaba	Cuts where each hit or syllable starts
+Corta cada cierto tiempo, según el tempo del audio	Cuts at regular intervals, following the audio's tempo
+Reparte el audio en trozos iguales	Splits the audio into equal slices
+Doble clic en la onda para cortar. Clic derecho para más	Double-click the wave to cut. Right-click for more
+Sensibilidad	Sensitivity
+Más alto: corta también en los golpes flojos	Higher: also cuts at soft hits
+partes	parts
+Cada cuanto se corta	How often it cuts
+Audio a	Audio at
+El tempo del audio. Si no lo acertó, escríbelo con doble clic	The audio's tempo. If it guessed wrong, type it with a double-click
+El tempo es la mitad	The tempo is half
+El tempo es el doble	The tempo is double
+Sube o baja este trozo	Moves this slice up or down
+Voz más pequeña o más grande	Smaller or bigger voice
+Alarga o acorta sin cambiar el tono	Longer or shorter without changing the pitch
+Izquierda o derecha	Left or right
+Al revés	Reverse
+Suena de atrás hacia delante	Plays backwards
+Pulsa aquí y luego la tecla o la nota de tu teclado MIDI que quieras para este trozo	Click here and then press the key or MIDI note you want for this slice
+trozos a	slices at
+Carga primero un audio.	Load an audio file first.
+Notas escritas. Pulsa «Play» abajo, o abre el piano roll para cambiarlas.	Notes written. Press "Play" below, or open the piano roll to change them.
+Unir con el anterior   (Supr)	Join with the previous one   (Del)
+Partir por la mitad	Split in half
+Elegir su tecla o su nota MIDI	Choose its key or MIDI note
+Volver a su tecla de siempre	Back to its usual key
+Quitar sus cambios	Remove its changes
+Copiar sus cambios a todos	Copy its changes to all
+Pulsa una tecla...	Press a key...
+Tecla	Key
+nota	note
+trocea voces y canciones	slices voices and songs
+Todos los trozos	All slices
+Volumen de todo	Overall volume
+Sube o baja las notas sin cambiar la duración	Moves the notes up or down without changing the length
+Voz más pequeña o más grande, sin cambiar la nota	Smaller or bigger voice, without changing the note
+Cuánto tarda en entrar	How long it takes to fade in
+Final	End
+Cuánto tarda en apagarse al soltar la tecla	How long it takes to fade out after releasing the key
+Al tocar	When playing
+Uno a la vez	One at a time
+Cada trozo corta al anterior	Each slice cuts the previous one
+Seguir el tempo	Follow tempo
+Los trozos se ajustan al tempo de la canción sin cambiar el tono	The slices adapt to the song's tempo without changing pitch
+Vinilo	Vinyl
+Como un disco: al bajar el tono, suena más lento	Like a record: when the pitch drops, it plays slower
+Toca el trozo elegido con todas las notas del teclado	Plays the chosen slice across all the keys
+Mientras pulsas	While held
+Alargar mientras pulsas	Stretch while held
+Seguir hasta soltar	Continue until released
+Suena el trozo completo aunque sueltes la tecla	The whole slice plays even if you release the key
+Suena mientras tienes la tecla abajo	Plays while you hold the key
+La voz se sostiene todo lo que dure la nota	The voice sustains as long as the note lasts
+Empieza en ese trozo y sigue con los siguientes	Starts at that slice and continues with the next ones
+Hip-hop clásico	Classic hip-hop
+Cortes por golpes, lento y oscuro como un vinilo	Cut by hits, slow and dark like vinyl
+Boom bap limpio	Clean boom bap
+Cortes por golpes, al tempo de tu canción	Cut by hits, at your song's tempo
+Voz cortada EDM	EDM vocal chop
+Voz aguda en corcheas	High voice in eighth notes
+Voz sostenida	Sustained voice
+Una sílaba que se queda sonando mientras tocas	A syllable that keeps sounding while you play
+Voz aguda y corta, para melodías	High, short voice, for melodies
+Trap oscuro	Dark trap
+Voz grave y larga	Low, long voice
+Ritmo rápido con tartamudeo	Fast rhythm with stutter
+Trozos de un pulso, un poco filtrados	One-beat slices, slightly filtered
+Limpio	Clean
+Tal como es el audio	The audio just as it is
+No se pudo leer	Couldn't read
+El audio es muy largo: se usan los primeros 5 minutos.	The audio is very long: the first 5 minutes are used.
+Presets de este efecto	Presets for this effect
+Ningún efecto con ese nombre	No effect with that name
+Presets del efecto	Effect presets
+Pon un efecto en la fila de Principal para editarlo aquí	Put an effect in the row on Main to edit it here
+EQ, compresor y ducking solo de la reverb	EQ, compressor and ducking for the reverb only
+EQ, compresor y ducking solo del delay	EQ, compressor and ducking for the delay only
+Por bandas: elige cuánto se aplica a graves, medios y agudos	By bands: choose how much applies to lows, mids and highs
+Reducción	Reduction
+Principal	Main
+Editar	Edit
+Máster	Master
+Guardar	Save
+Analizar canción	Analyze song
+Guarda la fila de efectos completa como preset tuyo	Saves the whole effect row as your own preset
+Guarda el máster como preset tuyo	Saves the master as your own preset
+Escucha la canción y propone una masterización	Listens to the song and suggests a mastering
+Buscar efecto...	Search effect...
+Elegir preset	Choose preset
+Presets de máster y mezcla	Master and mix presets
+Elige un efecto y suéltalo en una casilla. Arrastra las tiras para cambiar el orden. Doble clic para editar.	Choose an effect and drop it in a slot. Drag the strips to change the order. Double-click to edit.
+Nivel de salida	Output level
+Guardar todos los efectos	Save all the effects
+Guardar el máster	Save the master
+Guardar como preset...	Save as preset...
+Enviar a la papelera	Move to the Recycle Bin
+Abrir la carpeta	Open the folder
+Mis presets	My presets
+Masterización por género	Mastering by genre
+Presets de	Presets for
+Color: después de la EQ.  Línea: antes	Color: after the EQ.  Line: before
+Arrastra los puntos	Drag the points
+Paso alto	High-pass
+Paso bajo	Low-pass
+Comprimir	Compress
+Limitar	Limit
+Máximo	Maximum
+Encender o apagar	Turn on or off
+Quitar de la fila	Remove from the row
+Hip hop y rap	Hip hop and rap
+Reguetón y urbano	Reggaeton and urban
+House y techno	House and techno
+Dubstep y drum and bass	Dubstep and drum and bass
+R&B y soul	R&B and soul
+Funk y disco	Funk and disco
+Acústica y folk	Acoustic and folk
+Salsa y cumbia	Salsa and cumbia
+Regional y corridos	Regional and corridos
+Baladas	Ballads
+Clásica y orquestal	Classical and orchestral
+Ambiental y cine	Ambient and film
+Equilibrada	Balanced
+Nada sobresale: conserva el balance de la mezcla	Nothing stands out: keeps the balance of the mix
+Movida	Lively
+Más fuerte y con pegada: los golpes pasan antes de comprimir	Louder and punchy: hits get through before compressing
+Tranquila	Calm
+Menos compresión y volumen: conserva la dinámica	Less compression and volume: keeps the dynamics
+Con muchos agudos	With a lot of highs
+Suaviza los agudos y la aspereza sin apagar la canción	Softens highs and harshness without dulling the song
+Con pocos agudos	With few highs
+Añade brillo y claridad, y limpia un poco los medios graves	Adds brightness and clarity, and cleans the low mids a bit
+Destaca el bajo	Highlight the bass
+Mantiene el bajo grande sin que haga bombear al resto	Keeps the bass big without making the rest pump
+Destaca la voz	Highlight the voice
+Deja la voz o melodía al frente, con medios limpios	Puts the voice or melody in front, with clean mids
+Cuatro bandas libres con corte de graves y de agudos.	Four free bands with low and high cut.
+Graves: sube y Atenúa a la vez en la misma frecuencia para dar peso sin barro. Frecuencias por pasos.	Lows: Boost and Attenuate at once at the same frequency give weight without mud. Stepped frequencies.
+Frecuencias por pasos, agudos fijos en 12 kHz, corte de 18 dB por octava y Previo para calentar.	Stepped frequencies, highs fixed at 12 kHz, 18 dB per octave cut and Preamp to warm up.
+Sube y baja por pasos de 2, 4, 6, 9 y 12 dB. Cuanto más mueves, más estrecha es la campana.	Boosts and cuts in steps of 2, 4, 6, 9 and 12 dB. The more you move, the narrower the bell.
+Cuatro bandas libres, medios con ancho, extremos en estante o campana y dos filtros.	Four free bands, mids with width, shelf or bell ends and two filters.
+Transparente, con todos los controles libres.	Transparent, with every control free.
+Ataque en microsegundos y relaciones 4, 8, 12 y 20. Todos los botones: explosivo.	Attack in microseconds and ratios 4, 8, 12 and 20. All buttons: explosive.
+Ataque fijo; suelta la mitad rápido y el resto despacio. Solo eliges Comprimir o Limitar.	Fixed attack; releases half quickly and the rest slowly. You only choose Compress or Limit.
+Ataque y Soltar por pasos. La última posición de Soltar es automática.	Stepped Attack and Release. The last Release position is automatic.
+Sin relación fija: cuanto más entra, más aprieta. Soltar tiene tres posiciones lentas.	No fixed ratio: the more goes in, the harder it squeezes. Release has three slow positions.
+Aprieta de golpe al pasar el umbral. Decide solo el ataque y suelta a ritmo constante: mucha pegada.	Clamps down past the threshold. It sets its own attack and releases at a constant rate: lots of punch.
+Suave y grueso, con cuerpo en los medios. La última posición de Soltar es automática.	Soft and thick, with body in the mids. The last Release position is automatic.
+Óptico con ataque y soltar a tu gusto. Muy suave en voces y bajos.	Optical with attack and release to taste. Very smooth on voices and basses.
+La curva cambia con la relación: 2 es muy suave, 10 parece óptico y Máximo lo aplasta.	The curve changes with the ratio: 2 is very soft, 10 feels optical and Maximum crushes it.
+Firme y con golpe. Ignorar graves evita que el bombo lo dispare todo.	Firm and punchy. Ignore lows keeps the kick from triggering everything.
+Voz natural	Natural voice
+Plate para voz	Vocal plate
+Habitación corta	Short room
+Cámara cálida	Warm chamber
+Muelle de guitarra	Guitar spring
+Shimmer suave	Soft shimmer
+Caja con plate	Snare with plate
+Cola infinita	Endless tail
+Rebote corto	Short slapback
+Eco de negras	Quarter-note echo
+Corchea con punto	Dotted eighth
+Dub oscuro	Dark dub
+Eco de teléfono	Telephone echo
+Voz al frente	Upfront voice
+Sutil	Subtle
+Ancho ochentero	80s wide
+Lento y profundo	Slow and deep
+Vibrante	Vibrant
+Engrosar en mono	Thicken in mono
+Calor ligero	Light warmth
+Cinta apretada	Tight tape
+Borde duro	Hard edge
+Capa paralela	Parallel layer
+Medios calientes	Hot mids
+Aire brillante	Bright air
+Caja 80s	80s snare
+Corta	Short
+Larga	Long
+Muy sensible	Very sensitive
+Efecto marcado	Obvious effect
+Moderno	Modern
+Voz grave	Low voice
+Voz aguda	High voice
+Natural discreto	Discreet natural
+Natural firme	Firm natural
+Natural, solo notas largas	Natural, long notes only
+Crujido	Crunch
+Fuzz espeso	Thick fuzz
+Tubo cálido	Warm tube
+Bajo sucio	Dirty bass
+Pliegue raro	Odd fold
+Octava rota	Broken octave
+Bajo limpio, medios sucios	Clean lows, dirty mids
+Solo agudos rotos	Broken highs only
+Vinilo de fondo	Background vinyl
+Vinilo muy gastado	Very worn vinyl
+Lluvia	Rain
+Zumbido de ampli	Amp hum
+Vinilo combado	Warped vinyl
+Casete	Cassette
+Mareo	Dizziness
+Apenas	Barely there
+Sampler de 12 bits	12-bit sampler
+8 bits	8-bit
+Consola	Console
+Destruido	Destroyed
+Uso ligero	Light use
+Casete viejo	Old cassette
+Cinta rota	Broken tape
+Amplificador clásico	Classic amp
+Lado a lado	Side to side
+Cortado a semicorcheas	Chopped in sixteenths
+Respiración lenta	Slow breathing
+Bajo el agua	Under water
+Sin graves	No lows
+Wah automático	Auto wah
+Dice wow al tempo	Says wow in time
+A E I O U lento	A E I O U slow
+Miau	Meow
+Vocales al tocar	Vowels as you play
+Wah con tu volumen	Wah by your volume
+Tembleque de dubstep	Dubstep wobble
+Pasos al azar	Random steps
+Peine espacial	Space comb
+Hueco que pasea	Wandering notch
+Tocadiscos	Turntable
+Seco	Dry
+Entrecortado	Choppy
+Doble golpe	Double hit
+Sutil para mezclar	Subtle for mixing
+Teclas eléctricas	Electric keys
+Intenso	Intense
+Giratorio	Rotary
+Parada rápida	Fast stop
+Parada clásica	Classic stop
+Muy lenta	Very slow
+Voz controlada	Controlled voice
+Graves firmes	Firm lows
+Domar agudos	Tame highs
+Aplastar todo	Crush everything
+Mezcla con válvulas	Tube mix
+Batería con pegada	Punchy drums
+Voz de monstruo	Monster voice
+Un poco más grave (lo-fi)	A bit lower (lo-fi)
+Doblar una octava abajo	Double an octave down
+Quinta abajo	Fifth down
+Engrosar	Thicken
+Instrumento con bucle	Looped instrument
+Batería: una vez	Drums: one shot
+Colchón suave	Soft pad
+Piano corto	Short piano
+Pluck con filtro	Filtered pluck
+Bajo ligado de trap	Trap legato bass
+Lead con vibrato	Lead with vibrato
+Cortar en 16	Cut into 16
+Lo-fi oscuro	Dark lo-fi
+Voz clara (limpia)	Clear voice (clean)
+Voz con cuerpo y aire (válvula pasiva)	Voice with body and air (passive tube)
+Voz cálida de estudio (inglesa)	Warm studio voice (British)
+Voz de rap al frente (americana)	Upfront rap voice (American)
+Voz en una mezcla cargada (consola)	Voice in a busy mix (console)
+Voz femenina suave	Soft female voice
+Voz masculina grave: quitar barro	Deep male voice: remove mud
+Coros detrás	Backing vocals behind
+Voz nasal: suavizar	Nasal voice: soften
+Locución y podcast	Voice-over and podcast
+Voz de teléfono	Telephone voice
+Bombo con peso y golpe (válvula pasiva)	Kick with weight and punch (passive tube)
+Bombo de trap: grave y clic	Trap kick: lows and click
+Bombo con pegada (americana)	Punchy kick (American)
+Bombo en la mezcla (consola)	Kick in the mix (console)
+Caja gorda (inglesa)	Fat snare (British)
+Caja que corta (americana)	Cutting snare (American)
+Platos y charles limpios	Clean cymbals and hats
+Toms redondos	Round toms
+Toda la batería (consola)	Whole kit (console)
+Percusión latina brillante	Bright Latin percussion
+Bajo con peso sin barro (válvula pasiva)	Heavy bass without mud (passive tube)
+Bajo eléctrico definido (americana)	Defined electric bass (American)
+Bajo que se oye en bocinas chicas	Bass you can hear on small speakers
+Subgrave profundo	Deep sub bass
+Bajo de sinte cálido (inglesa)	Warm synth bass (British)
+Acústica brillante	Bright acoustic
+Acústica cálida (válvula pasiva)	Warm acoustic (passive tube)
+Eléctrica con distorsión (inglesa)	Distorted electric (British)
+Eléctrica limpia (americana)	Clean electric (American)
+Guitarra que deja sitio a la voz	Guitar that leaves room for the voice
+Piano claro	Clear piano
+Teclas y sintes	Keys and synths
+Piano íntimo (válvula pasiva)	Intimate piano (passive tube)
+Colchón que no estorba	Pad that stays out of the way
+Sinte principal al frente (consola)	Upfront lead synth (console)
+Órgano o piano eléctrico (inglesa)	Organ or electric piano (British)
+Cuerdas sedosas (válvula pasiva)	Silky strings (passive tube)
+Cuerdas y vientos	Strings and winds
+Metales sin aspereza	Brass without harshness
+Saxofón con cuerpo (inglesa)	Full-bodied sax (British)
+Flauta con aire	Airy flute
+Quitar barro	Remove mud
+Arreglos rápidos	Quick fixes
+Más cuerpo	More body
+Quitar dureza	Remove harshness
+Solo limpiar abajo	Just clean the low end
+Radio antigua	Old-time radio
+Voz pareja (limpio)	Even voice (clean)
+Voz de rap (FET)	Rap voice (FET)
+Voz suave de balada (óptico)	Soft ballad voice (optical)
+Voz sedosa y cara (óptico de válvulas)	Silky, expensive voice (tube optical)
+Voz pop al frente (multicarácter)	Upfront pop voice (multi-character)
+Voz con grosor (puente de diodos)	Thick voice (diode bridge)
+Coros pegados (válvulas)	Glued backing vocals (tubes)
+Gritos y rock (FET a 12)	Screams and rock (FET at 12)
+Golpe seco (VCA de golpe)	Dry punch (punch VCA)
+Bombo firme (VCA de golpe)	Firm kick (punch VCA)
+Caja con chasquido (FET)	Snappy snare (FET)
+Toda la batería unida (consola)	Whole kit glued (console)
+Bus con pegada (americano)	Punchy bus (American)
+Paralelo aplastado (todos los botones)	Crushed parallel (all buttons)
+Habitación explosiva	Explosive room
+Percusión controlada	Controlled percussion
+Batería con grosor (puente de diodos)	Thick drums (diode bridge)
+Bajo firme (limpio)	Firm bass (clean)
+Bajo eléctrico redondo (óptico)	Round electric bass (optical)
+Bajo parejo con cuerpo (óptico de válvulas)	Even bass with body (tube optical)
+Bajo con dedos marcados (FET)	Bass with clear fingers (FET)
+Slap controlado (VCA de golpe)	Controlled slap (punch VCA)
+Subgrave sostenido	Sustained sub bass
+Acústica pareja (óptico)	Even acoustic (optical)
+Rasgueo brillante (FET)	Bright strumming (FET)
+Limpia con sostén (multicarácter)	Clean with sustain (multi-character)
+Guitarras de rock juntas (puente de diodos)	Glued rock guitars (diode bridge)
+Piano natural (óptico de válvulas)	Natural piano (tube optical)
+Teclas cálidas (válvulas)	Warm keys (tubes)
+Sinte con pegada (americano)	Punchy synth (American)
+Colchón estable	Stable pad
+Pegar un grupo (consola en automático)	Glue a group (console on auto)
+Unir y efectos	Glue and effects
+Pegar un grupo con calor (puente de diodos)	Glue a group with warmth (diode bridge)
+Pegar sin perder golpe (americano)	Glue without losing punch (American)
+Solo color, casi sin comprimir (multicarácter)	Color only, barely compressing (multi-character)
+Aplastar	Crush
+Paralelo discreto	Discreet parallel
+Deja paso al bombo (sidechain)	Make way for the kick (sidechain)
+Sala de conciertos 1978	1978 concert hall
+Sala de voz de los 80	80s vocal hall
+Balada ochentera	80s ballad
+Plate de caja	Snare plate
+Plate de voz oscuro	Dark vocal plate
+Habitación de batería	Drum room
+Cámara de los 60	60s chamber
+Espacio aleatorio enorme	Huge random space
+Colchón con chorus	Pad with chorus
+Ambiente cercano	Close ambience
+Sala sucia de 1980	Dirty 1980 hall
+Puerta no lineal para caja	Nonlinear gate for snare
+Sala caótica de cinta	Chaotic tape hall
+Catedral moderna	Modern cathedral
+Vacío espacial	Space void
+Nube infinita con voz al frente	Infinite cloud with voice in front
+Galaxia con shimmer	Galaxy with shimmer
+Cinta de estudio	Studio tape
+Aparatos clásicos	Classic gear
+Eco espacial de tres cabezales	Three-head space echo
+Analógico oscuro	Dark analog
+Lata de aceite	Oil can
+Rack digital de los 80	80s digital rack
+Primitivo y roto	Primitive and broken
+Eco difuso que parece reverb	Diffuse echo that feels like reverb
+Dimensión: ancho sin mareo	Dimension: wide without wobble
+Consola británica	British console
+Equipos	Gear
+Previo de los 50	50s preamp
+Triodo cálido	Warm triode
+Pentodo con filo	Pentode with edge
+Ampli de guitarra	Guitar amp
+Castigar en paralelo	Punish in parallel
+Más golpe al saturar	More punch when saturating
+Voz más grande	Bigger voice
+Garganta y robot	Throat and robot
+Voz más joven	Younger voice
+Grave con garganta natural	Low with natural throat
+Robot pequeño	Little robot
+Garganta grave	Low throat
+Sinte de los 80: botón I	80s synth: button I
+Clásicos	Classics
+Sinte de los 80: botón II	80s synth: button II
+Sinte de los 80: los dos	80s synth: both
+80s muy ancho y lento	80s very wide and slow
+Pedal de 1976 para guitarra	1976 guitar pedal
+Vibrato del pedal	Pedal vibrato
+Cuerdas de los 70	70s strings
+Cálido I: lento y ancho	Warm I: slow and wide
+Cálido II: más vivo	Warm II: livelier
+Cálido I + II: el más grueso	Warm I + II: the thickest
+Guitarra de estadio	Stadium guitar
+Funk con phaser lento	Funk with slow phaser
+Vibe psicodélico	Psychedelic vibe
+Flanger de avión	Jet flanger
+Flanger de limpio brillante	Bright clean flanger
+Dos cintas que se cruzan	Two tapes crossing
+Ampli de válvulas	Tube amp
+Armónico de los 60	60s harmonic
+Óptico de surf	Surf optical
+Disco descentrado	Off-center record
+VHS de los 90	90s VHS
+Órgano: giro lento	Organ: slow rotation
+Órgano: giro rápido	Organ: fast rotation
+Caja de ritmos de 12 bits	12-bit drum machine
+Batería de consola de 8 bits	8-bit console drums
+Música de consola de 16 bits	16-bit console music
+Buzón de voz	Voicemail
+Casete de coche	Car cassette
+Maqueta en casete	Cassette demo
+Contestador de microcasete	Microcassette answering machine
+Pedal de medios para solos	Mid-boost pedal for solos
+Pedales	Pedals
+Pedal rasposo	Raspy pedal
+Muro de fuzz	Wall of fuzz
+Pedal filoso	Edgy pedal
+Fuzz que se ahoga	Choking fuzz
+Bajo con pedal de medios	Bass with mid-boost pedal
+Escalera para bajo	Bass ladder
+Escalera que barre	Sweeping ladder
+Grito japonés	Japanese scream
+Ácido con tu volumen	Acid by your volume
+Más aparatos	More devices
+Tele de los 70	70s TV
+La fiesta del vecino	The neighbor's party
+Disco de 78	78 rpm record
+Más ruidos	More noises
+Buscando emisora	Searching for a station
+Doce etapas líquido	Liquid twelve stages
+Al tempo cada compás	In time every bar
+Brillo ligero	Light shine
+Sinte de EDM	EDM synth
+Bajo gruñón	Growling bass
+Batería viva	Lively drums
+A tope	Full blast
+Solo levantar detalles	Just lift the details
+Mono a estéreo	Mono to stereo
+Coros muy abiertos	Very wide backing vocals
+Guitarra a los lados	Guitar to the sides
+Graves al centro sin ensanchar	Centered lows, no widening
+Sinte enorme	Huge synth
+Voz con brillo caro	Voice with expensive shine
+Solo aire	Air only
+Despertar una mezcla	Wake up a mix
+Platos sedosos	Silky cymbals
+Voz femenina	Female voice
+Voz masculina	Male voice
+Eses muy fuertes	Very strong esses
+Discreto	Discreet
+Platos que hieren	Piercing cymbals
+Todo el sonido	The whole sound
+Batería enorme en paralelo	Huge parallel drums
+Habitación aplastada	Crushed room
+Caja que cruje	Crunchy snare
+Oscuro y roto	Dark and broken
+Octava al revés	Reversed octave
+Escalera infinita	Endless staircase
+Cristales a tempo	Crystals in time
+Sombras graves	Low shadows
+Reversa sin cambiar el tono	Reverse without changing pitch
+Voz con polvo de estrellas	Voice with stardust
+Compresión paralela	Parallel compression
+Bombo con cuerpo	Kick with body
+Caja gorda	Fat snare
+Voz siempre presente	Always-present voice
+Bajo firme	Firm bass
+Mezcla entera, suave	Whole mix, gentle
+Masterización	Mastering
+Limpio y suave	Clean and soft
+Equilibrado	Balanced
+Fuerte	Loud
+Analógico cálido	Warm analog
+Brillante y abierto	Bright and open
+Graves de club	Club lows
+Acústico natural	Natural acoustic
+Cinta cálida	Warm tape
+Trap y hip hop	Trap and hip hop
+Pop actual	Current pop
+Ambiental con aire	Airy ambient
+Solo proteger picos	Just protect peaks
+Válvulas clásicas	Classic tubes
+Consola grande	Big console
+Glue (unir instrumentos)	Glue (blend instruments)
+Bus de batería	Drum bus
+Bus de voces	Vocal bus
+Bus de guitarras	Guitar bus
+Bus de sintes	Synth bus
+Bajo con bombo	Bass with kick
+Toda la mezcla	The whole mix
+Unión fuerte	Strong glue
+Bus de percusión	Percussion bus
+Bus de cuerdas	String bus
+Bus de metales	Brass bus
+Bus de teclas	Keys bus
+Consola de bus	Bus console
+Válvulas para buses	Bus tubes
+Mezcla por instrumento	Mix by instrument
+Voz principal	Lead vocal
+Coros	Backing vocals
+Bombo	Kick
+Guitarra acústica	Acoustic guitar
+Guitarra eléctrica	Electric guitar
+Quitar silbidos y aspereza	Remove whistles and harshness
+Voz de rap	Rap voice
+Voz hablada	Spoken voice
+Platillos	Cymbals
+Subgrave de trap	Trap sub bass
+Sinte principal	Lead synth
+Pad de fondo	Background pad
+Violines	Violins
+Voz con óptico	Voice with optical
+Voz con FET	Voice with FET
+Bajo con FET	Bass with FET
+Caja americana	American snare
+Mezcla general	Overall mix
+Limpiar barro	Clean mud
+Más claridad	More clarity
+Más calor	More warmth
+Más pegada	More punch
+Domar mezcla áspera	Tame harsh mix
+Curva sonriente	Smile curve
+Cálida y oscura	Warm and dark
+Voces más adelante	Voices further forward
+Estabilizar volumen	Stabilize volume
+Pasiva: subir y atenuar a la vez	Passive: boost and cut at once
+Puente de diodos: denso	Diode bridge: dense
+Bus americano: con golpe	American bus: punchy
+Seguro para plataformas	Safe for streaming
+Domar la dureza solo cuando aparece	Tame harshness only when it shows
+Batería con el bus americano	Drums with the American bus
+Mezcla con soltar automático	Mix with automatic release
+Coros con óptico de válvulas	Backing vocals with tube optical
+Nombre del preset	Preset name
+No se pudo guardar. Revisa que haya espacio y permiso en Documentos.	Couldn't save. Check for space and permission in Documents.
+Ya tienes uno con ese nombre: se reemplazará.	You already have one with that name: it will be replaced.
+Se guarda en Documentos, en la carpeta Multi Efecto.	Saved in Documents, in the Multi Efecto folder.
+Reemplazar	Replace
+Analizar cancion	Analyze song
+Analizar otra vez	Analyze again
+Terminar y recomendar	Finish and recommend
+Elegir archivo...	Choose file...
+Calcular el género	Detect the genre
+Ver análisis	See analysis
+Revisando...	Checking...
+Escuchando	Listening
+Género	Genre
+No pude leer ese archivo, o es demasiado corto. Prueba con otro en WAV, FLAC, OGG o MP3.	I couldn't read that file, or it's too short. Try another in WAV, FLAC, OGG or MP3.
+Revisando la canción completa...	Checking the whole song...
+Reproduce la canción completa en tu programa, de principio a fin. Cuando termine, o cuando la pares, te recomiendo un preset. Puedes cerrar este cuadro mientras suena.	Play the whole song in your program, from start to finish. When it ends, or when you stop it, I'll recommend a preset. You can close this box while it plays.
+Esperando a que suene la canción...	Waiting for the song to play...
+¿Tienes la canción exportada? Elige el archivo y la reviso en segundos. Mejor si está sin masterizar.	Do you have the song exported? Choose the file and I'll check it in seconds. Unmastered is best.
+Te recomiendo	I recommend
+El género es una estimación: si no acierta, elígelo arriba y la recomendación cambia.	The genre is an estimate: if it's wrong, choose it above and the recommendation changes.
+unos	about
+sin pulso claro	no clear beat
+Energía	Energy
+poco para el género	low for the genre
+normal para el género	normal for the genre
+muchos para el género	a lot for the genre
+pocos para el género	few for the genre
+normales para el género	normal for the genre
+Voz o melodía	Voice or melody
+al frente	up front
+integrada en la mezcla	blended into the mix
+Entre partes	Between sections
+cambia mucho	changes a lot
+cambia un poco	changes a little
+Usar este preset	Use this preset
+Elige la canción	Choose the song
+Modo vintage	Vintage mode
+Sala de conciertos	Concert hall
+Sala brillante	Bright hall
+Espacio aleatorio	Random space
+Espacio con chorus	Chorus space
+Ambiente	Ambience
+Santuario	Sanctuary
+Sala sucia	Dirty hall
+Plate sucio	Dirty plate
+Plate liso	Smooth plate
+Habitación lisa	Smooth room
+Aleatoria lisa	Smooth random
+No lineal (puerta y reversa)	Nonlinear (gate and reverse)
+Sala caótica	Chaotic hall
+Cámara caótica	Chaotic chamber
+Neutra caótica	Chaotic neutral
+Palacio	Palace
+Cámara 1979	Chamber 1979
+Sala 1984	Hall 1984
+Años 70	70s
+Años 80	80s
+Actual	Present
+Retraso	Pre-delay
+Suavidad	Smoothness
+Calidez	Warmth
+Velocidad mov.	Mod rate
+Corte graves	Low cut
+Corte agudos	High cut
+Tono shimmer	Shimmer pitch
+Modo shimmer	Shimmer mode
+Simple	Single
+Doble	Double
+Reversa	Reverse
+Brillo shimmer	Shimmer tone
+Graves duran	Low decay
+Graves hasta	Lows up to
+Difusión inicial	Early diffusion
+Difusión de cola	Tail diffusion
+Pendiente alto	High slope
+EQ graves	Low EQ
+Punto graves	Low freq.
+EQ medios	Mid EQ
+Punto medios	Mid freq.
+EQ agudos	High EQ
+Punto agudos	High freq.
+Pendiente bajo	Low slope
+Modelo de EQ	EQ model
+Válvula pasiva	Passive tube
+Consola inglesa	British console
+Americana	American
+Consola de mezcla	Mixing console
+Compresión	Compression
+Modelo comp.	Comp. model
+FET rápido	Fast FET
+Óptico	Optical
+Válvulas	Tubes
+VCA de golpe	Punch VCA
+Puente de diodos	Diode bridge
+Óptico de válvulas	Tube optical
+Multicarácter	Multi-character
+Bus americano	American bus
+Volver (ducking)	Return (ducking)
+Efecto	Effect
+Con efecto	With effect
+Pent. mayor	Major pent.
+Pent. menor	Minor pent.
+Velocidad natural	Natural speed
+Dejar pasar	Let through
+Garganta	Throat
+Pliegue	Fold
+Pedal de medios	Mid-boost pedal
+Fuzz roto	Broken fuzz
+Trabaja	Works
+Todo junto	All together
+Por bandas	By bands
+Cantidad graves	Low amount
+Cantidad medios	Mid amount
+Cantidad agudos	High amount
+Cruce graves	Low crossover
+Cruce agudos	High crossover
+Siseo	Hiss
+Radio sin sintonizar	Untuned radio
+Seguir sonido	Follow sound
+Origen	Origin
+Vídeo VHS	VHS video
+Altavoz giratorio	Rotary speaker
+Profundo	Deep
+Aparato	Device
+Consola de 16 bits	16-bit console
+Llamada digital	Digital call
+Muestreo	Sampling
+Suavizar	Smooth
+Formato	Format
+Carrete	Reel
+Microcasete	Microcassette
+Desgaste	Wear
+Caídas	Dropouts
+Ritmo caídas	Dropout rate
+Válvula	Tube
+Armónico	Harmonic
+Cortada	Chopped
+Quita agudos	Remove highs
+Quita graves	Remove lows
+Solo medios	Mids only
+Quita una banda	Remove a band
+Quita agudos fuerte	Remove highs hard
+Quita graves fuerte	Remove lows hard
+Peine	Comb
+Vocales y palabras	Vowels and words
+Escalera de los 70	70s ladder
+Japonés que grita	Screaming Japanese
+Ácido	Acid
+Forma mov.	Mod shape
+Estéreo mov.	Mod stereo
+Seguir volumen	Follow volume
+Volver	Return
+Palabra	Word
+Ya	Yah
+Oye	Oy-eh
+Ay	Eye
+Vocal	Vowel
+Detrás de la pared	Behind the wall
+Clásica	Classic
+Bombeo largo	Long pump
+Corta y seca	Short and dry
+Onda suave	Soft wave
+Entrecortada	Choppy
+Cada	Every
+Naranja de los 70	70s orange
+Color de los 70	70s color
+Vibe de los 60	60s vibe
+Flanger eléctrico	Electric flanger
+Flanger de cinta	Tape flanger
+Realimentar	Feedback
+Etapas	Stages
+Frenar	Brake
+Arranque	Start-up
+Graves: umbral	Lows: threshold
+Graves: relación	Lows: ratio
+Graves: nivel	Lows: level
+Medios: umbral	Mids: threshold
+Medios: relación	Mids: ratio
+Medios: nivel	Mids: level
+Agudos: umbral	Highs: threshold
+Agudos: relación	Highs: ratio
+Agudos: nivel	Highs: level
+Semitonos	Semitones
+Ajuste fino	Fine tune
+Todo tipo de sonido	Any kind of sound
+Una voz (con garganta)	One voice (with throat)
+Decaimiento	Decay
+Fuerza de tecla	Key velocity
+Ligado	Legato
+Lado	Side
+Inicio	Start
+Fin	End
+Mientras toco	While I play
+Una vez	One shot
+Bucle ida y vuelta	Ping-pong loop
+Inicio del bucle	Loop start
+Fundir bucle	Loop crossfade
+Cortar en partes	Cut into parts
+4 partes	4 parts
+8 partes	8 parts
+16 partes	16 parts
+32 partes	32 parts
+Nota original	Root note
+Solo una zona	One area only
+Punto del filtro	Filter freq.
+ADSR al filtro	ADSR to filter
+Sonido de entrada	Input sound
+1/8 punto	1/8 dotted
+Estilo	Style
+Eco espacial (3 cabezales)	Space echo (3 heads)
+Digital viejo	Old digital
+Delay primitivo	Primitive delay
+Color del estilo	Style color
+Difusión	Diffusion
+Clásico	Classic
+Dimensión	Dimension
+Pedal de 1976	1976 pedal
+Conjunto de cuerdas	String ensemble
+Cálido I	Warm I
+Cálido II	Warm II
+Cálido I + II	Warm I + II
+Dura	Hard
+Válvula triodo	Triode tube
+Válvula pentodo	Pentode tube
+Castigar	Punish
+Dinámica	Dynamics
+Ancho medios	Mid width
+Atenúa graves	Low atten.
+Graves en	Lows at
+Estante	Shelf
+Punto medios 2	Mid freq. 2
+Ancho medios 2	Mid width 2
+Ancho agudos	High width
+Punto atenúa	Atten. freq.
+Atenúa agudos	High atten.
+Agudos en	Highs at
+Filtro 50-15k	50-15k filter
+Previo	Preamp
+Se activa con	Triggered by
+Su sonido	Its own sound
+Relación	Ratio
+Ignorar graves	Ignore lows
+Todos los botones	All buttons
+Umbral	Threshold
+Cierre	Close
+Precisión	Precision
+Desde	From
+Hasta	To
+Oír lo quitado	Hear removed
+Graves Hz	Lows Hz
+Medios 1 Hz	Mids 1 Hz
+Medios 2 Hz	Mids 2 Hz
+Agudos Hz	Highs Hz
+Analógico	Analog
+Dinámica 1	Dynamics 1
+Dinámica 2	Dynamics 2
+Compensar	Make-up
+Empuje	Drive
+Techo	Ceiling
+Con pegada	Punchy
+Agresivo	Aggressive
+Seguro	Safe
+Pico real	True peak
+Profundidad	Depth
+Subir lo flojo	Lift the quiet
+Bajar lo fuerte	Lower the loud
+Lados originales	Original sides
+Graves al centro	Centered lows
+Escuchar en mono	Listen in mono
+Aire medio	Mid air
+Aire alto	High air
+Bajar hasta	Lower down to
+Actúa en	Acts on
+Solo agudos	Highs only
+Crujir	Crunch
+Oscuridad	Darkness
+Rápido	Fast
+Trozo al tempo	Piece in time
+Reciclar	Recycle
+Hacia delante	Forward
+Reverb activa	Reverb active
+Delay activo	Delay active
+Chorus activo	Chorus active
+Saturación activa	Saturation active
+EQ activo	EQ active
+Compresor activo	Compressor active
+Puerta activa	Gate active
+Afinador activo	Tuner active
+Afinador antiguo activo	Old tuner active
+Distorsión activa	Distortion active
+Ruido activo	Noise active
+Vaivén activo	Wobble active
+Digital activo	Digital active
+Magnético activo	Magnetic active
+Trémolo activo	Tremolo active
+Filtro activo	Filter active
+Altavoz activo	Speaker active
+Sidechain activo	Sidechain active
+Phaser activo	Phaser active
+Freno activo	Brake active
+Multibanda activo	Multiband active
+Pitch activo	Pitch active
+Sampler activo	Sampler active
+Exprimidor activo	Squeezer active
+Ensanchador activo	Widener active
+Aire activo	Air active
+De-esser activo	De-esser active
+Aplastador activo	Crusher active
+Cristales activo	Crystals active
+Supresor activo	Suppressor active
+EQ máster activo	Master EQ active
+Compresor máster activo	Master compressor active
+Limitador activo	Limiter active
+Elige el tipo. En Vintage aparecen 22 modos y tres épocas. Ducking baja la cola mientras suena la voz.	Choose the type. Vintage has 22 modes and three eras. Ducking lowers the tail while the voice sounds.
+Repeticiones. Antes de la reverb se funden en ella; después, la repiten. Ducking les da paso.	Repeats. Before the reverb they melt into it; after, they repeat it. Ducking makes way for them.
+Copias que se mueven y ensanchan. 80s I, II e I + II copian los botones del sinte, y Cálido es más oscuro y redondo: déjalos como vienen.	Moving copies that widen. 80s I, II and I + II mimic the synth's buttons, and Warm is darker and rounder: leave them as they come.
+Satura	Saturate
+Armónicos cálidos y suaves. Por bandas eliges qué zona se calienta.	Warm, soft harmonics. By bands you choose which zone heats up.
+Cuatro bandas y dos cortes para todo el sonido. Reverb y Delay ya tienen su propia EQ por dentro.	Four bands and two cuts for the whole sound. Reverb and Delay already have their own EQ inside.
+Empareja el volumen de todo. En Sidechain lo dispara otra pista, como el bombo sobre el bajo.	Evens out the volume. In Sidechain another track triggers it, like the kick over the bass.
+Puerta 80s	80s gate
+Corta la cola de golpe con cada ataque. Ponla después de la reverb.	Cuts the tail short on every hit. Put it after the reverb.
+Afinador	Tuner
+Natural corrige sin que se note. Con efecto clava cada nota de golpe. Una sola voz a la vez, sin acordes.	Natural corrects without being noticed. With effect snaps every note. One voice at a time, no chords.
+Afinador antiguo	Old tuner
+El de versiones anteriores. Ahora es el modo Natural del Afinador.	The one from earlier versions. It is now the Tuner's Natural mode.
+Distorsión	Distortion
+Seis modos y cinco pedales clásicos. Por bandas dejas zonas limpias.	Six modes and five classic pedals. By bands you keep zones clean.
+Vinilo, cinta o lluvia de fondo. Puede seguir a tu sonido.	Background vinyl, tape or rain. It can follow your sound.
+Vaivén	Wobble
+Velocidad inestable de cinta, tocadiscos o vídeo. Altavoz giratorio: el de los órganos.	Unstable speed of tape, turntable or video. Rotary speaker: the one in organs.
+Digital	Digital
+Pocos bits y muestreo bajo. Elige el aparato: sampler, consola o teléfono.	Few bits and low sampling. Choose the device: sampler, console or telephone.
+Magnético	Magnetic
+Cinta gastada: pierde brillo y se corta a ratos. En carrete, casete o microcasete.	Worn tape: loses brightness and cuts out at times. Reel, cassette or microcassette.
+El volumen sube y baja. Armónico turna graves y agudos. Lado a lado lo pasea.	The volume goes up and down. Harmonic alternates lows and highs. Side to side pans it.
+Once modos. Muévelo solo, al tempo o según el volumen. En Vocales, Palabra elige qué dice.	Eleven modes. Move it by itself, in time or by volume. In Vowels, Word chooses what it says.
+Altavoz	Speaker
+Como si sonara en una radio, un ampli de guitarra, una tele vieja o en la casa de al lado.	As if it played on a radio, a guitar amp, an old TV or in the house next door.
+Da movimiento a la pista: baja el volumen en cada pulso, al tempo de tu canción.	Gives the track movement: lowers the volume on each beat, at your song's tempo.
+Barrido giratorio. Además del moderno trae pedales de los 60 y 70 y dos flangers.	Swirling sweep. Besides the modern one it has 60s and 70s pedals and two flangers.
+Freno de cinta	Tape stop
+Activa Frenar y la cinta se detiene; desactívalo y vuelve a arrancar. Se puede automatizar.	Turn on Brake and the tape stops; turn it off and it starts again. It can be automated.
+Multibanda	Multiband
+Compresor por bandas: controla graves, medios y agudos por separado.	Multiband compressor: controls lows, mids and highs separately.
+Baja o sube el tono sin cambiar la velocidad. Sirve con voces, acordes y pistas completas.	Lowers or raises the pitch without changing the speed. Works with voices, chords and full tracks.
+Carga un audio y tócalo con notas MIDI o con el teclado de abajo. Se guarda dentro del proyecto.	Load an audio file and play it with MIDI notes or the keyboard below. It is saved inside the project.
+Exprimidor	Squeezer
+Tres bandas: sube lo flojo y baja lo fuerte. Da brillo y densidad; con poca Profundidad basta.	Three bands: lifts the quiet and lowers the loud. Adds shine and density; a little Depth is enough.
+Ensanchador	Widener
+Abre un sonido estrecho o en mono. En mono desaparece sin dejar rastro.	Opens a narrow or mono sound. In mono it disappears without a trace.
+Brillo sedoso: sube los agudos flojos y respeta los que ya brillan.	Silky shine: lifts weak highs and respects those already bright.
+Baja las eses y los silbidos de la voz solo cuando aparecen.	Lowers the voice's esses and whistles only when they appear.
+Aplastador	Crusher
+Compresión salvaje con crujido. Enorme en baterías; mézclala para no perder el golpe.	Wild compression with crunch. Huge on drums; blend it so you don't lose the punch.
+Cristales	Crystals
+Eco hecho de trozos al revés y en otro tono. Reciclar hace que sigan subiendo.	An echo made of reversed pieces at another pitch. Recycle makes them keep rising.
+Supresor de resonancias	Resonance suppressor
+Busca frecuencias ásperas que sobresalen y baja solo esas, solo mientras molestan.	Finds harsh frequencies that stick out and lowers only those, only while they bother.
+Cuatro bandas y corte de graves. Analógico añade armónicos, sobre todo en los graves.	Four bands and low cut. Analog adds harmonics, mostly in the lows.
+Une la mezcla. Analógico suelta según la música y da calidez al comprimir.	Glues the mix. Analog releases with the music and adds warmth when compressing.
+Limitador	Limiter
+Sube el volumen sin que ninguna muestra pase del techo.	Raises the volume without any sample going over the ceiling.
+Íntima	Intimate
+Rap cercano	Close rap
+Eco y espacio	Echo and space
+Coro celestial	Heavenly choir
+Plate clásico	Classic plate
+Plate moderno	Modern plate
+Cámara de soul	Soul chamber
+Rebote rockabilly	Rockabilly slapback
+Siempre al frente	Always up front
+Pop de ensueño	Dream pop
+Voz grave con cuerpo	Low voice with body
+Caja gigante	Giant snare
+Sala real	Real room
+Percusión dub	Dub percussion
+Triturada	Shredded
+Plate en la caja	Plate on the snare
+Habitación de rock	Rock room
+Cámara de funk	Funk chamber
+Muelle de reggae	Reggae spring
+Acústica natural	Natural acoustic guitar
+Limpia con chorus	Clean with chorus
+Solo con eco	Solo with echo
+Post-rock infinito	Infinite post-rock
+Muelle de amplificador	Amp spring
+Muro de zapatos	Shoegaze wall
+Trémolo del oeste	Western tremolo
+Solo gigante	Giant solo
+Piano y teclas	Piano and keys
+Piano soñador	Dreamy piano
+Eléctrico cálido	Warm electric
+Teclas de casete	Cassette keys
+Piano de catedral	Cathedral piano
+Balada con plate	Ballad with plate
+Sintes y pads	Synths and pads
+Pad inmenso	Immense pad
+Lead ancho	Wide lead
+Arpegio flotante	Floating arpeggio
+Techno dub	Dub techno
+Pasillo de vapor	Vapor hallway
+Aire sin barro	Air without mud
+Synth bass ancho	Wide synth bass
+Deja paso al bombo	Make way for the kick
+Cuerdas de cine	Cinema strings
+Metales en estudio	Studio brass
+Flauta en catedral	Cathedral flute
+Shimmer y ambiente	Shimmer and ambient
+Cielo abierto	Open sky
+Órgano de cristal	Crystal organ
+Quintas al amanecer	Fifths at dawn
+Arriba y abajo	Up and down below
+Marea en reversa	Reverse tide
+Reverbs masivas	Massive reverbs
+Catedral de piedra	Stone cathedral
+Espacio infinito	Infinite space
+Muro de shimmer	Shimmer wall
+Plate gigante	Giant plate
+Cañón	Canyon
+Caverna profunda	Deep cavern
+Nube que respira	Breathing cloud
+Gigante que da paso	Giant that makes way
+Tormenta lejana	Distant storm
+Voces con afinación	Tuned voices
+Voz trap afinada	Tuned trap voice
+Afinación discreta	Discreet tuning
+Voz grave de villano	Deep villain voice
+Retro y lo-fi	Retro and lo-fi
+Beat polvoriento	Dusty beat
+Casete olvidado	Forgotten cassette
+Ventana con lluvia	Rainy window
+Beats para estudiar	Beats to study to
+Piano de madrugada	Late-night piano
+Sample de vinilo	Vinyl sample
+Llamada perdida	Lost call
+Teclas con trémolo	Keys with tremolo
+Phaser soñoliento	Sleepy phaser
+Tarde nublada	Cloudy afternoon
+Ralentizado con reverb	Slowed with reverb
+Movimiento y sidechain	Movement and sidechain
+House clásico	Classic house
+Trance largo	Long trance
+Techno seco	Dry techno
+Olas tranquilas	Calm waves
+Disco filtrado	Filtered disco
+Reverb que bombea	Pumping reverb
+Creativo	Creative
+Pliegues	Folds
+Batería por estilo	Drums by style
+80s: caja con puerta	80s: gated snare
+80s: caja de ritmos	80s: drum machine
+90s: rock alternativo	90s: alternative rock
+2000s: pop potente	2000s: powerful pop
+Rap: bombo y caja al frente	Rap: kick and snare up front
+Trap: grave y hats limpios	Trap: lows and clean hats
+Funk seco de los 70	Dry 70s funk
+Rock clásico: sala grande	Classic rock: big room
+Metal: pegada y clic	Metal: punch and click
+Jazz natural	Natural jazz
+Techno: bombo pesado	Techno: heavy kick
+Hardcore y gabber	Hardcore and gabber
+Compresión paralela con grave y brillo	Parallel compression with lows and shine
+(primeros 60 s)	(first 60 s)
+No pude abrir ese archivo	I couldn't open that file
+Suelta aquí un audio o pulsa Cargar audio	Drop an audio file here or press Load audio
+No pude abrir ese archivo. Sigue:	I couldn't open that file. Still using:
+Generales	General
+Sampler para tu audio	Sampler for your audio
+Estadio del 84	Stadium of 84
+Metal enorme con cuerdas detrás	Huge brass with strings behind
+Piano sobre nubes	Piano on clouds
+Piano eléctrico con un pad que respira	Electric piano with a breathing pad
+Bajo a la izquierda, clavi a la derecha	Bass on the left, clavi on the right
+Teclado partido para tocar funk con las dos manos	Split keyboard to play funk with both hands
+Slap y metales	Slap and brass
+Bajo slap abajo, sección de metales arriba	Slap bass below, brass section above
+Hielo en la niebla	Ice in the fog
+Campanas claras sobre un fondo lento	Clear bells over a slow backdrop
+Orquesta de cartucho	Cartridge orchestra
+Cuerdas, flauta y trompeta de 16 bits	16-bit strings, flute and trumpet
+Muralla de sierras	Wall of saws
+Dos unison enormes juntos	Two huge unisons together
+Sub y neón	Sub and neon
+Subgrave abajo y solo brillante arriba	Sub bass below and bright lead above
+Marimba con calle	Marimba with street
+Marimba arriba y un sub con golpe abajo	Marimba above and a punchy sub below
+Juguete olvidado	Forgotten toy
+Caja de música vieja con un cristal lejano	Old music box with a distant crystal
+Club de madrugada	Late-night club
+Contrabajo a la izquierda y órgano a la derecha	Double bass on the left and organ on the right
+Banda de dos manos	Two-handed band
+Batería de funk en las ocho teclas graves y bajo encima	Funk drums on the eight low keys and bass above
+Vientos	Winds
+Guitarra y arpa	Guitar and harp
+Baterías	Drums
+Tus audios	Your audio
+Pop de los 80	80s pop
+Balada y R&B	Ballad and R&B
+Cine y ambiente	Film and ambient
+Videojuego	Video game
+No hay ningún micrófono conectado.	No microphone connected.
+No se pudo abrir el micrófono.	Couldn't open the microphone.
+Audios	Audio
+Exportaciones	Exports
+Proyectos	Projects
+Propios	Own
+SoundFont de tu carpeta.	SoundFont from your folder.
+Efecto instalado en tu PC.	Effect installed on your PC.
+Instrumento instalado en tu PC.	Instrument installed on your PC.
+Efecto de tu carpeta.	Effect from your folder.
+Instrumento de tu carpeta.	Instrument from your folder.
+De	By
+Propio	Own
+No se pudo abrir. Puede estar incompleto o no ser de 64 bits.	Couldn't open it. It may be incomplete or not 64-bit.
+Tardó demasiado en abrirse y se dejó fuera.	It took too long to open and was left out.
+28 efectos en uno: reverb, delay, EQ, compresores, afinador, distorsión, lo-fi y máster.	28 effects in one: reverb, delay, EQ, compressors, tuner, distortion, lo-fi and master.
+Modulador de voz: tono, formante, velocidad, vocoder, talk box y voces de dios.	Voice changer: pitch, formant, speed, vocoder, talk box and god voices.
+Cuatro sintetizadores en uno: mono de los 70, polifónico, cinco voces y FM.	Four synths in one: 70s mono, polyphonic, five-voice and FM.
+Sintetizador inspirado en los polifónicos analógicos de los 80.	Synth inspired by the analog polyphonics of the 80s.
+Bajo eléctrico y contrabajo para funk: dedos, mute y slap.	Electric and double bass for funk: fingers, mute and slap.
+Instrumentos de videojuego, de los 8 bits a las portátiles de 2004.	Video game instruments, from 8 bits to the 2004 handhelds.
+Sampler: trocea voces y canciones, y tócalas con el teclado. Cambia tono, formante y duración.	Sampler: slice voices and songs and play them on the keyboard. Change pitch, formant and length.
+Kicks, cajas, claps, hats y subidas hechos a tu gusto, con secuenciador de pasos.	Kicks, snares, claps, hats and risers made to taste, with a step sequencer.
++ Capa	+ Layer
+Sin instalar	Not installed
+Elige un sonido	Choose a sound
+Elige cuál sumar	Choose which to add
++ Añadir capa	+ Add layer
+Las teclas donde suena. Arrastra los extremos. Doble clic: todo el teclado	The keys where it plays. Drag the ends. Double-click: whole keyboard
+Todo el teclado	Whole keyboard
+Biblioteca	Library
+Busca y elige sonidos	Search and choose sounds
+Los instrumentos que suenan: volumen, teclas y octava	The instruments playing: volume, keys and octave
+Polytheist entero, para todo lo que suena: reverb, delay, EQ, compresor, chorus...	The whole Polytheist, for everything playing: reverb, delay, EQ, compressor, chorus...
+Sonido anterior de la lista. También con la flecha arriba	Previous sound in the list. Also with the up arrow
+Sonido siguiente de la lista. También con la flecha abajo	Next sound in the list. Also with the down arrow
+Vuelve a escuchar el sonido. También con Enter	Hear the sound again. Also with Enter
+Guarda lo que suena ahora en tus sonidos, con sus capas, efectos y mandos	Saves what's playing now to your sounds, with its layers, effects and knobs
+Más	More
+Volumen general. Doble clic: 0 dB	Overall volume. Double-click: 0 dB
+Volumen: nada	Volume: nothing
+Busca: bajo, piano, funk, noche...	Search: bass, piano, funk, night...
+Arrastra una pestaña fuera de Olimpo para que tenga su propia ventana	Drag a tab out of Olimpo to give it its own window
+Lo que suena ahora. El marcado es el que cambia al elegir un sonido de la lista	What's playing now. The highlighted one changes when you choose a sound from the list
+Abrir instrumento	Open instrument
+Todos los mandos del instrumento, en una pestaña	All the instrument's controls, in a tab
+Descargar	Download
+Guarda este sonido en tus favoritos	Saves this sound to your favorites
+Elegir carpeta	Choose folder
+La carpeta donde tienes tus SoundFonts (.sf2)	The folder where you keep your SoundFonts (.sf2)
+Cuánto tarda en entrar el sonido	How long the sound takes to come in
+Cuánto tarda en bajar después del golpe	How long it takes to drop after the hit
+A qué volumen se queda mientras mantienes la tecla	The volume it stays at while you hold the key
+. Mueve el mando del propio instrumento	. It moves the instrument's own control
+Teclado del ordenador en la octava	Computer keyboard on octave
+Baja una octava el teclado del ordenador (tecla Z)	Moves the computer keyboard down an octave (Z key)
++ Octava	+ Octave
+- Octava	- Octave
+Sube una octava el teclado del ordenador (tecla X)	Moves the computer keyboard up an octave (X key)
++ Añadir instrumento	+ Add instrument
+Suena a la vez que los demás	Plays at the same time as the others
+Repartir el teclado	Split the keyboard
+Que cada instrumento suene en unas teclas distintas, o todos en todas	Each instrument plays on different keys, or all of them on every key
+Abrir efectos	Open effects
+Polytheist entero, para todo lo que suena	The whole Polytheist, for everything playing
+Sonidos	Sounds
+Tuyo	Yours
+Combinación	Combination
+Todos	All
+Favoritos	Favorites
+Guardados por ti	Saved by you
+Combinaciones	Combinations
+Tu propio audio	Your own audio
+Para tu voz	For your voice
+baterías	drums
+sonidos	sounds
+A esta combinación le falta un instrumento por instalar.	This combination needs an instrument that isn't installed.
+no está instalado. Puedes descargarlo a la derecha.	isn't installed. You can download it on the right.
+No se pudo abrir ese sonido.	Couldn't open that sound.
+Arrastra un audio dentro del sampler para tocarlo con las teclas.	Drag an audio file into the sampler to play it with the keys.
+Hermes cambia tu voz: pon Olimpo en la pista de la voz o suelta un audio dentro.	Hermes changes your voice: put Olimpo on the voice track or drop an audio file in.
+No se pudo guardar.	Couldn't save.
+guardado. Está en Guardados por ti.	saved. It's in Saved by you.
+No se pudo abrir ese plugin.	Couldn't open that plugin.
+Sin efectos	No effects
+Quitar de favoritos	Remove from favorites
+Añadir a favoritos	Add to favorites
+ADSR de	ADSR of
+Sonido general	Overall sound
+instrumentos a la vez	instruments at once
+Aquí verás el instrumento	You'll see the instrument here
+Haz clic en un sonido de la lista para cargarlo y escucharlo. Luego tócalo con tu teclado MIDI, con las teclas de abajo o con las letras del ordenador.	Click a sound in the list to load and hear it. Then play it with your MIDI keyboard, the keys below or the computer's letters.
+SoundFont tuyo	Your SoundFont
+Marca la estrella de un sonido y saldrá aquí	Star a sound and it will show up here
+Pulsa Guardar y tus sonidos saldrán aquí	Press Save and your sounds will show up here
+Elige la carpeta donde tienes tus archivos .sf2	Choose the folder where you keep your .sf2 files
+Nada con esos filtros. Quita alguno.	Nothing with those filters. Remove one.
+Todavía no hay nada sonando. Elige un sonido en la Biblioteca.	Nothing is playing yet. Choose a sound in the Library.
+Sonido anterior de este instrumento	Previous sound of this instrument
+Sonido siguiente de este instrumento	Next sound of this instrument
+Busca otro sonido para esta capa en la biblioteca	Finds another sound for this layer in the library
+Abrir	Open
+Todos los mandos del instrumento	All the instrument's controls
+Quitar este instrumento	Remove this instrument
+Suena	Plays
+Apágalo para que no suene sin quitarlo	Turn it off to silence it without removing it
+Una octava más grave	One octave lower
+Una octava más aguda	One octave higher
+Todos los canales MIDI	All MIDI channels
+Canal MIDI	MIDI channel
+Que solo escuche un canal, para tocar cada instrumento desde una pista distinta de tu DAW	Listens to one channel only, to play each instrument from a different DAW track
+Callado	Muted
+: falta por instalar	: not installed
+Una cadena de efectos ya hecha	A ready-made effect chain
+Todos los mandos del efecto	All the effect's controls
+Apágalo para comparar	Turn it off to compare
+Quitar este efecto	Remove this effect
+Puesto	Loaded
+Efecto:	Effect:
+Todos juntos, en todas las teclas	All together, on every key
+Cada uno en su trozo, de grave a agudo	Each in its zone, from low to high
+Polytheist: 28 efectos	Polytheist: 28 effects
+Hermes: modular la voz	Hermes: change the voice
+Elige antes un sonido.	Choose a sound first.
+Se guarda con sus capas, sus efectos y sus mandos.	It is saved with its layers, effects and knobs.
+mío	mine
+Cancelar	Cancel
+Cargar	Load
+Añadir como capa	Add as layer
+Mandar a la papelera	Move to the Recycle Bin
+Escuchar cada sonido al elegirlo	Hear each sound when choosing it
+Abrir el instrumento al elegir un sonido	Open the instrument when choosing a sound
+Vaciar todo	Clear everything
+Volver al proyecto con pistas	Back to the project with tracks
+Ver la carpeta de tus sonidos	Show the folder with your sounds
+Elegir la carpeta de SoundFonts...	Choose the SoundFont folder...
+Buscar novedades	Check for updates
+Actualizar	Update
+Carpeta de SoundFonts	SoundFont folder
+En esa carpeta no hay archivos .sf2.	There are no .sf2 files in that folder.
+Un SoundFont encontrado.	One SoundFont found.
+SoundFonts encontrados.	SoundFonts found.
+Conéctate a internet para descargarlo.	Connect to the internet to download it.
+Favorito	Favorite
+Este proyecto se hizo con el Olimpo de pistas. Suena igual que siempre.	This project was made with the track version of Olimpo. It sounds the same as always.
+Pasarlo al Olimpo nuevo	Move it to the new Olimpo
+Se quedan los instrumentos con sus sonidos. Las notas y los audios de las pistas no pasan, porque ahora las notas van en tu DAW. Puedes volver atrás desde Más mientras no cierres el proyecto.	The instruments and their sounds stay. The notes and audio on the tracks don't move over, because the notes now live in your DAW. You can go back from More as long as you don't close the project.
+Pasarlo	Move it
+De Olimpo	From Olimpo
+Instalados en tu PC	Installed on your PC
+De tu carpeta	From your folder
+El último que moviste:	The last one you moved:
+Mueve un mando de un plugin y saldrá aquí	Move a plugin control and it will show up here
+y siguientes	and following
+Canales de la mixer	Mixer channels
+Volumen general	Overall volume
+Toca o para la canción. También con espacio o Enter	Plays or stops the song. Also with space or Enter
+Escribe las notas que toca este instrumento en la canción	Writes the notes this instrument plays in the song
+Copia en la pista las notas del piano roll que hay dentro de este instrumento	Copies the notes from the piano roll inside this instrument to the track
+■  Parar	■  Stop
+Notas de la pista	Track notes
+Pasar sus notas a la pista	Move its notes to the track
+Archivo listo	File ready
+Abrir carpeta	Open folder
+Sacar	Pop out
+Ponerlo en una ventana aparte, por ejemplo en otra pantalla	Put it in a separate window, for example on another screen
+Cerrar. También con Esc	Close. Also with Esc
+Proyecto nuevo	New project
+Espacio o Enter	Space or Enter
+Volver al principio	Back to the start
+Graba tu voz, un instrumento o un teclado MIDI. El punto rojo de cada pista graba directo en ella	Records your voice, an instrument or a MIDI keyboard. The red dot on each track records straight to it
+Metrónomo	Metronome
+Marca el tiempo mientras suena la canción. Nunca entra en lo que exportas	Keeps time while the song plays. It never ends up in what you export
+Repite el trozo marcado. Arrastra sobre los números para marcarlo	Repeats the marked part. Drag over the numbers to mark it
+Ctrl+E. Elige qué, en qué formato y con qué calidad	Ctrl+E. Choose what, in which format and quality
+Proyecto	Project
+Guardar, abrir y plantillas	Save, open and templates
+Pantalla completa	Full screen
+Volver a la canción	Back to the song
+Escalas y acordes	Scales and chords
+Descargar, actualizar y borrar los plugins de Olimpo	Download, update and remove Olimpo's plugins
+Instrumentos y efectos	Instruments and effects
+Automatización	Automation
+Muestra u oculta las notas de la pista elegida	Shows or hides the notes of the selected track
+Muéstralo u ocúltalo. Arrástralo fuera para tenerlo en su propia ventana	Show or hide it. Drag it out to have it in its own window
+Nota principal de la canción	Main note of the song
+Escala de la canción. Se ilumina en el piano roll	Scale of the song. It lights up in the piano roll
+Tempo. Arrastra o haz doble clic para escribirlo	Tempo. Drag or double-click to type it
+Compás. Dentro de un DAW se pone solo	Time signature. Inside a DAW it sets itself
+Ahora manda tu DAW: usa su botón de reproducir.	Your DAW is in charge now: use its play button.
+·  compás	·  bar
++ Elegir VST	+ Choose VST
+El instrumento que toca estas notas	The instrument that plays these notes
+Pista:	Track:
+Canal	Channel
+El piano roll de ese instrumento está vacío. Con «Notas de la pista» escribes directamente en la canción.	That instrument's piano roll is empty. With "Track notes" you write straight into the song.
+Notas puestas en la pista	Notes placed on the track
+Exportar en	Export to
+Guardar las notas en MIDI	Save the notes as MIDI
+Empezar con una plantilla	Start with a template
+Se quitará lo que hay ahora en Olimpo.	What is in Olimpo now will be removed.
+Proyecto nuevo   (Ctrl+N)	New project   (Ctrl+N)
+Empezar de cero	Start from scratch
+Abrir...   (Ctrl+O)	Open...   (Ctrl+O)
+Versiones anteriores	Previous versions
+(autoguardado)	(autosaved)
+Abrir reciente	Open recent
+Guardar   (Ctrl+S)	Save   (Ctrl+S)
+Guardar con otro nombre	Save with another name
+Ver la carpeta de proyectos	Show the projects folder
+Rehacer   (Ctrl+Y)	Redo   (Ctrl+Y)
+Pantalla completa   (F11)	Full screen   (F11)
+Seguir	Continue
+Se quitará lo que hay ahora en Olimpo. Guárdalo antes si lo quieres conservar.	What is in Olimpo now will be removed. Save it first if you want to keep it.
+Tiene cambios sin guardar. Si sigues, se pierden.	It has unsaved changes. If you continue, they are lost.
+Ese archivo no es un proyecto de Olimpo.	That file is not an Olimpo project.
+Proyecto guardado.	Project saved.
+Guardar proyecto	Save project
+¿Cómo se llama?	What's it called?
+Mi canción	My song
+Canciones	Songs
+Abrir proyecto	Open project
+No se pudo guardar ahí.	Couldn't save there.
+Descargar (	Download (
+Arrastra un instrumento o un efecto desde VST hasta una pista. Rueda: moverse. Ctrl + rueda: acercar. Clic derecho: más opciones.	Drag an instrument or an effect from VST to a track. Wheel: scroll. Ctrl + wheel: zoom. Right-click: more options.
+Suéltalo aquí para devolverlo	Drop it here to put it back
+Cinco 78 Volumen	Five 78 Volume
+Pista	Track
+copiada, con sus plugins y sus notas.	copied, with its plugins and notes.
+Copia primero una pista.	Copy a track first.
+Pista duplicada.	Track duplicated.
+quitado. Ctrl+Z lo devuelve.	removed. Ctrl+Z brings it back.
+ha vuelto.	is back.
+Toda la biblioteca de sonidos en una pista: varios instrumentos a la vez, con sus efectos.	The whole sound library on one track: several instruments at once, with their effects.
+Ponlo antes en una pista	Put it on a track first
+Pista congelada	Frozen track
+Ritmo	Rhythm
+Puesto en el compás	Placed at bar
+Canción	Song
+No se pudo guardar con ese nombre.	Couldn't save with that name.
+Proyecto guardado en	Project saved in
+Grabaciones	Recordings
+Congeladas	Frozen
+no tiene ese sonido. Actualízalo.	doesn't have that sound. Update it.
+Caben ocho instrumentos a la vez. Quita uno antes.	Eight instruments fit at once. Remove one first.
+No se pudo abrir ese instrumento.	Couldn't open that instrument.
+Ritmo A	Rhythm A
+(ya no existe)	(no longer exists)
+Esa automatización ya mueve ese mando.	That automation already moves that control.
+Así el sonido daría vueltas sin salir. Elige otro canal.	That would make the sound go round in circles. Choose another channel.
+Esta pista está congelada. Descongélala para cambiarla.	This track is frozen. Unfreeze it to change it.
+Al cambiar el tempo se descongelaron las pistas congeladas.	Changing the tempo unfroze the frozen tracks.
+No se pudo crear el archivo de la grabación.	Couldn't create the recording file.
+La grabación fue demasiado corta y no se guardó.	The recording was too short and wasn't saved.
+Toma	Take
+No llegó sonido. Revisa el micrófono elegido y el permiso de micrófono en la configuración de privacidad de Windows.	No sound arrived. Check the chosen microphone and the microphone permission in Windows' privacy settings.
+Toma guardada, pero entró demasiado fuerte y se saturó. Baja la entrada y repítela.	Take saved, but it came in too loud and clipped. Lower the input and repeat it.
+Toma guardada. Pulsa Play para escucharla.	Take saved. Press Play to hear it.
+Ese archivo MIDI no tiene notas.	That MIDI file has no notes.
+abierto en	opened in
+pista.	track.
+pistas.	tracks.
+No hay notas que guardar o no se pudo escribir ahí.	There are no notes to save or it couldn't be written there.
+MIDI listo. Arrástralo a tu DAW o abre su carpeta.	MIDI ready. Drag it to your DAW or open its folder.
+La pista está vacía: no hay nada que congelar.	The track is empty: nothing to freeze.
+Congelando	Freezing
+No se pudo congelar la pista.	Couldn't freeze the track.
+congelada: sus plugins ya no ocupan memoria.	frozen: its plugins no longer use memory.
+- Canal	- Channel
+No hay nada que exportar en ese trozo.	There's nothing to export in that part.
+Elige qué quieres exportar.	Choose what you want to export.
+Archivo listo. Arrástralo a tu pista o abre su carpeta.	File ready. Drag it to your track or open its folder.
+archivos listos.	files ready.
+La exportación no se completó.	The export didn't finish.
+Exportados	Exported
+(bucle)	(loop)
+La canción está vacía: añade algo antes de exportar.	The song is empty: add something before exporting.
+Esa pista está vacía.	That track is empty.
+No se pudo exportar. Prueba con otra carpeta.	Couldn't export. Try another folder.
+Falta:	Missing:
+. Lo demás sí se abrió.	. The rest did open.
+Sin nombre	Untitled
+Buscar	Search
+Instrumentos	Instruments
++ Añadir VST	+ Add VST
+De dónde salen los plugins de esta lista	Where the plugins in this list come from
+Elige primero la pista que llevará el efecto.	First choose the track that will get the effect.
+Los VST3 instalados en tu PC salen aquí solos	The VST3s installed on your PC show up here by themselves
+Abrir la carpeta Plugins, para poner ahí otros VST3	Open the Plugins folder, to put other VST3s there
+Abrir la carpeta SoundFonts	Open the SoundFonts folder
+Descargar los plugins de Olimpo	Download Olimpo's plugins
+Arrástralo a la canción	Drag it to the song
+Arrástralo a una pista o a un canal de la mixer	Drag it to a track or a mixer channel
+Buscar en esta carpeta y en las de dentro	Search in this folder and its subfolders
+Mis carpetas	My folders
+Volver a tus carpetas favoritas	Back to your favorite folders
++ Carpeta	+ Folder
+Añade una carpeta a tus favoritas	Adds a folder to your favorites
+Oír	Listen
+Escuchar o parar	Listen or stop
+Suena en cuanto eliges un audio	Plays as soon as you choose an audio file
+Elige una carpeta con audios	Choose a folder with audio
+Añade tus carpetas de sonidos con + Carpeta. Se quedan aquí siempre.	Add your sound folders with + Folder. They stay here for good.
+Aquí no hay audios.	There's no audio here.
+Elige un audio para verlo y escucharlo	Choose an audio file to see and hear it
+Audios de Olimpo	Olimpo's audio
+..  Subir	..  Up
+Escuchar	Listen
+Poner en la canción	Place in the song
+Trocear con Dioniso	Slice with Dioniso
+Ver en su carpeta	Show in its folder
+La estrella la deja siempre en Mis carpetas	The star keeps it in My folders
+. Arrástralo a la canción o a tu DAW	. Drag it to the song or to your DAW
+La descarga llegó dañada. Vuelve a intentarlo.	The download arrived damaged. Try again.
+El plugin está en uso. Cierra tu DAW y los programas que lo usen, y vuelve a intentarlo.	The plugin is in use. Close your DAW and any programs using it, and try again.
+Ya tienes otro plugin con ese nombre en la carpeta VST3. No se tocó.	You already have another plugin with that name in the VST3 folder. It wasn't touched.
+Windows no dejó escribir en la carpeta VST3.	Windows didn't allow writing to the VST3 folder.
+No diste el permiso de Windows, así que no se cambió nada.	You didn't grant Windows' permission, so nothing was changed.
+No se pudo completar. Vuelve a intentarlo.	Couldn't finish. Try again.
+Añade un efecto a toda la canción	Adds an effect to the whole song
+Añade un efecto a este canal	Adds an effect to this channel
+Silenciar	Mute
+Escuchar solo este canal	Hear only this channel
+Paneo del canal. Doble clic: centro	Channel pan. Double-click: center
+Volumen. Doble clic: 0 dB	Volume. Double-click: 0 dB
+más	more
+(de la pista)	(from the track)
+Encendido	On
+Quitar	Remove
+Cambiar nombre	Rename
+Automatizar el volumen	Automate the volume
+Automatizar el paneo	Automate the pan
+Salida del canal. Arrastra el punto hasta otro canal para mandarlo ahí	Channel output. Drag the dot to another channel to send it there
+a Master	to Master
+A qué división se pegan los puntos. Con Alt se mueven libres	Which division the points snap to. With Alt they move freely
+La misma curva puede mover varios mandos	The same curve can move several controls
+Elige una automatización en la canción, o crea una con + Pista	Choose an automation in the song, or create one with + Track
+Sin destino: elige qué mueve esta curva	No target: choose what this curve moves
++ Otro mando	+ Another control
+Mando	Control
+ya no está instalado en este PC.	is no longer installed on this PC.
+ya no está en tu carpeta.	is no longer in your folder.
+No se pudo abrir	Couldn't open
+no está instalado. Descárgalo en la pestaña Plugins.	isn't installed. Download it on the Plugins tab.
+Ritmo de baile lento con bajo profundo	Slow dance rhythm with deep bass
+Graves largos y platillos rápidos	Long lows and fast hats
+Contramelodía	Countermelody
+Voces de apoyo	Backing voices
+Hip-hop con samples	Hip-hop with samples
+Un sample troceado y batería	A sliced sample and drums
+Sample troceado	Sliced sample
+Scratch y efectos	Scratch and effects
+Estrofa y estribillo claros	Clear verse and chorus
+Sintetizador	Synthesizer
+Guitarras, bajo y batería	Guitars, bass and drums
+Guitarra izquierda	Left guitar
+Guitarra derecha	Right guitar
+Guitarra solista	Lead guitar
+Cuatro bombos por compás	Four kicks per bar
+Palmas y platillos	Claps and hats
+Voz cortada	Chopped vocal
+Subidas	Risers
+Subida y golpe final	Riser and final hit
+Melodía principal	Lead melody
+Subidas y golpes	Risers and hits
+Bajo con ritmo y guitarra cortada	Groovy bass and choppy guitar
+Videojuego de acción	Action video game
+Tensión y golpes grandes	Tension and big hits
+Tambores	Big drums
+Percusión rápida	Fast percussion
+Cuerdas rápidas	Fast strings
+Impactos	Impacts
+Videojuego 8 bits	8-bit video game
+Como las consolas antiguas	Like the old consoles
+Segunda voz	Second voice
+Ruido y golpes	Noise and hits
+Relajada	Relaxed
+Para estudiar o dormir	For studying or sleeping
+Colchón	Pad
+Bajo suave	Soft bass
+Batería suave	Soft drums
+Batería sucia y acordes de jazz	Dirty drums and jazz chords
+Vinilo y lluvia	Vinyl and rain
+Lenta y con mucho espacio	Slow and with lots of space
+Las familias de la orquesta	The orchestra's families
+Violas y chelos	Violas and cellos
+Contrabajos	Double basses
+Maderas	Woodwinds
+Arpa y piano	Harp and piano
+Voces y música de fondo	Voices and background music
+Música	Music
+Abre lo que tenías la última vez que cerraste Olimpo	Opens what you had the last time you closed Olimpo
+Empieza con una plantilla	Start with a template
+Pone las pistas con su nombre y su color. Tú eliges los sonidos.	Sets up named, colored tracks. You choose the sounds.
+Últimos proyectos	Recent projects
+Empezar sin plantilla	Start without a template
+Seguir donde lo dejaste	Pick up where you left off
+La canción completa en un archivo	The whole song in one file
+Cada pista en su archivo	Each track in its own file
+Cada canal de la mixer en su archivo	Each mixer channel in its own file
+Las notas en MIDI	The notes as MIDI
+Pistas y canales con los efectos del master	Tracks and channels with the master effects
+Subir al volumen máximo sin saturar	Raise to full volume without clipping
+Dejar que el final se apague solo	Let the ending fade out naturally
+Toda la canción	Whole song
+Solo el bucle	Loop only
+De un compás a otro	From one bar to another
+16 bits (CD)	16-bit (CD)
+24 bits (estudio)	24-bit (studio)
+32 bits (sin límite)	32-bit (no limit)
+320 kbps (la mejor)	320 kbps (the best)
+La del proyecto	The project's
+Cambiar la carpeta	Change folder
+¿Dónde lo guardo?	Where should I save it?
+Exportar 1 archivo	Export 1 file
+archivos	files
+Qué exportar	What to export
+Parte de la canción	Part of the song
+Calidad	Quality
+Nombre	Name
+Carpeta	Folder
+Del compás	From bar
+La canción está vacía.	The song is empty.
+Solo grabar, sin efectos y sin pensar	Just record, no effects and no fuss
+Cantada, rapeada o hablada	Sung, rapped or spoken
+Conectada por cable o interfaz	Connected by cable or interface
+Con micrófono o por cable	With a microphone or cable
+Eléctrico o contrabajo	Electric or double bass
+Bajo synth	Synth bass
+Graves de sintetizador	Synth lows
+Leads, pads y arpegios	Leads, pads and arpeggios
+Piano eléctrico, órgano y otros	Electric piano, organ and others
+Acústico o digital	Acoustic or digital
+Bachata y salsa	Bachata and salsa
+Regional mexicano	Mexican regional
+Ese SoundFont pesa más de 1,5 GB: es demasiado grande.	That SoundFont is over 1.5 GB: it's too big.
+no es un SoundFont .sf2.	is not a .sf2 SoundFont.
+. Puede estar dañado.	. It may be damaged.
+Buscar un sonido	Search for a sound
+Mirando GitHub...	Checking GitHub...
+Sin conexión con GitHub. Todo lo demás sigue funcionando.	No connection to GitHub. Everything else still works.
+Lista actualizada.	List updated.
+Nuevo en Olimpo:	New in Olimpo:
+. Ya puedes descargarlo.	. You can download it now.
+Falta el instalador de Olimpo. Vuelve a descargar Olimpo.	Olimpo's installer is missing. Download Olimpo again.
+Descargando...	Downloading...
+No se pudo descargar	Couldn't download
+. Revisa tu conexión.	. Check your connection.
+No queda espacio para la descarga.	There's no space left for the download.
+Acepta el permiso de Windows para instalar.	Accept Windows' permission to install.
+instalado. Ya puedes usarlo en Olimpo y en tu DAW.	installed. You can use it in Olimpo and in your DAW.
+Todo instalado.	Everything installed.
+está en la papelera.	is in the Recycle Bin.
+Está en uso. Quítalo de la canción y vuelve a intentarlo.	It's in use. Remove it from the song and try again.
+Acepta el permiso de Windows para borrarlo.	Accept Windows' permission to remove it.
+borrado.	removed.
+A la izquierda suena oscuro y lejano; a la derecha, abierto y brillante	On the left it sounds dark and distant; on the right, open and bright
+Quita o pone graves	Removes or adds lows
+Calor	Warmth
+Satura un poco, como un equipo analógico	Saturates a little, like analog gear
+Ensancha el sonido y lo mece	Widens the sound and sways it
+Repeticiones de un lado a otro, al tempo de tu DAW	Repeats from side to side, at your DAW's tempo
+Lo mete en una sala, cada vez más grande	Puts it in a room, bigger and bigger
+Más opciones	More options
+Lo que mueve esta curva. Puedes añadir varios mandos	What this curve moves. You can add several controls
+Escuchar solo esta pista	Hear only this track
+Grabar en esta pista	Record on this track
+Grabar lo que tocas en esta pista	Record what you play on this track
+Abre el instrumento de esta pista	Opens this track's instrument
+Efectos de esta pista	This track's effects
+Canal de la mixer por el que sale	Mixer channel it goes out through
+Paneo de la pista. Doble clic: centro	Track pan. Double-click: center
++ Destino	+ Target
+Hielo	Ice
+Pista congelada. Pulsa para volver a editarla	Frozen track. Click to edit it again
+Elige el instrumento de esta pista	Choose this track's instrument
+Directo al Master	Straight to Master
+Todo el recorrido	The full range
+Solo la mitad de abajo	Lower half only
+Solo la mitad de arriba	Upper half only
+Solo el centro	Center only
+Añadir otro mando	Add another control
+Quitar un instrumento o efecto	Remove an instrument or effect
+Exportar esta pista	Export this track
+Ver sus efectos	Show its effects
+Ver sus instrumentos y efectos	Show its instruments and effects
+Descongelar	Unfreeze
+Congelar, para que gaste menos	Freeze, to use less power
+Sonido por género	Sound by genre
+Borrar pista	Delete track
+Duplicar pista   (Ctrl+D)	Duplicate track   (Ctrl+D)
+Copiar pista   (Ctrl+C)	Copy track   (Ctrl+C)
+Cortar pista   (Ctrl+X)	Cut track   (Ctrl+X)
+Pegar pista debajo   (Ctrl+V)	Paste track below   (Ctrl+V)
+Rojo	Red
+Naranja	Orange
+Dorado	Gold
+Verde	Green
+Turquesa	Turquoise
+Azul verdoso	Teal
+Azul	Blue
+Violeta	Violet
+añadido a	added to
+Cambiar	Change
+Que suenen los dos a la vez	Play both at once
+Ponerlo en una pista nueva	Put it on a new track
+Arrastra aquí un audio	Drag an audio file here
+Arrastra aquí un instrumento, o pulsa + VST	Drag an instrument here, or press + VST
+Doble clic para escribir notas	Double-click to write notes
+Empieza con el botón + Pista, arrastra un instrumento desde la derecha o suelta aquí un audio	Start with the + Track button, drag an instrument from the right or drop an audio file here
+Elige primero un clip de la canción.	Choose a clip in the song first.
+Copiado. Ctrl+V lo pega en la línea de reproducción.	Copied. Ctrl+V pastes it at the playhead.
+Copia primero un clip.	Copy a clip first.
+No hay ninguna pista para ese clip.	There's no track for that clip.
+Pegar aquí   (Ctrl+V)	Paste here   (Ctrl+V)
+Curva nueva aquí	New curve here
+Clip de notas nuevo aquí	New note clip here
+Poner un instrumento en esta pista	Put an instrument on this track
+Pista nueva con un instrumento	New track with an instrument
+Añadir un efecto a esta pista	Add an effect to this track
+Pegar la pista copiada	Paste the copied track
+Cargar un audio...	Load an audio file...
+Automatizar	Automate
+Play desde aquí	Play from here
+Repetir en bucle este compás	Loop this bar
+Acercar	Zoom in
+Alejar	Zoom out
+Ver toda la canción	See the whole song
+Pon la línea de reproducción dentro del clip para cortarlo ahí.	Put the playhead inside the clip to cut it there.
+Editar en grande	Edit full size
+Poner una forma	Apply a shape
+Editar notas	Edit notes
+Cortar   (Ctrl+X)	Cut   (Ctrl+X)
+Copiar   (Ctrl+C)	Copy   (Ctrl+C)
+Pegar en la línea   (Ctrl+V)	Paste at the playhead   (Ctrl+V)
+Partir en la línea	Split at the playhead
+Volumen del sample	Sample volume
+El audio original queda callado y sus trozos suenan en una pista nueva.	The original audio is muted and its slices play on a new track.
+Borrar  (Supr)	Delete  (Del)
+Pista nueva con	New track with
+Lleva el efecto hasta una pista	Take the effect to a track
+Suelta el efecto encima de una pista o de un canal de la mixer.	Drop the effect onto a track or a mixer channel.
+Añade un instrumento, un ritmo o un sample	Adds an instrument, a rhythm or a sample
+Ajuste: auto	Snap: auto
+A qué división se pegan los clips al moverlos. Con Alt se mueven casi libres	Which division clips snap to when moved. With Alt they move almost freely
+(descargar)	(download)
+Cargar un sample	Load a sample
+Está vacía. Pon ahí tus audios	It's empty. Put your audio there
+Abrir la carpeta Audios	Open the Audio folder
+De tu carpeta Audios	From your Audio folder
+Grabar voz o un instrumento	Record voice or an instrument
+Abrir un archivo MIDI	Open a MIDI file
+Elige un archivo MIDI	Choose a MIDI file
+Pista de audio vacía	Empty audio track
+¿Con qué instrumento suena?	Which instrument plays it?
+Descarga primero un instrumento en la pestaña Plugins para que suenen las notas.	First download an instrument on the Plugins tab so the notes can play.
++ Pista	+ Track
+Sin preset	No preset
+Micrófono o cable	Microphone or cable
+Teclado MIDI	MIDI keyboard
+Un compás antes	One bar before
+Oírte con el sonido elegido mientras grabas. Usa audífonos para que no se acople	Hear yourself with the chosen sound while recording. Use headphones to avoid feedback
+Te da unos golpes para entrar a tiempo	Gives you a count-in so you start on time
+Salida y MIDI	Audio and MIDI
+Tono: no lo sé	Key: I don't know
+Tono:	Key:
+mayor	major
+menor	minor
+El afinador corrige la voz a las notas de este tono. Si no lo sabes, corrige a la nota más cercana	The tuner corrects the voice to the notes of this key. If you don't know it, it corrects to the nearest note
+Ningún micrófono	No microphone
+Ajustar toma:	Adjust take:
+Si tus tomas suenan tarde, súbelo. Si suenan adelantadas, bájalo	If your takes sound late, raise it. If they sound early, lower it
+Elige primero qué vas a grabar.	First choose what you're going to record.
+Descarga primero un instrumento en la pestaña Plugins, o graba con micrófono o cable.	First download an instrument on the Plugins tab, or record with a microphone or cable.
+Usar este sonido	Use this sound
+Sonido para	Sound for
+¿Qué quieres grabar?	What do you want to record?
+Sonido por género. Lo puedes cambiar después de grabar	Sound by genre. You can change it after recording
+Elige qué suena en esta pista para ver sus géneros.	Choose what plays on this track to see its genres.
+Pulsa General si solo quieres grabar. Elige un instrumento para ver sus sonidos por género.	Press General if you just want to record. Choose an instrument to see its sounds by genre.
+Arrástralas a la canción para copiarlas en otro sitio o en otra pista	Drag them to the song to copy them somewhere else or to another track
+Arrastrar notas	Drag notes
+Añade una pista para escribir notas	Add a track to write notes
+Las pistas de audio no tienen notas	Audio tracks don't have notes
+Esta pista es una automatización: haz doble clic en su curva	This track is an automation: double-click its curve
+Haz clic aquí para empezar a escribir en	Click here to start writing at
+Congelado	Frozen
+No instalado	Not installed
+Notas que toca este instrumento	Notes this instrument plays
+Subir o bajar en semitonos	Move up or down in semitones
+Volumen del instrumento	Instrument volume
+Paneo del instrumento. Doble clic: centro	Instrument pan. Double-click: center
+Da un trozo del teclado a cada instrumento	Gives each instrument its part of the keyboard
+Todos los instrumentos suenan a la vez con cada nota	All instruments play at once with every note
+Efectos de la pista	Track effects
+Efectos de	Effects of
+Efectos de toda la canción	Effects for the whole song
+Esta pista lleva samples	This track holds samples
+Combina varios instrumentos en una pista	Combine several instruments on one track
++ Instrumento	+ Instrument
+Repartir teclado	Split keyboard
+Todos juntos	All together
+Escalas	Scales
+Raíz	Root
+: ya se ilumina en las notas.	: it now lights up in the notes.
+Poner en la pista	Place on the track
+Primero añade un instrumento en la pestaña Canción.	First add an instrument on the Song tab.
+Acordes puestos en	Chords placed in
+, compás	, bar
+Usar en la canción	Use in the song
+Cómo usarla	How to use it
+Su nota especial	Its special note
+Cuidado con	Watch out for
+Dónde se oye	Where you hear it
+Acordes que encajan	Chords that fit
+Cómo suena	How it sounds
+Cuándo usarlo	When to use it
+Consejo	Tip
+Secuencias recomendadas	Recommended progressions
+Guía	Guide
+Instalar todo (	Install all (
+Todo al día	Everything up to date
+Descarga los plugins que quieras. Se pueden usar aquí y en cualquier DAW. Una vez descargados no necesitan internet.	Download the plugins you want. They work here and in any DAW. Once downloaded they don't need internet.
+Leyendo tus plugins... La primera vez puede tardar.	Reading your plugins... The first time may take a while.
+Aquí salen los VST3 instalados en tu PC y los VST3 y SoundFonts (.sf2) que pongas en la carpeta de Olimpo.	The VST3s installed on your PC show up here, along with the VST3s and SoundFonts (.sf2) you put in Olimpo's folder.
+¿Seguro?	Are you sure?
+No funciona	Doesn't work
+Instalado en tu PC	Installed on your PC
+En tu carpeta	In your folder
+Instalado	Installed
+Hay nueva:	New one:
+Ya viene dentro de Olimpo	Already included in Olimpo
+Conéctate para descargar	Connect to download
+16 bits 90	16-bit 90
+Kit Funk	Funk kit
+Salida:	Output:
+Entrada:	Input:
+Aparato:	Device:
+Tipo de sonido:	Audio device type:
+Frecuencia:	Sample rate:
+Memoria de audio:	Audio buffer size:
+Teclados MIDI:	Active MIDI inputs:
+Teclados MIDI	MIDI inputs
+Probar	Test
+Más opciones...	Show advanced settings...
+(Ningún teclado conectado)	(No MIDI inputs available)
+Canales de salida:	Active output channels:
+Opciones	Options
+Caída libre	Free fall
+~Izq 	Left 
+~Der 	Right 
+~ compás	 bar
+~ compases	 bars
+~Teclas, octava 	Keys, octave 
+~Palanca 	Lever 
+~Rueda 	Wheel 
+~Arpegio 	Arpeggio 
+~OPERADOR 	OPERATOR 
+~ (elígelo en el dibujo)	 (choose it in the diagram)
+~ENVOLVENTE DEL OPERADOR 	OPERATOR ENVELOPE 
+~Filtro 	Filter 
+~Volumen 	Volume 
+~Bajo 	Bass 
+~Traste 	Fret 
+~Patrón 	Pattern 
+~Hefesto ritmo 	Hefesto rhythm 
+~ pasos	 steps
+~ variado	 varied
+~Mezcla 	Mixer 
+~Grabando  	Recording  
+~Ahora suena: 	Now playing: 
+~Aprieta ahora  	Compressing now  
+~Exportando  	Exporting  
+~Octava 	Octave 
+~Grabación 	Recording 
+~Trozo 	Piece 
+~Sensibilidad 	Sensitivity 
+~ partes	 parts
+~Audio a 	Audio at 
+~ trozos a 	 slices at 
+~Tecla 	Key 
+~nota 	note 
+~Graves 	Lows 
+~Agudos 	Highs 
+~No se pudo leer 	Couldn't read 
+~Reducción 	Reduction 
+~Guardar 	Save 
+~Presets de 	Presets for 
+~Paso alto   	High-pass   
+~Paso bajo   	Low-pass   
+~Escuchando 	Listening 
+~unos 	about 
+~ nota	 note
+~ (primeros 60 s)	 (first 60 s)
+~No pude abrir ese archivo. Sigue: 	I couldn't open that file. Still using: 
+~SoundFont de tu carpeta. 	SoundFont from your folder. 
+~ De 	 By 
+~Teclado del ordenador en la octava 	Computer keyboard on octave 
+~ baterías	 drums
+~ sonidos	 sounds
+~ no está instalado. Puedes descargarlo a la derecha.	 isn't installed. You can download it on the right.
+~ guardado. Está en Guardados por ti.	 saved. It's in Saved by you.
+~Descargar 	Download 
+~ADSR de 	ADSR of 
+~ instrumentos a la vez	 instruments at once
+~Canal MIDI 	MIDI channel 
+~Efecto: 	Effect: 
+~ mío	 mine
+~Actualizar 	Update 
+~ SoundFonts encontrados.	 SoundFonts found.
+~El último que moviste:  	The last one you moved:  
+~  y siguientes	  and following
+~Notas de la pista 	Track notes 
+~  ·  compás 	  ·  bar 
+~Abrir 	Open 
+~Pista: 	Track: 
+~Canal 	Channel 
+~Notas puestas en la pista 	Notes placed on the track 
+~Exportar en 	Export to 
+~ (autoguardado)	 (autosaved)
+~Cerrar 	Close 
+~Cinco 78 Volumen 	Five 78 Volume 
+~ Caída	 Decay
+~Pista 	Track 
+~ copiada, con sus plugins y sus notas.	 copied, with its plugins and notes.
+~ quitado. Ctrl+Z lo devuelve.	 removed. Ctrl+Z brings it back.
+~ ha vuelto.	 is back.
+~Puesto en el compás 	Placed at bar 
+~Canción 	Song 
+~Proyecto guardado en 	Project saved in 
+~ no tiene ese sonido. Actualízalo.	 doesn't have that sound. Update it.
+~Toma 	Take 
+~ abierto en 	 opened in 
+~ pista.	 track.
+~ pistas.	 tracks.
+~Congelando 	Freezing 
+~ congelada: sus plugins ya no ocupan memoria.	 frozen: its plugins no longer use memory.
+~ - Canal 	 - Channel 
+~ archivos listos.	 files ready.
+~ (bucle)	 (loop)
+~Falta: 	Missing: 
+~ más	 more
+~ (de la pista)	 (from the track)
+~ ya no está instalado en este PC.	 is no longer installed on this PC.
+~ ya no está en tu carpeta.	 is no longer in your folder.
+~No se pudo abrir 	Couldn't open 
+~ no está instalado. Descárgalo en la pestaña Plugins.	 isn't installed. Download it on the Plugins tab.
+~Exportar 	Export 
+~ archivos	 files
+~ no es un SoundFont .sf2.	 is not a .sf2 SoundFont.
+~Sonido 	Sound 
+~Nuevo en Olimpo: 	New in Olimpo: 
+~No se pudo descargar 	Couldn't download 
+~ instalado. Ya puedes usarlo en Olimpo y en tu DAW.	 installed. You can use it in Olimpo and in your DAW.
+~ está en la papelera.	 is in the Recycle Bin.
+~ borrado.	 removed.
+~ añadido a 	 added to 
+~Cambiar 	Change 
+~Pista nueva con 	New track with 
+~  (descargar)	  (download)
+~Tono: 	Key: 
+~ mayor	 major
+~ menor	 minor
+~Ajustar toma: 	Adjust take: 
+~Sonido para 	Sound for 
+~Haz clic aquí para empezar a escribir en 	Click here to start writing at 
+~Efectos de 	Effects of 
+~Acordes puestos en 	Chords placed in 
+~, compás 	, bar 
+~Instalado 	Installed 
+~Hay nueva: 	New one: 

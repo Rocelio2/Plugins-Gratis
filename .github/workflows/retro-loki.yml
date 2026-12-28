@@ -2,11 +2,13 @@ name: Retro Loki
 on:
   push:
     branches: ['**']
-    paths: ['Comun/*.h', 'RetroLoki/**', '.github/workflows/retro-loki.yml']
+    paths: ['Comun/*.h', 'Comun/idioma/**', 'RetroLoki/**', '.github/workflows/retro-loki.yml']
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  OLIMPO_FALTAN: ${{ github.workspace }}/capturas/faltan.txt # textos sin traducir
 permissions:
   contents: read
 jobs:

@@ -1,5 +1,6 @@
 #pragma once
 #include "Rollo.h"
+#include "idioma/BotonIdioma.h"
 #include <atomic>
 #include <map>
 #include <memory>
@@ -129,7 +130,7 @@ public:
         for (int i = 0; i < compases().size(); ++i) cp.addItem (compases()[i], i + 1); cp.setTooltip (tx ("Compás")); cp.onChange = [this] { if (cp.getSelectedId() > 0) c.cambiar ([&] { const double antes = c.p.largo / c.p.compas.negras(); c.p.compas = Compas::leer (cp.getText()); c.p.largo = juce::jlimit (1.0, 256.0, std::round (antes) * c.p.compas.negras()); }, false); }; addAndMakeVisible (cp);
         for (int n : { 1, 2, 4, 8, 16 }) largoCaja.addItem (String (n) + (n == 1 ? tx (" compás") : " compases"), n); largoCaja.setTooltip (tx ("Cuánto dura antes de repetirse")); largoCaja.onChange = [this] { if (const int n = largoCaja.getSelectedId(); n > 0) { c.cambiar ([&] { c.p.largo = n * c.compas().negras(); }, false); panel.rollo.centrar(); } }; addAndMakeVisible (largoCaja);
         addAndMakeVisible (audio); addAndMakeVisible (midi); audio.titulo = "Audio"; midi.titulo = "Notas"; midi.archivo = [this] { return hacerMidi(); }; audio.archivo = [this] { return listo; }; audio.alSoltar = midi.alSoltar = [this] { if (c.p.conDaw && ! c.p.notas.empty()) { c.cambiar ([&] { c.p.conDaw = false; }, false); decir (tx ("El piano roll queda callado para que no suene doble. Enciéndelo con «Suena con la canción».")); } };
-        panel.teclas.propia = c.teclaPropia; panel.avisar = [this] (const String& s) { decir (s); }; addChildComponent (panel); vista = c.revision; startTimerHz (30); timerCallback();
+        panel.teclas.propia = c.teclaPropia; panel.avisar = [this] (const String& s) { decir (s); }; addChildComponent (panel); addAndMakeVisible (idioma); vista = c.revision; startTimerHz (30); timerCallback();
     }
     ~PanelCuaderno() override { signalThreadShouldExit(); stopThread (15000); panel.teclas.soltarTodo(); setLookAndFeel (nullptr); }
     void ponerAbierto (bool s) { abierto = s; panel.setVisible (s); abrir.setToggleState (s, juce::dontSendNotification); if (alAbrir) alAbrir(); if (s) { panel.refrescar(); panel.rollo.centrar(); panel.rollo.grabKeyboardFocus(); } resized(); }
@@ -146,7 +147,7 @@ public:
     void resized() override
     {
         auto r = getLocalBounds(); auto b = r.removeFromTop (kBarra).reduced (6, 4); auto pon = [&] (juce::Component& k, int w) { k.setBounds (b.removeFromLeft (w)); b.removeFromLeft (5); }; pon (abrir, 86); pon (tocar, 62); pon (grabar, 62); pon (tempo, 80); pon (cp, 62); pon (largoCaja, 104); pon (conDaw, 150);
-        audio.setBounds (b.removeFromRight (74)); b.removeFromRight (5); midi.setBounds (b.removeFromRight (74)); b.removeFromRight (5); congelar.setBounds (b.removeFromRight (78)); b.removeFromRight (5); zonaTexto = b; panel.setBounds (r);
+        idioma.setBounds (b.removeFromRight (34)); b.removeFromRight (5); audio.setBounds (b.removeFromRight (74)); b.removeFromRight (5); midi.setBounds (b.removeFromRight (74)); b.removeFromRight (5); congelar.setBounds (b.removeFromRight (78)); b.removeFromRight (5); zonaTexto = b; panel.setBounds (r);
     }
     void paint (juce::Graphics& g) override { g.fillAll (col::fondo); g.setColour (col::crema); g.fillRect (0, 0, getWidth(), 1); rotulo (g, mensaje, zonaTexto, 12.f, col::luz); }
     void paintOverChildren (juce::Graphics&) override {}
@@ -182,7 +183,7 @@ private:
     }
     std::vector<Nota>* notas() override { return &c.p.notas; } double largo() override { return c.p.largo; } double posicion() override { return c.tocando || c.dawSuena ? c.posicion.load() : 0.0; } void cambiar (std::function<void()> f, bool d) override { c.cambiar (f, d); } void tocarNota (int t, float v) override { c.nota (t, v); }
     int raiz() override { return c.p.raiz; } int escala_() override { return c.p.escala; } void ponerEscala (int r, int s) override { c.cambiar ([&] { c.p.raiz = r; c.p.escala = s; }, false); } Compas compas() override { return c.compas(); } int padBateria() override { return c.bateria; } String nombreFila (int t) override { return c.nombreFila ? c.nombreFila (t) : String(); }
-    Cuaderno& c; juce::AudioProcessor& proc; hefesto::Aspecto aspecto; PanelRollo panel; Boton abrir, tocar, grabar, conDaw, congelar; juce::Slider tempo; juce::ComboBox cp, largoCaja; Ficha audio, midi; juce::Rectangle<int> zonaTexto; String mensaje; int vida = 0, vista = 0, latido = 0; juce::File listo, archivoNuevo; std::atomic<int> hecho { 0 };
+    Cuaderno& c; juce::AudioProcessor& proc; hefesto::Aspecto aspecto; PanelRollo panel; Boton abrir, tocar, grabar, conDaw, congelar; juce::BotonIdioma idioma { true }; juce::Slider tempo; juce::ComboBox cp, largoCaja; Ficha audio, midi; juce::Rectangle<int> zonaTexto; String mensaje; int vida = 0, vista = 0, latido = 0; juce::File listo, archivoNuevo; std::atomic<int> hecho { 0 };
     std::unique_ptr<juce::AudioProcessor> otra; std::vector<Nota> aRendir; double rLargo = 4, rTempo = 120, rSr = 48000; std::map<int, Cuaderno::Grabada> abiertas;
 };
 

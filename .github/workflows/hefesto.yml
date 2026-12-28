@@ -2,11 +2,13 @@ name: Hefesto
 on:
   push:
     branches: ['**']
-    paths: ['Comun/*.h', 'Hefesto/**', '.github/workflows/hefesto.yml']
+    paths: ['Comun/*.h', 'Comun/idioma/**', 'Hefesto/**', '.github/workflows/hefesto.yml']
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  OLIMPO_FALTAN: ${{ github.workspace }}/capturas/faltan.txt # textos sin traducir
 permissions:
   contents: read
 jobs:

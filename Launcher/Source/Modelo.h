@@ -173,7 +173,7 @@ struct Cargador
             if (! instalador::esNuestro (f, prod)) { error = prod.nombre + tx (" no está instalado. Descárgalo en la pestaña Plugins."); return u; }
             juce::OwnedArray<juce::PluginDescription> d; formatos.getFormat (0)->findAllTypesForFile (d, f.getFullPathName());
             if (d.isEmpty()) { error = "No se pudo abrir " + prod.nombre + "."; return u; }
-            u->p = formatos.createPluginInstance (*d[0], sr, bloque, error);
+            juce::Idioma::nombresFijos (true); u->p = formatos.createPluginInstance (*d[0], sr, bloque, error); juce::Idioma::nombresFijos (false); // sus sonidos y mandos se buscan por su nombre de siempre
             if (u->p == nullptr) return u;
         }
         u->p->disableNonMainBuses(); // sin entrada de sidechain

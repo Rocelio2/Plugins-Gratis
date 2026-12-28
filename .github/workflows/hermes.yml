@@ -2,11 +2,13 @@ name: Hermes
 on:
   push:
     branches: ['**']
-    paths: ['Comun/*.h', 'Hermes/**', 'Hefesto/Source/**', 'Polytheist/Source/ReverbEngine.h', 'Launcher/Source/Captura.h', '.github/workflows/hermes.yml']
+    paths: ['Comun/*.h', 'Comun/idioma/**', 'Hermes/**', 'Hefesto/Source/**', 'Polytheist/Source/ReverbEngine.h', 'Launcher/Source/Captura.h', '.github/workflows/hermes.yml']
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  OLIMPO_FALTAN: ${{ github.workspace }}/capturas/faltan.txt # textos sin traducir
 permissions:
   contents: read
 jobs:

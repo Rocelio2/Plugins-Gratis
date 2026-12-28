@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(FetchContent)
 FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.4 GIT_SHALLOW ON)
 FetchContent_MakeAvailable(JUCE)
+include(${CMAKE_CURRENT_LIST_DIR}/../../Comun/idioma/idioma.cmake)
 # Un programa por instrumento: sus clases se llaman igual y no caben en uno solo
 foreach(par "Hefesto|hefesto::Procesador|Completo.h" "Zeus|ZeusProcessor|Editor.h" "SynthAtenea|SuperProcessor|Editor.h" "BajoHades|BajoProcessor|Editor.h" "RetroLoki|RetroProcessor|Editor.h")
     string(REPLACE "|" ";" p ${par})

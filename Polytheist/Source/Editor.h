@@ -1,6 +1,7 @@
 #pragma once
 #include "Panels.h"
 #include "SampleView.h"
+#include "../../Comun/idioma/BotonIdioma.h"
 
 // Menu con los presets de un solo efecto
 inline void openModulePresets (ReverbProcessor&, int module, juce::Component& button);
@@ -659,6 +660,7 @@ public:
         analyse.onClick = [this] { song.open(); };
         song.onApply = [this] { refresh(); };
         addAndMakeVisible (saveChain);
+        addAndMakeVisible (idioma);
         for (auto* b : { &saveMaster, &analyse }) addChildComponent (b);
 
         row.makeStrip = [this] (int m)
@@ -783,12 +785,13 @@ public:
     {
         return m == mFilter ? " wah vocales palabras talkbox peine" : m == mSampler ? " instrumento muestra adsr teclado zampler" : m == mPitch ? " robot formante garganta tono bajar subir octava transponer" : m == mMulti ? " compresor por bandas" : m == mPump ? " bombeo ducking" : m == mSat ? " saturador saturacion" : m == mReverb ? " plate spring shimmer vintage enorme" : m == mAuto ? " afinacion corregir voz cantar robot natural" : m == mDelay ? " eco" : m == mGate ? " gate" : m == mWobble ? " wow flutter" : m == mEq ? " ecualizador" : m == mOtt ? " compresion arriba multibanda" : m == mWide ? " estereo ancho wider" : m == mAir ? " brillo agudos excitador" : m == mDeEss ? " eses sibilancia deesser voz silbido" : m == mCrush ? " destruir machacar bateria compresor" : m == mCrystal ? " reversa granular eco pitch shimmer" : "";
     }
+    static juce::String aliasEn (int m) { return m == mFilter ? " wah vowels words comb" : m == mSampler ? " instrument sample keyboard" : m == mPitch ? " throat formant octave transpose" : m == mComp ? " compressor" : juce::String(); }
     void openList()
     {
         const auto wanted = plain (search.getText());
         list.items.clear();
         for (int m = 0; m < kNumModules; ++m)
-            if (m != mTune && ! processor.isPresent (m) && (plain (utf8 (kModules[m].name)) + alias (m)).contains (wanted))
+            if (m != mTune && ! processor.isPresent (m) && (plain (utf8 (kModules[m].name)) + " " + plain (juce::Idioma::enIngles (utf8 (kModules[m].name))) + alias (m) + aliasEn (m)).contains (wanted))
                 list.items.push_back (m);
         list.setBounds (search.getX(), search.getBottom() + 4, 560, EffectList::heightFor ((int) list.items.size()));
         list.setVisible (true);
@@ -839,6 +842,7 @@ public:
     void resized() override
     {
         for (int i = 0; i < 3; ++i) tabs[i].setBounds (330 + i * 110, 13, 110, 32);
+        idioma.setBounds (236, 16, 76, 26);
         previous.setBounds (800, 13, 32, 32);
         presetButton.setBounds (836, 13, 216, 32);
         next.setBounds (1056, 13, 32, 32);
@@ -1015,6 +1019,7 @@ private:
 
     const juce::Rectangle<int> kMeter { 24, kHeight - 40, 420, 14 };
     ReverbProcessor& processor;
+    juce::BotonIdioma idioma;
     juce::TextButton tabs[3], previous, next, presetButton, masterPresets, saveChain, saveMaster, analyse;
     juce::TextEditor search;
     ChainRow row;

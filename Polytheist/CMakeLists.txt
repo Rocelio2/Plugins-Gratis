@@ -16,6 +16,7 @@ else()
         GIT_SHALLOW ON)
     FetchContent_MakeAvailable(JUCE)
 endif()
+include(${CMAKE_CURRENT_LIST_DIR}/../Comun/idioma/idioma.cmake)
 
 juce_add_plugin(ReverbSuave
     COMPANY_NAME "Polytheist"
