@@ -300,7 +300,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "cdry", "Seco", 0, 100, 80, 50, " %", mChorus, 1 },
     { "cmix",    "Efecto",             0, 100, 50, 50, " %", mChorus, 2 },
     { "cwidth",  "Est\xc3\xa9reo",     0, 100, 100, 50, " %", mChorus, 0 },
-    { "cmode",   "Modo",               0, 6, 0, 3, "", mChorus, 1, kChoice, "Cl\xc3\xa1sico|Dimensi\xc3\xb3n|80s I|80s II|80s I + II|Pedal de 1976|Conjunto de cuerdas" },
+    { "cmode",   "Modo",               0, 9, 0, 3, "", mChorus, 1, kChoice, "Cl\xc3\xa1sico|Dimensi\xc3\xb3n|80s I|80s II|80s I + II|Pedal de 1976|Conjunto de cuerdas|C\xc3\xa1lido I|C\xc3\xa1lido II|C\xc3\xa1lido I + II" },
 
     { "sdrive",  "Fuerza",             0, 100, 30, 50, " %", mSat, 2 },
     { "sdry", "Seco", 0, 100, 40, 50, " %", mSat, 1 },
@@ -490,7 +490,7 @@ struct ModuleInfo { char letter; const char* name; std::uint32_t colour; const c
 inline constexpr ModuleInfo kModules[kAllModules] = {
     { 'R', "Reverb",      0xff3f9c86, "Elige el tipo. En Vintage aparecen 22 modos y tres \xc3\xa9pocas. Ducking baja la cola mientras suena la voz." },
     { 'D', "Delay",       0xff2f7f95, "Repeticiones. Antes de la reverb se funden en ella; despu\xc3\xa9s, la repiten. Ducking les da paso." },
-    { 'C', "Chorus",      0xff4a6fa8, "Copias que se mueven y ensanchan. 80s I, II e I + II copian los botones del sinte: d\xc3\xa9jalo como viene y suena igual." },
+    { 'C', "Chorus",      0xff4a6fa8, "Copias que se mueven y ensanchan. 80s I, II e I + II copian los botones del sinte, y C\xc3\xa1lido es m\xc3\xa1s oscuro y redondo: d\xc3\xa9jalos como vienen." },
     { 'S', "Satura",      0xffc7622f, "Arm\xc3\xb3nicos c\xc3\xa1lidos y suaves. Por bandas eliges qu\xc3\xa9 zona se calienta." },
     { 'E', "EQ",          0xff6f8f3c, "Cuatro bandas y dos cortes para todo el sonido. Reverb y Delay ya tienen su propia EQ por dentro." },
     { 'K', "Compresor",   0xff8a5a9e, "Empareja el volumen de todo. En Sidechain lo dispara otra pista, como el bombo sobre el bajo." },

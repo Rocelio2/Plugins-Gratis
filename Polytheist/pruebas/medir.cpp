@@ -220,7 +220,7 @@ static void passFilters()
 static void versions()
 {
     struct Item { const char* module; const char* id; int count; const char* extra; };
-    static const Item items[] = { { "C", "cmode", 7, "" }, { "H", "htype", 6, "" }, { "V", "vtype", 4, "" }, { "W", "wtype", 4, "" }, { "B", "btype", 5, "" }, { "M", "mtype", 3, "mdrop=0" },
+    static const Item items[] = { { "C", "cmode", 10, "" }, { "H", "htype", 6, "" }, { "V", "vtype", 4, "" }, { "W", "wtype", 4, "" }, { "B", "btype", 5, "" }, { "M", "mtype", 3, "mdrop=0" },
                                   { "F", "ftype", 11, "fres=60 fcut=900" }, { "O", "otype", 9, "" }, { "X", "xtype", 11, "" }, { "N", "ntype", 7, "nfollow=0" } };
     const Signal in = [] (float t) { return voice (110, t) * (std::fmod (t, 1.f) < 0.7f ? 1.f : 0.f); };
     const auto dry = run ({ "", "" }, in, 2);
@@ -251,6 +251,16 @@ static void versions()
         { double p = 0; for (int h = 1; h <= (k == 4 ? 1 : 6); ++h) { double c = 0, s = 0; for (size_t i = 50; i < e.size(); ++i) { const double w = 6.283185307 * f * h * (double) i * 0.01; c += (e[i] - mid) * std::cos (w); s += (e[i] - mid) * std::sin (w); } p += c * c + s * s; } if (p > top) { top = p; best = f; } }
         double side = 0, all = 0; for (size_t i = 48000; i < o.l.size(); ++i) { side += std::pow (o.l[i] - o.r[i], 2); all += std::pow (o.l[i] + o.r[i], 2); }
         std::printf ("CHORUS 80s %d: %.2f Hz (original %.2f), estereo %.2f\n", k - 1, best, want, std::sqrt (side / all)); check (std::abs (best / want - 1) < 0.08 && (k == 4 ? side < 1e-6 * all : side > 0.02 * all), "chorus de los 80");
+    }
+    // Chorus calido: los tiempos, la velocidad y el tono medidos en el de verdad
+    for (int k = 7; k <= 8; ++k)
+    {
+        const std::string s = "cmix=100 cmode=" + std::to_string (k); const auto o = run ({ "C", s.c_str() }, [] (float t) { const int i = (int) (t * FS + 0.5f); return i % 480 == 0 ? 0.25f : 0.f; }, 6);
+        auto when = [&] (const Track& t) { std::vector<double> v; for (size_t i = 48000; i + 480 < t.size(); i += 480) { size_t q = 0; for (size_t j = 0; j < 480; ++j) if (std::abs (t[i + j]) > std::abs (t[i + q])) q = j; double e = 0, w = 0; for (size_t j = q > 3 ? q - 3 : 0; j <= q + 3; ++j) { const double z = (double) t[i + j] * t[i + j]; e += z * (double) j; w += z; } v.push_back (w > 0 ? e / w / 48.0 : 0); } return v; };
+        const auto a = when (o.l), b = when (o.r); const auto m = std::minmax_element (a.begin(), a.end()); const double mid = (*m.first + *m.second) / 2; int turns = 0; double anti = 0; for (size_t i = 0; i < a.size(); ++i) { if (i > 0 && a[i - 1] < mid && a[i] >= mid) ++turns; anti = std::max (anti, std::abs (a[i] + b[i] - 2 * mid)); }
+        const double lo = k == 7 ? 1.312 : 1.418, hi = k == 7 ? 5.204 : 5.60; std::printf ("CHORUS calido %d: de %.3f a %.3f ms (original %.3f a %.3f), %d vueltas en 5 s, lados al reves con error %.3f\n", k - 6, *m.first, *m.second, lo, hi, turns, anti);
+        check (std::abs (*m.first - lo) < 0.05 && std::abs (*m.second - hi) < 0.05 && turns == (k == 7 ? 2 : 4) && anti < 0.12, "tiempos del chorus calido");
+        if (k == 7) { const float hz[] { 30, 60, 200, 1000, 4000, 8000, 16000 }, want[] { -1.6f, 1.1f, 2.5f, 2.4f, -0.4f, -4.1f, -8.2f }; for (int i = 0; i < 7; ++i) { const float f = hz[i], g = rms (run ({ "C", s.c_str() }, [f] (float t) { return 0.1f * sine (f, t); }, 1.5f).l, 0.5f, 1.5f) + 23.01f; std::printf ("  %.0f Hz: %.1f dB (original %.1f)\n", f, g, want[i]); check (std::abs (g - want[i]) < 0.5f, "tono del chorus calido"); } }
     }
     // Filtros con caracter: la escalera cae 24 dB por octava y el japones 12
     for (int k = 8; k <= 10; ++k)

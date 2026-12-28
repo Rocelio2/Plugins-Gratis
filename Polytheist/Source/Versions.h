@@ -16,14 +16,15 @@ inline float triangleAt (float p) { p -= std::floor (p); return 4.f * std::abs (
 class ClassicChorus
 {
 public:
-    enum Type { kI, kII, kBoth, kPedal, kStrings, kTypes };
-    void reset() { phase = fast = 0.f; for (auto& t : top) t = {}; }
+    enum Type { kI, kII, kBoth, kPedal, kStrings, kWarmI, kWarmII, kWarmBoth, kTypes };
+    void reset() { phase = fast = 0.f; for (auto& t : top) t = {}; warmLow[0] = warmLow[1] = warmDc[0] = warmDc[1] = 0.f; }
     // speed y depth valen 1 con las perillas en su sitio
     void process (float* x, std::array<ReverbEngine::Delay, 2>& line, float fs, int type, float speed, float depth, float mix, float width)
     {
+        if (type >= kWarmI) { warm (x, line, fs, type, speed, depth, mix, width); return; }
         // Velocidades y tiempos medidos en un sintetizador japones de 1982 (los tres primeros)
         struct Voicing { float hz, centre, travel, top; };
-        static constexpr Voicing v[kTypes] = { { 0.513f, 3.505f, 1.845f, 12000.f }, { 0.863f, 3.505f, 1.845f, 12000.f }, { 9.75f, 3.5f, 0.2f, 12000.f }, { 0.9f, 5.f, 1.7f, 9000.f }, { 0.6f, 6.f, 1.5f, 11000.f } };
+        static constexpr Voicing v[kWarmI] = { { 0.513f, 3.505f, 1.845f, 12000.f }, { 0.863f, 3.505f, 1.845f, 12000.f }, { 9.75f, 3.5f, 0.2f, 12000.f }, { 0.9f, 5.f, 1.7f, 9000.f }, { 0.6f, 6.f, 1.5f, 11000.f } };
         const auto& s = v[type];
         phase += s.hz * speed / fs;     phase -= std::floor (phase);
         fast += 6.1f * speed / fs;      fast -= std::floor (fast);
@@ -58,7 +59,28 @@ public:
     }
 
 private:
-    float phase = 0.f, fast = 0.f;
+    // Chorus calido de sinte. Los numeros salen de medir la respuesta de un chorus de este tipo:
+    // un triangulo puro mueve la copia, la derecha va media vuelta despues, y la copia pierde agudos desde 4 kHz y graves bajo 37 Hz.
+    // Con los dos botones suenan las dos copias a la vez, cada una a su velocidad
+    void warm (float* x, std::array<ReverbEngine::Delay, 2>& line, float fs, int type, float speed, float depth, float mix, float width)
+    {
+        phase += 0.4f * speed / fs;   phase -= std::floor (phase);
+        fast += 0.829f * speed / fs;  fast -= std::floor (fast);
+        const float ms = 0.001f * fs, low = onePoleHz (4017.f, fs), dc = onePoleHz (37.f, fs);
+        const float dryGain = std::min (1.f, 2.f - 2.f * mix), wetGain = std::min (1.f, 2.f * mix), even = std::sqrt (std::max (0.05f, dryGain * dryGain + wetGain * wetGain));
+        for (int c = 0; c < 2; ++c)
+        {
+            auto& l = line[(size_t) c]; l.push (x[c]);
+            const float turn = c == 0 ? 0.f : 0.5f * width;
+            float copy = 0.f;
+            if (type != kWarmII) copy += l.read (std::max (1.5f, ms * (3.245f + 1.95f * depth * triangleAt (phase + turn))));
+            if (type != kWarmI) copy += l.read (std::max (1.5f, ms * (3.5f + 2.095f * depth * triangleAt (fast + turn))));
+            warmLow[c] += low * (copy - warmLow[c]);
+            warmDc[c] += dc * (warmLow[c] - warmDc[c]);
+            x[c] = (dryGain * x[c] + wetGain * 1.335f * (warmLow[c] - warmDc[c])) / even;
+        }
+    }
+    float phase = 0.f, fast = 0.f, warmLow[2] {}, warmDc[2] {};
     SoftTop top[2];
 };
 
