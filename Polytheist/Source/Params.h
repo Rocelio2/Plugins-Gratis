@@ -519,7 +519,7 @@ inline constexpr ParamInfo kParams[kNumParams] = {
     { "nbmix", "Efecto", 0, 100, 45, 50, " %", mCloud, 2 },
 
     { "glmode", "Qu\xc3\xa9 hace", 0, 6, 0, 3, "", mGlitch, 1, kChoice, "De todo un poco|Repetir|Al rev\xc3\xa9s|Frenar|A media velocidad|Cortar|Saltar atr\xc3\xa1s" },
-    { "gldiv", "Cada", 0, 5, 2, 2, "", mGlitch, 1, kChoice, "Comp\xc3\xa1s|1/2|1/4|1/8|1/8 tresillo|1/16" },
+    { "gldiv", "Cada", 0, 5, 2, 2, "", mGlitch, 1, kChoice, "Un comp\xc3\xa1s|1/2|1/4|1/8|1/8 tresillo|1/16" },
     { "glprob", "Con qu\xc3\xa9 frecuencia", 0, 100, 50, 50, " %", mGlitch, 2 },
     { "glparts", "Pedazos", 1, 16, 4, 6, "", mGlitch, 1, kStep },
     { "glmix", "Mezcla", 0, 100, 100, 50, " %", mGlitch, 1 },

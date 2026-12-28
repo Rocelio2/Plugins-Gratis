@@ -3479,6 +3479,340 @@ Preset añadido a Mis presets.	Preset added to My presets.
 Preset enviado a la papelera.	Preset moved to the recycle bin.
 No se pudo borrar el preset.	The preset could not be deleted.
 Añadir un preset	Add a preset
+Vacío	Empty
+Impulso	Boost
+Impulso agudo	Treble boost
+Overdrive suave	Soft overdrive
+Overdrive claro	Clear overdrive
+Distorsión con filo	Edgy distortion
+Fuzz con octava	Octave fuzz
+Puerta de ruido	Noise gate
+Pedal que habla	Talking pedal
+Vibe giratorio	Spinning vibe
+Cortador	Slicer
+Anillo	Ring
+Octavador	Octaver
+Armonizador	Harmonizer
+Látigo de tono	Pitch whip
+Sinte de guitarra	Guitar synth
+Eco de cinta	Tape echo
+Eco analógico	Analog echo
+Eco digital	Digital echo
+Eco al revés	Reverse echo
+Subida lenta	Slow swell
+Realimentación	Feedback
+Acústica	Acoustic
+Doce cuerdas	Twelve strings
+Ampli limpio	Clean amp
+Ampli crujiente	Crunch amp
+Ampli pesado	Heavy amp
+Quieta	Still
+Va y viene	Back and forth
+Sigue el volumen	Follows volume
+Cuánto se mueve	Movement
+La suya	Its own
+Cuánta vocal	Vowel amount
+Qué hace	What it does
+Borroso	Blur
+Estirar armónicos	Stretch harmonics
+Voltear	Flip
+Solo las notas	Notes only
+Solo los golpes	Hits only
+Derretir	Melt
+Arpegio de armónicos	Harmonic arpeggio
+Mala señal	Bad signal
+Barajar	Shuffle
+Dirección	Direction
+Abrir a los lados	Spread to the sides
+Espiral	Spiral
+Hercios	Hertz
+Seguir el volumen	Follow volume
+Regreso	Feedback
+Objeto	Object
+Cuerdas de piano	Piano strings
+Madera	Wood
+Copa de cristal	Glass
+Lata	Tin can
+Grano	Grain
+Densidad	Density
+Octavas y quintas	Octaves and fifths
+De todo un poco	A bit of everything
+A media velocidad	Half speed
+Saltar atrás	Jump back
+Con qué frecuencia	How often
+Pedazos	Pieces
+Garganta activa	Throat on
+Espectro activo	Spectrum on
+Frecuencias activo	Frequencies on
+Resonador activo	Resonator on
+Nube activa	Cloud on
+Glitch activo	Glitch on
+Pedalera encendida	Pedalboard on
+Pedalera	Pedalboard
+Antes de la fila	Before the chain
+Después de la fila	After the chain
+Cambia el tamaño de la garganta sin tocar la nota: el mismo sonido lo canta un gigante o un duende. También con acordes.	Changes the size of the throat without touching the note: the same sound is sung by a giant or an elf. Works on chords too.
+Espectro	Spectrum
+Desarma el sonido en cientos de tonos y los cambia uno a uno. Elige qué les hace.	Takes the sound apart into hundreds of tones and changes them one by one. Choose what happens to them.
+Frecuencias	Frequencies
+Suma los mismos hercios a todo: los armónicos dejan de encajar. Pocos hercios giran; muchos suenan a metal o a fantasma.	Adds the same hertz to everything, so harmonics stop lining up. A few hertz swirl; many sound like metal or ghosts.
+Resonador	Resonator
+Tu sonido hace vibrar un objeto afinado: un piano abierto, una campana, una botella. Elige nota y acorde.	Your sound makes a tuned object ring: an open piano, a bell, a bottle. Choose note and chord.
+Nube	Cloud
+Pica el sonido en granos y los suelta flotando. Congelar deja sonando el momento para siempre.	Chops the sound into grains and lets them float. Freeze keeps the moment ringing forever.
+Trocea el ritmo al tempo: repite, da la vuelta, frena o corta pedazos. Cada vez sale distinto.	Slices the rhythm in tempo: repeats, reverses, brakes or chops pieces. Different every time.
+Elige un pedal para este hueco.	Choose a pedal for this slot.
+Empareja las notas y las hace durar. Básico para limpios, funk y solos.	Evens out the notes and makes them last. Essential for cleans, funk and solos.
+Sube el volumen sin ensuciar. Delante de un ampli, lo empuja a romper.	Raises the volume without dirt. In front of an amp, it pushes it to break up.
+Empuja solo medios y agudos, como en el rock de los 60 y 70: el ampli canta sin embarrarse.	Pushes only mids and highs, as in 60s and 70s rock: the amp sings without getting muddy.
+Ganancia	Gain
+Rompe redondo y con los medios al frente. Responde a la fuerza con que tocas.	Breaks up round, with the mids up front. Responds to how hard you play.
+Ensucia sin tapar tu sonido: debajo sigue la guitarra limpia.	Adds dirt without covering your sound: the clean guitar stays underneath.
+Áspera y directa. Filtro quita agudos según lo giras.	Rough and direct. Filter removes highs as you turn it.
+Dura y brillante, con los medios un poco hundidos.	Hard and bright, with slightly scooped mids.
+Un muro enorme que no se acaba. Notas largas, grunge y shoegaze.	A huge wall that never ends. Long notes, grunge and shoegaze.
+Ahogo	Starve
+Peludo y con la pila gastada: las notas se cortan al apagarse. Ahogo decide cuánto.	Hairy, with a dying battery: notes sputter as they fade. Starve sets how much.
+Aparece una octava arriba, como un grito. Mejor con notas sueltas y la pastilla del mástil.	An octave appears above, like a scream. Best with single notes and the neck pickup.
+Ganancia alta y graves apretados. Medios y Barrido mueven el agujero del centro.	High gain and tight lows. Mids and Sweep move the scoop in the middle.
+Calla el zumbido cuando no tocas. Con Soltar corto deja los riffs como cuchillos.	Silences the hum when you stop playing. A short Release leaves riffs razor sharp.
+Cuello	Width
+Alcance	Range
+Mueve la perilla Pedal, o automátala, como si fuera tu pie.	Move the Pedal knob, or automate it, as if it were your foot.
+El wah se abre solo con cada golpe. Funk inmediato.	The wah opens by itself on every hit. Instant funk.
+Boca	Mouth
+Tu guitarra dice a, e, i, o, u. Sube Velocidad y habla sola.	Your guitar says a, e, i, o, u. Turn up Speed and it talks by itself.
+Tres zonas. Sube los medios para un solo, bájalos para ritmo.	Three bands. Raise the mids for a solo, lower them for rhythm.
+Fondo	Depth
+Remolino espeso de los 60, con una bombilla que late. Psicodelia líquida.	Thick 60s swirl with a pulsing bulb. Liquid psychedelia.
+Barrido suave que da vueltas. Rítmicas funk y solos que flotan.	Smooth sweep that goes round. Funk rhythms and floating solos.
+Avión que pasa. Con mucho Regreso, metálico.	A jet passing by. Metallic with a lot of Feedback.
+Limpios brillantes y anchos de los 80.	Bright, wide 80s cleans.
+Entrada	Onset
+La afinación tiembla. Entrada hace que empiece poco a poco en cada nota.	The pitch wavers. Onset makes it start gradually on each note.
+El volumen late como en los amplis viejos. Forma va de redonda a cortada.	The volume pulses like in old amps. Shape goes from round to choppy.
+Paso	Step
+Dibujo	Pattern
+Filo	Edge
+Corta tus acordes en un ritmo, al tempo de la canción. Dibujo cambia el patrón.	Cuts your chords into a rhythm, at the song's tempo. Pattern changes the figure.
+Raros	Weird
+Multiplica la guitarra por un tono: campanas, robots y radios.	Multiplies the guitar by a tone: bells, robots and radios.
+Una abajo	One down
+Dos abajo	Two down
+Añade un bajo gordo por debajo. Toca notas sueltas.	Adds a fat bass underneath. Play single notes.
+Intervalo	Interval
+Segunda	Second
+Una segunda guitarra que te sigue a la distancia que elijas.	A second guitar that follows you at the interval you choose.
+Dobla las notas hasta dos octavas. Mueve o automatiza Pedal: buceos y sirenas.	Bends notes up to two octaves. Move or automate Pedal: dives and sirens.
+Un sintetizador que toca lo que tocas. Una nota cada vez.	A synthesizer that plays what you play. One note at a time.
+Repeticiones cálidas que tiemblan y se van apagando.	Warm repeats that waver and fade away.
+Oscuro	Dark
+Oscuro y suave: se queda detrás de lo que tocas.	Dark and soft: it stays behind what you play.
+Claro y clavado al tempo. En corchea con punto hace galopar un riff.	Clear and locked to the tempo. On a dotted eighth it makes a riff gallop.
+Cada nota vuelve de atrás hacia delante, como en un sueño.	Each note comes back in reverse, like in a dream.
+Goteo	Drip
+La reverb de los amplis: salpica y gotea. Surf y rockabilly.	The reverb inside amps: it splashes and drips. Surf and rockabilly.
+Un espacio natural alrededor de la guitarra.	A natural space around the guitar.
+Curva	Curve
+Borra la púa: cada nota entra desde el silencio, como un violín.	Erases the pick: every note rises from silence, like a violin.
+Cuánto	Amount
+Como pegar la guitarra al ampli: mantén una nota y empieza a cantar sola.	Like holding the guitar against the amp: hold a note and it starts to sing by itself.
+Guitarras	Guitars
+Hace que la eléctrica parezca una de caja. Mejor en limpio.	Makes an electric sound like a hollow-body acoustic. Best clean.
+Puente que zumba y cuerdas que vibran solas en la nota que elijas.	A buzzing bridge and strings that ring along on the note you choose.
+Dobla cada cuerda: folk brillante con cualquier guitarra.	Doubles every string: bright folk with any guitar.
+Amplis	Amps
+Cristalino y con aire. Ya trae su altavoz.	Crystal clear and airy. Speaker included.
+Rock clásico: cruje al tocar fuerte y se limpia al tocar suave. Ya trae su altavoz.	Classic rock: crunches when you dig in, cleans up when you play softly. Speaker included.
+Saturado y apretado para metal y rock moderno. Ya trae su altavoz.	Saturated and tight for metal and modern rock. Speaker included.
+Distancia	Distance
+Solo la caja y el micrófono. Ponlo al final si usas distorsiones sin ampli.	Just the cabinet and the mic. Put it last if you use distortion without an amp.
+1/8 tres.	1/8 trip.
+1/4 punto	1/4 dotted
+Limpio de estudio	Studio clean
+Limpios	Clean
+Doce cuerdas folk	Folk twelve strings
+Acústica de sala	Hall acoustic
+Funk con wah	Wah funk
+Blues de bar	Bar blues
+Blues y rock	Blues and rock
+Solo que canta	Singing solo
+Indie sucio	Dirty indie
+Garage peludo	Hairy garage
+Pesados	Heavy
+Metal moderno	Modern metal
+Metal hundido	Scooped metal
+Punk directo	Straight punk
+Psicodelia líquida	Liquid psychedelia
+Espaciales	Spacey
+Ambiente infinito	Endless ambience
+Galope con punto	Dotted gallop
+Sueño al revés	Reverse dream
+Sitar del desierto	Desert sitar
+La guitarra habla	The guitar talks
+Bajo de sinte	Synth bass
+Dos guitarras heroicas	Two heroic guitars
+Radio rota	Broken radio
+Violín eléctrico	Electric violin
+Borroso: las notas se derraman unas sobre otras y quedan flotando. Cantidad dice cuánto duran.	Blur: notes spill over one another and stay floating. Amount sets how long they last.
+Susurro: le quita la voz al sonido y deja el aire. Con Cantidad a tope, fantasmas.	Whisper: removes the voice from the sound and leaves the breath. With Amount at full, ghosts.
+Robot: tu sonido habla con una sola nota fija. Elígela en Nota del robot.	Robot: your sound speaks on a single fixed note. Choose it in Robot note.
+Estirar armónicos: los separa o los junta. Cantidad en el centro no cambia nada; hacia arriba, campanas de cristal.	Stretch harmonics: spreads or squeezes them. Amount in the centre changes nothing; upwards, glass bells.
+Voltear: lo grave pasa arriba y lo agudo abajo, como un espejo. Color mueve el espejo.	Flip: lows go up and highs go down, like a mirror. Colour moves the mirror.
+Solo las notas: borra golpes y ruido, y deja lo que canta.	Notes only: erases hits and noise, and leaves what sings.
+Solo los golpes: borra las notas y deja púas, clics y batería.	Hits only: erases the notes and leaves picks, clicks and drums.
+Derretir: todo se escurre hacia abajo. Con Cantidad por encima de la mitad, se evapora hacia arriba.	Melt: everything drips downwards. With Amount above half, it evaporates upwards.
+Arpegio de armónicos: una luz salta por el sonido y lo toca a trozos. Velocidad la mueve.	Harmonic arpeggio: a light jumps through the sound and plays it in pieces. Speed moves it.
+Mala señal: como una llamada que se corta. Quedan pocos tonos y se atascan.	Bad signal: like a call breaking up. Few tones remain, and they get stuck.
+Barajar: cambia de sitio las zonas del sonido, como cartas. Velocidad las vuelve a barajar.	Shuffle: swaps regions of the sound like cards. Speed shuffles them again.
+Subir: suma los mismos hercios a todo. Con 1 o 2 Hz y algo de Regreso gira despacio; con cientos, metal.	Up: adds the same hertz to everything. With 1 or 2 Hz and some Feedback it swirls slowly; with hundreds, metal.
+Bajar: resta los mismos hercios a todo. Vuelve oscuro y raro cualquier acorde.	Down: subtracts the same hertz from everything. Makes any chord dark and strange.
+Abrir a los lados: a la izquierda sube y a la derecha baja. Con muy pocos hercios ensancha sin que se note.	Spread to the sides: up on the left, down on the right. With very few hertz it widens without being noticed.
+Anillo: multiplica por un tono. Robots, campanas y radios de otro planeta.	Ring: multiplies by a tone. Robots, bells and radios from another planet.
+Espiral: parece que sube y sube sin llegar nunca. Usa pocos hercios y mucho Regreso.	Spiral: seems to rise and rise without ever arriving. Use few hertz and a lot of Feedback.
+Cuerdas de piano: como cantar dentro de un piano con el pedal pisado.	Piano strings: like singing into a piano with the pedal down.
+Sitar: cuerdas que rozan un puente ancho y zumban cuando vibran fuerte.	Sitar: strings that graze a wide bridge and buzz when they ring hard.
+Tubo: hueco y soplado, como hablar por una tubería.	Pipe: hollow and breathy, like talking through a tube.
+Campana: cada golpe despierta una campana afinada.	Bell: every hit wakes a tuned bell.
+Madera: marimba y caja de madera, seco y cálido.	Wood: marimba and woodblock, dry and warm.
+Metal: una plancha que retumba y brilla.	Metal: a sheet that rumbles and shines.
+Copa de cristal: tonos puros que quedan sonando.	Glass: pure tones that keep ringing.
+Lata: corto, barato y con mucha gracia en baterías.	Tin can: short, cheap and great fun on drums.
+De todo un poco: en cada pulso elige al azar una travesura distinta.	A bit of everything: picks a different trick at random on every beat.
+Repetir: atrapa un pedacito y lo tartamudea. Pedazos dice en cuántos parte el pulso.	Repeat: grabs a little piece and stutters it. Pieces sets how many parts the beat is split into.
+Al revés: ese pulso suena de atrás hacia delante.	Reverse: that beat plays backwards.
+Frenar: la cinta se detiene en cada pulso elegido.	Brake: the tape stops on each chosen beat.
+A media velocidad: una octava abajo y arrastrado.	Half speed: an octave down and dragging.
+Cortar: abre y cierra el sonido en pedazos iguales.	Chop: opens and closes the sound in equal pieces.
+Saltar atrás: vuelve a sonar algo de hace unos pulsos.	Jump back: something from a few beats ago plays again.
+Gigante en la cueva	Giant in the cave
+Sueño derretido	Melted dream
+Jardín de granos	Garden of grains
+Máquina rota	Broken machine
+Fantasma que susurra	Whispering ghost
+Criatura	Creature
+Orquesta de latas	Tin can orchestra
+Escalera sin fin	Endless staircase
+Duende	Elf
+Voz con más pecho	Chestier voice
+Coro de gargantas	Choir of throats
+El sinte habla	The synth talks
+Guitarras y sintes	Guitars and synths
+Dice aaa	Says aah
+Dice ooo	Says ooh
+Boca que sigue tus golpes	Mouth that follows your hits
+Criatura nerviosa	Nervous creature
+Sin personalidad	No personality
+Caricatura	Cartoon
+Nube de notas	Cloud of notes
+Ambientes	Ambiences
+Acorde eterno	Eternal chord
+Derretirse	Melting
+Evaporarse	Evaporating
+Cristal estirado	Stretched glass
+Luces que saltan	Jumping lights
+Susurro cercano	Close whisper
+Robot serio	Serious robot
+Robot agudo	High robot
+Campanas del revés	Backwards bells
+Quitar los golpes	Remove the hits
+Utilidad	Utility
+Dejar solo los golpes	Keep only the hits
+Llamada que se corta	Call breaking up
+Archivo muy comprimido	Heavily compressed file
+Ensanchar sin que se note	Subtle widening
+Giro lento	Slow spin
+Subida infinita	Endless rise
+Metal roto	Broken metal
+Voz de otro planeta	Voice from another planet
+Eco que trepa	Climbing echo
+Eco que se hunde	Sinking echo
+Campana de radio	Radio bell
+Golpes que chillan	Screeching hits
+Robot de anillo	Ring robot
+Dentro del piano	Inside the piano
+Sitar de fondo	Background sitar
+Hablar por un tubo	Talking through a pipe
+Campanas menores	Minor bells
+Batería en marimba	Marimba drums
+Trueno de chapa	Sheet metal thunder
+Copas que cantan	Singing glasses
+Lata de refresco	Soda can
+Dron para meditar	Meditation drone
+Polvo de estrellas	Stardust
+Niebla suave	Soft fog
+Enjambre	Swarm
+Lluvia de trozos	Rain of pieces
+Coro de octavas	Octave choir
+Sin fin	Endless
+Granos secos	Dry grains
+Tartamudo	Stutter
+Metralleta	Machine gun
+Un golpe al revés	One hit reversed
+Frenazos	Hard brakes
+Trap a media velocidad	Half-speed trap
+Compuerta de baile	Dance gate
+Memoria rota	Broken memory
+Travesura suave	Gentle mischief
+Caos total	Total chaos
+Pisa para encender o apagar	Press to switch on or off
+Quitar este pedal	Remove this pedal
+Añadir pedal	Add pedal
+Elegir un pedal	Choose a pedal
+Quitar todos	Remove all
+El sonido va de izquierda a derecha. Arrastra un pedal para cambiarlo de sitio; puedes repetirlos.	Sound flows from left to right. Drag a pedal to move it; you can use the same one twice.
+Guarda la pedalera como preset tuyo	Save the pedalboard as your own preset
+Elegir pedalera	Choose pedalboard
+Guardar la pedalera	Save the pedalboard
+Hueco 1: pedal	Slot 1: pedal
+Hueco 1: encendido	Slot 1: on
+Hueco 1: perilla 1	Slot 1: knob 1
+Hueco 1: perilla 2	Slot 1: knob 2
+Hueco 1: perilla 3	Slot 1: knob 3
+Hueco 1: perilla 4	Slot 1: knob 4
+Hueco 2: pedal	Slot 2: pedal
+Hueco 2: encendido	Slot 2: on
+Hueco 2: perilla 1	Slot 2: knob 1
+Hueco 2: perilla 2	Slot 2: knob 2
+Hueco 2: perilla 3	Slot 2: knob 3
+Hueco 2: perilla 4	Slot 2: knob 4
+Hueco 3: pedal	Slot 3: pedal
+Hueco 3: encendido	Slot 3: on
+Hueco 3: perilla 1	Slot 3: knob 1
+Hueco 3: perilla 2	Slot 3: knob 2
+Hueco 3: perilla 3	Slot 3: knob 3
+Hueco 3: perilla 4	Slot 3: knob 4
+Hueco 4: pedal	Slot 4: pedal
+Hueco 4: encendido	Slot 4: on
+Hueco 4: perilla 1	Slot 4: knob 1
+Hueco 4: perilla 2	Slot 4: knob 2
+Hueco 4: perilla 3	Slot 4: knob 3
+Hueco 4: perilla 4	Slot 4: knob 4
+Hueco 5: pedal	Slot 5: pedal
+Hueco 5: encendido	Slot 5: on
+Hueco 5: perilla 1	Slot 5: knob 1
+Hueco 5: perilla 2	Slot 5: knob 2
+Hueco 5: perilla 3	Slot 5: knob 3
+Hueco 5: perilla 4	Slot 5: knob 4
+Hueco 6: pedal	Slot 6: pedal
+Hueco 6: encendido	Slot 6: on
+Hueco 6: perilla 1	Slot 6: knob 1
+Hueco 6: perilla 2	Slot 6: knob 2
+Hueco 6: perilla 3	Slot 6: knob 3
+Hueco 6: perilla 4	Slot 6: knob 4
+Hueco 7: pedal	Slot 7: pedal
+Hueco 7: encendido	Slot 7: on
+Hueco 7: perilla 1	Slot 7: knob 1
+Hueco 7: perilla 2	Slot 7: knob 2
+Hueco 7: perilla 3	Slot 7: knob 3
+Hueco 7: perilla 4	Slot 7: knob 4
+Hueco 8: pedal	Slot 8: pedal
+Hueco 8: encendido	Slot 8: on
+Hueco 8: perilla 1	Slot 8: knob 1
+Hueco 8: perilla 2	Slot 8: knob 2
+Hueco 8: perilla 3	Slot 8: knob 3
+Hueco 8: perilla 4	Slot 8: knob 4
+Un compás	One bar
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar

@@ -567,7 +567,7 @@ public:
             const float in = x[c] + 0.97f * feedback * std::tanh (back - s.dc);
             float i, q;
             s.split (in, i, q);
-            const float up = i * co - q * si, down = i * co + q * si;
+            const float up = i * co + q * si, down = i * co - q * si;
             float y;
             if (mode == kRing) y = 1.41421356f * in * si;
             else if (mode == kDown) y = down;
@@ -670,9 +670,9 @@ private:
                 const float hz = 440.f * std::pow (2.f, (note + (float) add[i] + 0.01f * cents - 69.f) / 12.f);
                 const float top = hz * (2.f + 30.f * bright * bright) + 600.f * bright;
                 s.damp = 1.f - std::exp (-6.2831853f * std::min (0.45f * fs, top) / fs);
-                // El filtro retrasa un poco: se descuenta para que la nota quede afinada
-                const float w = 6.2831853f * hz / fs, p = 1.f - s.damp, late = std::atan2 (p * std::sin (w), 1.f - p * std::cos (w)) / w;
-                s.length = std::max (3.f, (type == kPipe ? 0.5f : 1.f) * fs / hz - late + 1.f);
+                // El filtro de agudos retrasa un poco y el de graves adelanta: se descuenta para que la nota quede afinada
+                const float w = 6.2831853f * hz / fs, p = 1.f - s.damp, late = (std::atan2 (p * std::sin (w), 1.f - p * std::cos (w)) - std::atan (15.f / hz)) / w;
+                s.length = std::max (3.f, (type == kPipe ? 0.5f : 1.f) * fs / hz - late - 1.f);
                 const float loss = s.damp / std::sqrt (1.f - 2.f * p * std::cos (w) + p * p);
                 s.keep = std::min (0.9995f, std::pow (10.f, -3.f / (hz * (type == kPipe ? 2.f : 1.f) * seconds)) / std::max (0.5f, loss));
                 s.in = std::pow (1.f - s.keep * s.keep, 0.6f);
@@ -723,7 +723,7 @@ public:
     {
         // Congelar deja de grabar: los granos salen siempre del mismo trozo
         held += (1.f - std::exp (-1.f / (0.01f * fs))) * ((s.hold ? 1.f : 0.f) - held);
-        if (! s.hold) for (int c = 0; c < 2; ++c) line[(size_t) c].push (x[c] + 0.9f * s.feedback * std::tanh (wet[1 - c]));
+        if (! s.hold) for (int c = 0; c < 2; ++c) line[(size_t) c].push (x[c] + 0.42f * s.feedback * std::tanh (wet[1 - c]));
         const float length = std::max (0.008f, 0.001f * s.sizeMs) * fs, overlap = 1.f + 15.f * s.density * s.density;
         next -= 1.f;
         if (next <= 0.f) { place (s, length); next += length / overlap * (0.6f + 0.8f * random.uni()); }

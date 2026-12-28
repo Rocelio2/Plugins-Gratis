@@ -338,6 +338,8 @@ public:
         addChildComponent (picker);
     }
     void refresh() { for (auto* b : boxes) b->refresh(); }
+    void openPicker (int slot) { choosing = slot; picker.open(); }
+    void closePicker() { choosing = -1; picker.setVisible (false); }
     void paint (juce::Graphics& g) override
     {
         g.setColour (juce::Colour (0xff15110f));

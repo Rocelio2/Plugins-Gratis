@@ -24,54 +24,54 @@ struct PedalInfo { const char* name; const char* group; std::uint32_t colour; co
 // trim: dB para que, con las perillas como vienen, el pedal suene tan fuerte como lo que entra
 inline constexpr PedalInfo kPedals[kPedalTypes] = {
     { "Vac\xc3\xado", "", 0xff3a332e, { "", "", "", "" }, { 0, 0, 0, 0 }, "Elige un pedal para este hueco.", 0 },
-    { "Compresor", "Volumen", 0xff3f7fa8, { "Sost\xc3\xa9n", "Ataque", "Tono", "Nivel" }, { 50, 40, 50, 50 }, "Empareja las notas y las hace durar. B\xc3\xa1sico para limpios, funk y solos.", 0 },
-    { "Impulso", "Volumen", 0xffd8d2c0, { "Empuje", "Graves", "Agudos", "Nivel" }, { 35, 50, 50, 50 }, "Sube el volumen sin ensuciar. Delante de un ampli, lo empuja a romper.", 0 },
-    { "Impulso agudo", "Volumen", 0xff9a8f86, { "Empuje", "Cuerpo", "Suciedad", "Nivel" }, { 50, 30, 35, 50 }, "Empuja solo medios y agudos, como en el rock de los 60 y 70: el ampli canta sin embarrarse.", 0 },
-    { "Overdrive suave", "Distorsi\xc3\xb3n", 0xff3f9c4a, { "Ganancia", "Tono", "Cuerpo", "Nivel" }, { 45, 50, 50, 50 }, "Rompe redondo y con los medios al frente. Responde a la fuerza con que tocas.", 0 },
-    { "Overdrive claro", "Distorsi\xc3\xb3n", 0xffcaa23a, { "Ganancia", "Agudos", "Limpio", "Nivel" }, { 40, 50, 45, 50 }, "Ensucia sin tapar tu sonido: debajo sigue la guitarra limpia.", 0 },
-    { "Distorsi\xc3\xb3n", "Distorsi\xc3\xb3n", 0xff2b2b2e, { "Ganancia", "Filtro", "Cuerpo", "Nivel" }, { 55, 40, 50, 50 }, "\xc3\x81spera y directa. Filtro quita agudos seg\xc3\xban lo giras.", 0 },
-    { "Distorsi\xc3\xb3n con filo", "Distorsi\xc3\xb3n", 0xffd9772a, { "Ganancia", "Tono", "Cuerpo", "Nivel" }, { 55, 50, 50, 50 }, "Dura y brillante, con los medios un poco hundidos.", 0 },
-    { "Muro de fuzz", "Distorsi\xc3\xb3n", 0xff7a3340, { "Sost\xc3\xa9n", "Tono", "Medios", "Nivel" }, { 65, 50, 30, 50 }, "Un muro enorme que no se acaba. Notas largas, grunge y shoegaze.", 0 },
-    { "Fuzz roto", "Distorsi\xc3\xb3n", 0xffb23a3a, { "Fuzz", "Tono", "Ahogo", "Nivel" }, { 70, 50, 40, 50 }, "Peludo y con la pila gastada: las notas se cortan al apagarse. Ahogo decide cu\xc3\xa1nto.", 0 },
-    { "Fuzz con octava", "Distorsi\xc3\xb3n", 0xff5a2f7a, { "Fuzz", "Tono", "Octava", "Nivel" }, { 60, 55, 70, 50 }, "Aparece una octava arriba, como un grito. Mejor con notas sueltas y la pastilla del m\xc3\xa1stil.", 0 },
-    { "Metal", "Distorsi\xc3\xb3n", 0xff3a3f46, { "Ganancia", "Medios", "Barrido", "Nivel" }, { 65, 30, 40, 50 }, "Ganancia alta y graves apretados. Medios y Barrido mueven el agujero del centro.", 0 },
+    { "Compresor", "Volumen", 0xff3f7fa8, { "Sost\xc3\xa9n", "Ataque", "Tono", "Nivel" }, { 50, 40, 50, 50 }, "Empareja las notas y las hace durar. B\xc3\xa1sico para limpios, funk y solos.", -1 },
+    { "Impulso", "Volumen", 0xffd8d2c0, { "Empuje", "Graves", "Agudos", "Nivel" }, { 35, 50, 50, 50 }, "Sube el volumen sin ensuciar. Delante de un ampli, lo empuja a romper.", -4 },
+    { "Impulso agudo", "Volumen", 0xff9a8f86, { "Empuje", "Cuerpo", "Suciedad", "Nivel" }, { 50, 30, 35, 50 }, "Empuja solo medios y agudos, como en el rock de los 60 y 70: el ampli canta sin embarrarse.", -3 },
+    { "Overdrive suave", "Distorsi\xc3\xb3n", 0xff3f9c4a, { "Ganancia", "Tono", "Cuerpo", "Nivel" }, { 45, 50, 50, 50 }, "Rompe redondo y con los medios al frente. Responde a la fuerza con que tocas.", -8.5f },
+    { "Overdrive claro", "Distorsi\xc3\xb3n", 0xffcaa23a, { "Ganancia", "Agudos", "Limpio", "Nivel" }, { 40, 50, 45, 50 }, "Ensucia sin tapar tu sonido: debajo sigue la guitarra limpia.", -3.5f },
+    { "Distorsi\xc3\xb3n", "Distorsi\xc3\xb3n", 0xff2b2b2e, { "Ganancia", "Filtro", "Cuerpo", "Nivel" }, { 55, 40, 50, 50 }, "\xc3\x81spera y directa. Filtro quita agudos seg\xc3\xban lo giras.", -10 },
+    { "Distorsi\xc3\xb3n con filo", "Distorsi\xc3\xb3n", 0xffd9772a, { "Ganancia", "Tono", "Cuerpo", "Nivel" }, { 55, 50, 50, 50 }, "Dura y brillante, con los medios un poco hundidos.", -8 },
+    { "Muro de fuzz", "Distorsi\xc3\xb3n", 0xff7a3340, { "Sost\xc3\xa9n", "Tono", "Medios", "Nivel" }, { 65, 50, 30, 50 }, "Un muro enorme que no se acaba. Notas largas, grunge y shoegaze.", -9.5f },
+    { "Fuzz roto", "Distorsi\xc3\xb3n", 0xffb23a3a, { "Fuzz", "Tono", "Ahogo", "Nivel" }, { 70, 50, 40, 50 }, "Peludo y con la pila gastada: las notas se cortan al apagarse. Ahogo decide cu\xc3\xa1nto.", -9 },
+    { "Fuzz con octava", "Distorsi\xc3\xb3n", 0xff5a2f7a, { "Fuzz", "Tono", "Octava", "Nivel" }, { 60, 55, 70, 50 }, "Aparece una octava arriba, como un grito. Mejor con notas sueltas y la pastilla del m\xc3\xa1stil.", -1 },
+    { "Metal", "Distorsi\xc3\xb3n", 0xff3a3f46, { "Ganancia", "Medios", "Barrido", "Nivel" }, { 65, 30, 40, 50 }, "Ganancia alta y graves apretados. Medios y Barrido mueven el agujero del centro.", 2.5f },
     { "Puerta de ruido", "Volumen", 0xff5e7189, { "Umbral", "Soltar", "Cierre", "Nivel" }, { 35, 35, 100, 50 }, "Calla el zumbido cuando no tocas. Con Soltar corto deja los riffs como cuchillos.", 0 },
 
     { "Wah", "Filtro", 0xff2f2f33, { "Pedal", "Cuello", "Alcance", "Nivel" }, { 50, 55, 60, 50 }, "Mueve la perilla Pedal, o autom\xc3\xa1tala, como si fuera tu pie.", 0 },
-    { "Auto-wah", "Filtro", 0xffc98a1b, { "Sensible", "Alcance", "Cuello", "Soltar" }, { 60, 65, 55, 35 }, "El wah se abre solo con cada golpe. Funk inmediato.", 0 },
+    { "Auto-wah", "Filtro", 0xffc98a1b, { "Sensible", "Alcance", "Cuello", "Soltar" }, { 60, 65, 55, 35 }, "El wah se abre solo con cada golpe. Funk inmediato.", 4 },
     { "Pedal que habla", "Filtro", 0xffb0607a, { "Vocal", "Velocidad", "Boca", "Nivel" }, { 20, 0, 60, 50 }, "Tu guitarra dice a, e, i, o, u. Sube Velocidad y habla sola.", 0 },
     { "Ecualizador", "Filtro", 0xff6f8f3c, { "Graves", "Medios", "Agudos", "Nivel" }, { 50, 50, 50, 50 }, "Tres zonas. Sube los medios para un solo, b\xc3\xa1jalos para ritmo.", 0 },
 
     { "Vibe giratorio", "Movimiento", 0xff4a4f7a, { "Velocidad", "Fondo", "Vibrato", "Nivel" }, { 35, 65, 0, 50 }, "Remolino espeso de los 60, con una bombilla que late. Psicodelia l\xc3\xadquida.", 0 },
-    { "Phaser", "Movimiento", 0xffd98a2a, { "Velocidad", "Fondo", "Regreso", "Mezcla" }, { 30, 65, 40, 100 }, "Barrido suave que da vueltas. R\xc3\xadtmicas funk y solos que flotan.", 0 },
-    { "Flanger", "Movimiento", 0xff6a5fb0, { "Velocidad", "Fondo", "Regreso", "Mezcla" }, { 20, 60, 60, 80 }, "Avi\xc3\xb3n que pasa. Con mucho Regreso, met\xc3\xa1lico.", 0 },
+    { "Phaser", "Movimiento", 0xffd98a2a, { "Velocidad", "Fondo", "Regreso", "Mezcla" }, { 30, 65, 40, 100 }, "Barrido suave que da vueltas. R\xc3\xadtmicas funk y solos que flotan.", 2 },
+    { "Flanger", "Movimiento", 0xff6a5fb0, { "Velocidad", "Fondo", "Regreso", "Mezcla" }, { 20, 60, 60, 80 }, "Avi\xc3\xb3n que pasa. Con mucho Regreso, met\xc3\xa1lico.", -1.5f },
     { "Chorus", "Movimiento", 0xff3f9cb0, { "Velocidad", "Fondo", "Ancho", "Mezcla" }, { 35, 50, 60, 50 }, "Limpios brillantes y anchos de los 80.", 0 },
     { "Vibrato", "Movimiento", 0xff5a63a8, { "Velocidad", "Fondo", "Entrada", "Tono" }, { 50, 40, 20, 70 }, "La afinaci\xc3\xb3n tiembla. Entrada hace que empiece poco a poco en cada nota.", 0 },
     { "Tr\xc3\xa9molo", "Movimiento", 0xff7d5ba6, { "Velocidad", "Fondo", "Forma", "Nivel" }, { 45, 60, 20, 50 }, "El volumen late como en los amplis viejos. Forma va de redonda a cortada.", 0 },
     { "Cortador", "Movimiento", 0xffa8476f, { "Paso", "Dibujo", "Filo", "Fondo" }, { 60, 20, 80, 100 }, "Corta tus acordes en un ritmo, al tempo de la canci\xc3\xb3n. Dibujo cambia el patr\xc3\xb3n.", 0 },
-    { "Anillo", "Raros", 0xff4f7f5a, { "Frecuencia", "Vaiv\xc3\xa9n", "Tono", "Mezcla" }, { 40, 10, 60, 60 }, "Multiplica la guitarra por un tono: campanas, robots y radios.", 0 },
+    { "Anillo", "Raros", 0xff4f7f5a, { "Frecuencia", "Vaiv\xc3\xa9n", "Tono", "Mezcla" }, { 40, 10, 60, 60 }, "Multiplica la guitarra por un tono: campanas, robots y radios.", 2 },
 
     { "Octavador", "Tono", 0xff8a5a2a, { "Una abajo", "Dos abajo", "Limpio", "Tono" }, { 70, 20, 70, 50 }, "A\xc3\xb1" "ade un bajo gordo por debajo. Toca notas sueltas.", 0 },
     { "Armonizador", "Tono", 0xff3d7d6a, { "Intervalo", "Desafinar", "Segunda", "Limpio" }, { 82, 15, 70, 80 }, "Una segunda guitarra que te sigue a la distancia que elijas.", 0 },
     { "L\xc3\xa1tigo de tono", "Tono", 0xffc23a2a, { "Pedal", "Hasta", "Deslizar", "Limpio" }, { 0, 85, 20, 0 }, "Dobla las notas hasta dos octavas. Mueve o automatiza Pedal: buceos y sirenas.", 0 },
-    { "Sinte de guitarra", "Raros", 0xff2f6f9c, { "Onda", "Filtro", "Envolvente", "Limpio" }, { 30, 45, 60, 20 }, "Un sintetizador que toca lo que tocas. Una nota cada vez.", 0 },
+    { "Sinte de guitarra", "Raros", 0xff2f6f9c, { "Onda", "Filtro", "Envolvente", "Limpio" }, { 30, 45, 60, 20 }, "Un sintetizador que toca lo que tocas. Una nota cada vez.", 1.5f },
 
-    { "Eco de cinta", "Eco y espacio", 0xff8b6b4a, { "Tiempo", "Repeticiones", "Desgaste", "Mezcla" }, { 55, 40, 45, 35 }, "Repeticiones c\xc3\xa1lidas que tiemblan y se van apagando.", 0 },
-    { "Eco anal\xc3\xb3gico", "Eco y espacio", 0xff8f2f6a, { "Tiempo", "Repeticiones", "Oscuro", "Mezcla" }, { 50, 45, 55, 35 }, "Oscuro y suave: se queda detr\xc3\xa1s de lo que tocas.", 0 },
-    { "Eco digital", "Eco y espacio", 0xffbfc4c8, { "Al tempo", "Repeticiones", "Tono", "Mezcla" }, { 50, 40, 75, 35 }, "Claro y clavado al tempo. En corchea con punto hace galopar un riff.", 0 },
-    { "Eco al rev\xc3\xa9s", "Eco y espacio", 0xff4a5a9a, { "Tiempo", "Repeticiones", "Tono", "Mezcla" }, { 55, 30, 65, 50 }, "Cada nota vuelve de atr\xc3\xa1s hacia delante, como en un sue\xc3\xb1o.", 0 },
-    { "Muelle", "Eco y espacio", 0xffb8a05a, { "Duraci\xc3\xb3n", "Goteo", "Tono", "Mezcla" }, { 50, 55, 55, 35 }, "La reverb de los amplis: salpica y gotea. Surf y rockabilly.", 0 },
+    { "Eco de cinta", "Eco y espacio", 0xff8b6b4a, { "Tiempo", "Repeticiones", "Desgaste", "Mezcla" }, { 55, 40, 45, 35 }, "Repeticiones c\xc3\xa1lidas que tiemblan y se van apagando.", -1 },
+    { "Eco anal\xc3\xb3gico", "Eco y espacio", 0xff8f2f6a, { "Tiempo", "Repeticiones", "Oscuro", "Mezcla" }, { 50, 45, 55, 35 }, "Oscuro y suave: se queda detr\xc3\xa1s de lo que tocas.", -1 },
+    { "Eco digital", "Eco y espacio", 0xffbfc4c8, { "Al tempo", "Repeticiones", "Tono", "Mezcla" }, { 50, 40, 75, 35 }, "Claro y clavado al tempo. En corchea con punto hace galopar un riff.", -1.5f },
+    { "Eco al rev\xc3\xa9s", "Eco y espacio", 0xff4a5a9a, { "Tiempo", "Repeticiones", "Tono", "Mezcla" }, { 55, 30, 65, 50 }, "Cada nota vuelve de atr\xc3\xa1s hacia delante, como en un sue\xc3\xb1o.", -3 },
+    { "Muelle", "Eco y espacio", 0xffb8a05a, { "Duraci\xc3\xb3n", "Goteo", "Tono", "Mezcla" }, { 50, 55, 55, 35 }, "La reverb de los amplis: salpica y gotea. Surf y rockabilly.", -3 },
     { "Sala", "Eco y espacio", 0xff3f9c86, { "Duraci\xc3\xb3n", "Tama\xc3\xb1o", "Tono", "Mezcla" }, { 45, 50, 55, 30 }, "Un espacio natural alrededor de la guitarra.", 0 },
 
     { "Subida lenta", "Raros", 0xff7a8f9c, { "Sensible", "Subida", "Curva", "Nivel" }, { 55, 45, 50, 50 }, "Borra la p\xc3\xba" "a: cada nota entra desde el silencio, como un viol\xc3\xadn.", 0 },
-    { "Realimentaci\xc3\xb3n", "Raros", 0xffa33a22, { "Cu\xc3\xa1nto", "Arm\xc3\xb3nico", "Subida", "Limpio" }, { 60, 40, 45, 80 }, "Como pegar la guitarra al ampli: mant\xc3\xa9n una nota y empieza a cantar sola.", 0 },
-    { "Ac\xc3\xbastica", "Guitarras", 0xffb07a3a, { "Caja", "Aire", "Tama\xc3\xb1o", "Limpio" }, { 65, 55, 50, 0 }, "Hace que la el\xc3\xa9" "ctrica parezca una de caja. Mejor en limpio.", 0 },
-    { "Sitar", "Guitarras", 0xffc9632a, { "Zumbido", "Cuerdas", "Nota", "Limpio" }, { 65, 55, 33, 35 }, "Puente que zumba y cuerdas que vibran solas en la nota que elijas.", 0 },
+    { "Realimentaci\xc3\xb3n", "Raros", 0xffa33a22, { "Cu\xc3\xa1nto", "Arm\xc3\xb3nico", "Subida", "Limpio" }, { 60, 40, 45, 80 }, "Como pegar la guitarra al ampli: mant\xc3\xa9n una nota y empieza a cantar sola.", 1 },
+    { "Ac\xc3\xbastica", "Guitarras", 0xffb07a3a, { "Caja", "Aire", "Tama\xc3\xb1o", "Limpio" }, { 65, 55, 50, 0 }, "Hace que la el\xc3\xa9" "ctrica parezca una de caja. Mejor en limpio.", 2 },
+    { "Sitar", "Guitarras", 0xffc9632a, { "Zumbido", "Cuerdas", "Nota", "Limpio" }, { 65, 55, 33, 35 }, "Puente que zumba y cuerdas que vibran solas en la nota que elijas.", -3 },
     { "Doce cuerdas", "Guitarras", 0xff9a8a3a, { "Octavas", "Desafinar", "Brillo", "Limpio" }, { 60, 45, 60, 85 }, "Dobla cada cuerda: folk brillante con cualquier guitarra.", 0 },
 
     { "Ampli limpio", "Amplis", 0xffcfc3a5, { "Volumen", "Graves", "Medios", "Agudos" }, { 40, 50, 45, 55 }, "Cristalino y con aire. Ya trae su altavoz.", 0 },
-    { "Ampli crujiente", "Amplis", 0xffa8842a, { "Ganancia", "Graves", "Medios", "Agudos" }, { 50, 45, 60, 55 }, "Rock cl\xc3\xa1sico: cruje al tocar fuerte y se limpia al tocar suave. Ya trae su altavoz.", 0 },
-    { "Ampli pesado", "Amplis", 0xff4a1f1f, { "Ganancia", "Graves", "Medios", "Agudos" }, { 60, 55, 40, 55 }, "Saturado y apretado para metal y rock moderno. Ya trae su altavoz.", 0 },
+    { "Ampli crujiente", "Amplis", 0xffa8842a, { "Ganancia", "Graves", "Medios", "Agudos" }, { 50, 45, 60, 55 }, "Rock cl\xc3\xa1sico: cruje al tocar fuerte y se limpia al tocar suave. Ya trae su altavoz.", -3.5f },
+    { "Ampli pesado", "Amplis", 0xff4a1f1f, { "Ganancia", "Graves", "Medios", "Agudos" }, { 60, 55, 40, 55 }, "Saturado y apretado para metal y rock moderno. Ya trae su altavoz.", -10 },
     { "Altavoz", "Amplis", 0xff5a4a3a, { "Tama\xc3\xb1o", "Micr\xc3\xb3" "fono", "Distancia", "Nivel" }, { 60, 50, 20, 50 }, "Solo la caja y el micr\xc3\xb3" "fono. Ponlo al final si usas distorsiones sin ampli.", 0 },
 };
 
@@ -174,7 +174,7 @@ public:
         slow += (1.f - std::exp (-1.f / ((loud > slow ? 0.03f : 0.25f) * fs))) * (loud - slow);
         const bool update = tick == 0;
         tick = (tick + 1) & 15;
-        const auto level = [] (float v) { return std::pow (10.f, 1.5f * (v - 0.5f)) * std::min (1.f, 12.f * v); }; // 50 = igual
+        const auto level = [] (float v) { return std::pow (10.f, 1.2f * (v - 0.5f)) * std::min (1.f, 12.f * v); }; // 50 = igual
         const auto tilt = [] (float v) { return 24.f * (v - 0.5f); };
         const float db = 20.f * std::log10 (std::max (env, 1.0e-6f));
         float out = 1.f;
