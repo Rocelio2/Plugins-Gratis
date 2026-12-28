@@ -2,25 +2,40 @@
 
 *English? [Jump to the English guide](#in-english).*
 
-Multiefectos en formato VST3 para Windows: 28 efectos que ordenas como quieras en una sola fila, una sección de máster y 117 presets por clase de instrumento.
+Multiefectos en formato VST3 para Windows: 34 efectos que ordenas como quieras en una sola fila, una pedalera de guitarra, una sección de máster y 127 presets por clase de instrumento.
 
 ![Ventana de Polytheist](captura.png)
 
+![La pedalera de Polytheist](captura-pedalera.png)
+
 ## Instalación
 
-1. Descarga [Polytheist 3.1.0](../../../releases/download/polytheist-v3.1.0/Polytheist-3.1.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Polytheist 3.2.0](../../../releases/download/polytheist-v3.2.0/Polytheist-3.2.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Polytheist.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
 ## Páginas
 
-- **Principal:** busca un efecto, llévalo con el mouse y suéltalo en una casilla. Arrastra las tiras para cambiar el orden.
+- **Principal:** busca un efecto en la lista de 3 por 3, que se recorre con su barra, llévalo con el mouse y suéltalo en una casilla. Arrastra las tiras para cambiar el orden.
 - **Editar:** todos los parámetros del efecto elegido.
+- **Pedalera:** ocho sitios para pedales y amplis de guitarra. Va antes o después de la fila de efectos.
 - **Máster:** supresor de resonancias, ecualizador, compresor y limitador, con masterización por género y un analizador que recomienda. El ecualizador y el compresor son limpios; la perilla **Analógico** les añade color.
 
 ## Efectos
 
-Sampler, Afinador (natural o con efecto), Pitch, Distorsión (11 modos, cinco de ellos pedales clásicos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ, Compresor, Multibanda, Exprimidor, Ensanchador, Aire, De-esser, Aplastador y Cristales.
+Sampler, Afinador (natural o con efecto), Pitch, Distorsión (11 modos, cinco de ellos pedales clásicos), Saturación, Ruido, Vaivén, Digital, Magnético, Trémolo, Filtro, Altavoz, Sidechain, Phaser, Freno de cinta, Chorus, Delay, Reverb con shimmer, Puerta 80s, EQ, Compresor, Multibanda, Exprimidor, Ensanchador, Aire, De-esser, Aplastador, Cristales, Garganta, Espectro, Frecuencias, Resonador, Nube y Glitch.
+
+Los seis últimos son los más raros:
+
+| Efecto | Qué hace |
+|---|---|
+| **Garganta** | Cambia el tamaño de la garganta sin tocar la nota: el mismo sonido lo canta un gigante o un duende. También pone vocales |
+| **Espectro** | Congela, emborrona, afila o deja solo una parte del sonido |
+| **Frecuencias** | Sube o baja todas las frecuencias por igual: suena metálico, a campana, o gira en espiral |
+| **Resonador** | El sonido hace vibrar cuerdas, campanas o chapas afinadas con el acorde que elijas |
+| **Nube** | Lo rompe en granos que flotan, y puede dejarlos congelados |
+| **Glitch** | Repite, corta, frena y da la vuelta a trozos, al tempo |
+
 
 - **Sampler:** carga un audio (hasta 60 s) y tócalo con notas MIDI o con el teclado en pantalla. Tiene ADSR, bucle, cortes por tecla, filtro, deslizamiento y vibrato. El audio se guarda dentro del proyecto.
 - **Versiones clásicas dentro de cada efecto:** se eligen en su lista de tipo.
@@ -46,6 +61,7 @@ Sampler, Afinador (natural o con efecto), Pitch, Distorsión (11 modos, cinco de
 - **Por bandas:** Satura y Distorsión pueden trabajar en graves, medios y agudos por separado.
 - **Paso alto y paso bajo en las cuatro EQ** (fila, reverb, delay y máster), en todos los modelos, con pendiente de 6, 12, 24 o 48 dB por octava. En el dibujo son el primer y el último punto: se arrastran, y la rueda del mouse cambia la pendiente.
 - **EQ visual:** muestra el sonido en vivo, antes y después de la EQ, y la frecuencia donde está el mouse. Arrastra los puntos de la curva; la rueda del mouse cambia el ancho y doble clic la devuelve a cero.
+- **Pedalera:** compresor, overdrives, distorsiones, fuzz, wah, phaser, chorus, octavas, ecos, reverb de muelle, amplis y más, cada uno con cuatro perillas y su explicación. Trae 30 pedaleras hechas, por estilo, y puedes guardar las tuyas.
 - Reverb y Delay tienen su propia EQ y su propio compresor. Los de la fila afectan a todo el sonido.
 - El supresor de resonancias añade unos 43 ms de retraso a 48 kHz, que el DAW compensa. Conviene apagarlo al grabar.
 
@@ -55,9 +71,10 @@ Sampler, Afinador (natural o con efecto), Pitch, Distorsión (11 modos, cinco de
 2. En **Principal**, escribe en *Buscar efecto* o recorre la lista, y arrastra un efecto hasta una casilla.
 3. Añade más efectos. El sonido pasa por ellos de izquierda a derecha; arrastra las tiras para cambiar el orden.
 4. Haz doble clic en una tira para ver todos sus controles en **Editar**. El botón redondo la apaga y la **X** la quita.
-5. ¿Prefieres empezar con algo hecho? Pulsa **Elegir preset** arriba, o **Presets** en cada efecto.
-6. En los efectos con **Seco** y **Efecto**, deja *Seco* arriba para no perder el instrumento y sube *Efecto* hasta donde te guste.
-7. Usa **Máster** al final, para el acabado de toda la canción o de un grupo de pistas.
+5. Para guitarra, abre **Pedalera** y pulsa **Añadir pedal**. Se pisan con el botón redondo, y se arrastran para cambiar el orden.
+6. ¿Prefieres empezar con algo hecho? Pulsa **Elegir preset** arriba, o **Presets** en cada efecto.
+7. En los efectos con **Seco** y **Efecto**, deja *Seco* arriba para no perder el instrumento y sube *Efecto* hasta donde te guste.
+8. Usa **Máster** al final, para el acabado de toda la canción o de un grupo de pistas.
 
 Para guardar tus presets:
 
@@ -95,7 +112,7 @@ Cada cambio subido al repositorio se compila también en GitHub Actions y se pru
 
 ## In English
 
-Polytheist is a multi-effect VST3 plugin for Windows: 28 effects you arrange in any order in a single row, plus a mastering section and hundreds of presets.
+Polytheist is a multi-effect VST3 plugin for Windows: 34 effects you arrange in any order in a single row, plus a guitar pedalboard, a mastering section and hundreds of presets.
 
 **Install:** download the ZIP from the link above, extract it and copy the whole `VST3/Polytheist.vst3` folder to `C:\Program Files\Common Files\VST3`. Then rescan plugins in your DAW.
 
@@ -104,7 +121,8 @@ Polytheist is a multi-effect VST3 plugin for Windows: 28 effects you arrange in 
 1. Put it as an effect on the track you want to change.
 2. In **Main**, search for an effect and drag it into a slot. Sound goes from left to right; drag the strips to change the order.
 3. Double-click a strip to see all its controls in **Edit**.
-4. To start from something ready-made, choose a preset at the top or in each effect.
+4. For guitar, open **Pedalboard** and add pedals and amps. There are 30 ready-made boards.
+5. To start from something ready-made, choose a preset at the top or in each effect.
 
 **Mastering:** put it last on your master track, open **Master** and analyze the song. It recommends a preset for its genre and loudness.
 

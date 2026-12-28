@@ -38,7 +38,7 @@ Los nombres de los bajos describen su tipo. El plugin no tiene relación con nin
 
 ## Instalación
 
-1. Descarga [Bajo Hades 1.3.0](../../../releases/download/bajo-hades-v1.3.0/BajoHades-1.3.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Bajo Hades 1.4.0](../../../releases/download/bajo-hades-v1.4.0/BajoHades-1.4.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Bajo Hades.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 

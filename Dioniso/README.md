@@ -8,7 +8,7 @@ Un sampler que corta una canción, una voz o un ritmo en trozos y te deja tocarl
 
 ## Instalación
 
-1. Descarga [Dioniso 1.1.0](../../../releases/download/dioniso-v1.1.0/Dioniso-1.1.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Dioniso 1.2.0](../../../releases/download/dioniso-v1.2.0/Dioniso-1.2.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Dioniso.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 

@@ -8,8 +8,8 @@ Un modulador de voz: cambia el tono, la formante y la velocidad, convierte una v
 
 ## Descarga
 
-- **Programa de escritorio:** descarga [Hermes.exe](../../../releases/download/hermes-v1.2.0/Hermes.exe) y ábrelo. Es un solo archivo y no se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
-- **Plugin para tu DAW:** descarga [Hermes 1.2.0 VST3](../../../releases/download/hermes-v1.2.0/Hermes-1.2.0-VST3.zip), extráelo y copia la carpeta `VST3/Hermes.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
+- **Programa de escritorio:** descarga [Hermes.exe](../../../releases/download/hermes-v1.3.0/Hermes.exe) y ábrelo. Es un solo archivo y no se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
+- **Plugin para tu DAW:** descarga [Hermes 1.3.0 VST3](../../../releases/download/hermes-v1.3.0/Hermes-1.3.0-VST3.zip), extráelo y copia la carpeta `VST3/Hermes.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
 
 ## Cómo se usa
 
@@ -98,7 +98,7 @@ Hermes se abre en inglés. Para verlo en español, pulsa **Español** arriba. El
 
 Hermes is a voice changer: pitch, formant, speed, male to female and back, vocoder, talk box, choirs, gods, demons and robots. It runs as a Windows program and as a plugin.
 
-**Download:** [Hermes.exe](../../../releases/download/hermes-v1.2.0/Hermes.exe) needs no installation. The first time, Windows may show a warning because the signature is our own: choose **More info → Run anyway**. For your DAW, download the [VST3](../../../releases/download/hermes-v1.2.0/Hermes-1.2.0-VST3.zip) and copy the whole `VST3/Hermes.vst3` folder to `C:\Program Files\Common Files\VST3`.
+**Download:** [Hermes.exe](../../../releases/download/hermes-v1.3.0/Hermes.exe) needs no installation. The first time, Windows may show a warning because the signature is our own: choose **More info → Run anyway**. For your DAW, download the [VST3](../../../releases/download/hermes-v1.3.0/Hermes-1.3.0-VST3.zip) and copy the whole `VST3/Hermes.vst3` folder to `C:\Program Files\Common Files\VST3`.
 
 **Use:**
 
