@@ -11,8 +11,8 @@ No hay que registrarse, y solo usa internet para descargar plugins.
 
 ## Descarga
 
-- **Programa de escritorio:** descarga [Olimpo 2.1.1 para PC](../../../releases/download/olimpo-v2.1.1/Olimpo-2.1.1-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
-- **Plugin para tu DAW:** descarga [Olimpo 2.1.1 VST3](../../../releases/download/olimpo-v2.1.1/Olimpo-2.1.1-VST3.zip), extráelo y copia la carpeta `VST3/Olimpo.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
+- **Programa de escritorio:** descarga [Olimpo 2.2.0 para PC](../../../releases/download/olimpo-v2.2.0/Olimpo-2.2.0-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
+- **Plugin para tu DAW:** descarga [Olimpo 2.2.0 VST3](../../../releases/download/olimpo-v2.2.0/Olimpo-2.2.0-VST3.zip), extráelo y copia la carpeta `VST3/Olimpo.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
 
 ## Cómo se usa
 

@@ -1,5 +1,5 @@
 {
-  "olimpo": "2.1.1",
+  "olimpo": "2.2.0",
   "pagina": "https://github.com/Rocelio2/Plugins-Gratis",
   "plugins": [
     {
@@ -48,11 +48,11 @@
       "codigo": "48657236",
       "color": "b8862b",
       "efecto": true,
-      "descripcion": "Modulador de voz: tono, formante, velocidad, vocoder, talk box y voces de dios.",
-      "version": "1.1.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/hermes-v1.1.0/Hermes-1.1.0-VST3.zip",
-      "sha256": "dcae5f0dabb8362a0a13c4b49c516ff41cfa500e9335bbc7a88f60bcc160b3f5",
-      "bytes": 3233300
+      "descripcion": "Modulador de voz: tono, formante, velocidad, vocoder, talk box y voces de dios. También limpia el ruido.",
+      "version": "1.2.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/hermes-v1.2.0/Hermes-1.2.0-VST3.zip",
+      "sha256": "b65a081c31f116411152df9b36cacd1bf3fb1aa9516319c57fefc80c18148acc",
+      "bytes": 3266373
     },
     {
       "id": "synth-atenea",
