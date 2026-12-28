@@ -158,7 +158,7 @@ public:
         for (int t = 0; t < ap::kTechniques; ++t) { ways_.push_back (std::make_unique<FlatButton> (ways[t].toUpperCase(), styleOf (0).accent)); addAndMakeVisible (*ways_.back()); ways_.back()->onClick = [this, t] { proc.setTechnique (t); refresh(); }; }
         static const char* modes[] = { "NOTAS", "RASGUEO", "ARPEGIO", "FUNK", "QUINTAS" }; static const char* helps[] = { "Cada tecla es una nota", "Mantén un acorde y la mano lo rasguea", "Mantén un acorde y toca sus cuerdas una a una", "Golpes cortos y cuerdas apagadas en las cuatro finas", "Acordes de dos notas para distorsión: basta una tecla" };
         for (int m = 0; m < 5; ++m) { modes_.push_back (std::make_unique<FlatButton> (modes[m], styleOf (0).accent)); addAndMakeVisible (*modes_.back()); modes_.back()->setTooltip (u8 (helps[m])); modes_.back()->onClick = [this, m] { if (ap::patterns[proc.pattern.load()].mode != m) proc.setPattern (ap::Player::patternFor (m)); refresh(); }; }
-        static const char* pages[] = { "TOCAR", "SONIDO", "PEDALES Y AMPLI" };
+        static const char* pages[] = { "MANOS", "SONIDO", "PEDALES Y AMPLI" };
         for (int m = 0; m < 3; ++m) { pages_.push_back (std::make_unique<FlatButton> (pages[m], styleOf (0).accent)); addAndMakeVisible (*pages_.back()); pages_.back()->onClick = [this, m] { page = m; build(); }; }
         rhythm.onClick = [this] { rhythmMenu(); }; addAndMakeVisible (rhythm);
         for (auto* b : std::initializer_list<juce::Button*> { &prev, &next, &sound, &menu }) addAndMakeVisible (b);
@@ -172,21 +172,20 @@ public:
 
     void build()
     {
-        using namespace ap;
         shown = proc.guitar();
         look.use (shown); setLookAndFeel (&look);
         panels.clear(); controls.clear();
-        if (page == 0) { add ("LA MANO QUE TOCA", 0, { pWhere, pForce, pPick, pBuzz, pMute, pHuman, pNoise }); add ("MANO IZQUIERDA", 0, { pTuning, pHand, pLegato, pGlide, pRelease, pBend }); add ("RITMO", 0, { pChord, pStrum, pGate, pSwing }); }
+        if (page == 0) { add ("LA MANO QUE TOCA", 0, { ap::pWhere, ap::pForce, ap::pPick, ap::pBuzz, ap::pMute, ap::pHuman, ap::pNoise }); add ("MANO IZQUIERDA", 0, { ap::pTuning, ap::pHand, ap::pLegato, ap::pGlide, ap::pRelease, ap::pBend }); add ("RITMO", 0, { ap::pChord, ap::pStrum, ap::pGate, ap::pSwing }); }
         else if (page == 1)
         {
-            const auto& body = ap::bodies[shown]; std::vector<int> own { pBright, pSustain };
-            if (body.pickups > 1) own.push_back (pBlend); if (body.pickups > 0) own.push_back (pTone); if (body.wood[0][0] > 0.f) own.push_back (pBody);
-            add ("GUITARRA", 0, own); add ("ECUALIZADOR", 0, { pLow, pMid, pMidF, pHigh }); add ("GENERAL", 0, { pLev, pVol, pTune });
+            const auto& body = ap::bodies[shown]; std::vector<int> own { ap::pBright, ap::pSustain };
+            if (body.pickups > 1) own.push_back (ap::pBlend); if (body.pickups > 0) own.push_back (ap::pTone); if (body.wood[0][0] > 0.f) own.push_back (ap::pBody);
+            add ("GUITARRA", 0, own); add ("ECUALIZADOR", 0, { ap::pLow, ap::pMid, ap::pMidF, ap::pHigh }); add ("GENERAL", 0, { ap::pLev, ap::pVol, ap::pTune });
         }
-        else { add ("PEDALES", 0, { pComp, pWah, pDriveT, pDrive }); add ("AMPLIFICADOR", 0, { pAmpT, pAmp }); add ("MOVIMIENTO", 0, { pModT, pMod }); add ("ECO", 0, { pEchoT, pEcho }); add ("ESPACIO", 0, { pRoomT, pRoom }); }
+        else { add ("PEDALES", 0, { ap::pComp, ap::pWah, ap::pDriveT, ap::pDrive }); add ("AMPLIFICADOR", 0, { ap::pAmpT, ap::pAmp }); add ("MOVIMIENTO", 0, { ap::pModT, ap::pMod }); add ("ECO", 0, { ap::pEchoT, ap::pEcho }); add ("ESPACIO", 0, { ap::pRoomT, ap::pRoom }); }
         for (int m = 0; m < 3; ++m) { pages_[(size_t) m]->setToggleState (m == page, juce::dontSendNotification); pages_[(size_t) m]->colour = styleOf (shown).accent; }
         for (auto& t : modes_) t->colour = styleOf (shown).accent;
-        for (int b = 0; b < kGuitars; ++b) tabs[(size_t) b]->setToggleState (b == shown, juce::dontSendNotification);
+        for (int b = 0; b < ap::kGuitars; ++b) tabs[(size_t) b]->setToggleState (b == shown, juce::dontSendNotification);
         for (auto& t : ways_) t->colour = styleOf (shown).accent;
         keys.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, styleOf (shown).accent.withAlpha (0.75f));
         keys.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, styleOf (shown).accent.withAlpha (0.25f));

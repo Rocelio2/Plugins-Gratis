@@ -114,7 +114,7 @@ public:
         {
             auto& knob = knobs[k];
             knob.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-            knob.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 66, 16);
+            knob.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 66, 16); knob.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
             addChildComponent (knob);
             links[k] = std::make_unique<State::SliderAttachment> (p.state, kParams[ReverbProcessor::slotParam (slot) + 2 + k].id, knob);
             knob.textFromValueFunction = [this, k] (double v) { return pedalText (type, k, (float) v); };

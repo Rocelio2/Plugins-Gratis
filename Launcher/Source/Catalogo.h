@@ -34,7 +34,7 @@ inline std::vector<Producto> deFabrica()
 {
     // "codigo" es el identificador interno del plugin en hexadecimal: distingue los nuestros de otros con el mismo nombre
     return {
-        { "polytheist", "Polytheist", "Multi Efecto", "52737631", tx ("28 efectos en uno: reverb, delay, EQ, compresores, afinador, distorsión, lo-fi y máster."), 0xff3f9c86, true, {}, {}, {}, 0 },
+        { "polytheist", "Polytheist", "Multi Efecto", "52737631", tx ("34 efectos y una pedalera de guitarra: reverb, delay, EQ, afinador, distorsión, efectos raros y máster."), 0xff3f9c86, true, {}, {}, {}, 0 },
         { "hermes", "Hermes", "", "48657236", tx ("Modulador de voz: tono, formante, velocidad, vocoder, talk box y voces de dios."), 0xffb8862b, true, {}, {}, {}, 0 },
         { "synth-atenea", "Synth Atenea", "Super Synth", "53737934", tx ("Cuatro sintetizadores en uno: mono de los 70, polifónico, cinco voces y FM."), 0xffc9861c, false, {}, {}, {}, 0 },
         { "zeus", "Zeus", "Zeus 8", "5a657538", tx ("Sintetizador inspirado en los polifónicos analógicos de los 80."), 0xff4a6cae, false, {}, {}, {}, 0 },

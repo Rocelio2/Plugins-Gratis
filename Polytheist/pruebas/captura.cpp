@@ -93,7 +93,7 @@ int main (int, char** argv)
     p.setParam (pQLow, 4.f); p.setParam (pQM2, -5.f); p.setParam (pQHigh, 3.f); p.setParam (pQCut, 40.f); p.setParam (pLGain, 8.f); p.setParam (pQAna, 50.f); p.setParam (pKAna, 50.f); p.setParam (pRDepth, 90.f);
     content.showPage (2); play(); listen(); shot ("6_master.png");
     // Sin lo que cambia o quita el tono de prueba: Pitch lo mueve y el supresor lo baja
-    p.setParam (pOnPitch, 0.f); p.setParam (pOnMRes, 0.f); play();
+    p.setParam (pOnPitch, 0.f); p.setParam (pOnMRes, 0.f); for (int m = mThroat; m <= mGlitch; ++m) p.setParam (pOnReverb + m, 0.f); play();
     for (int m : { mReverb, mDelay, mEq, mMEq }) { EqGraph g (p, m); for (int i = 0; i < 5; ++i) g.listen(); std::printf ("EQ %s: lo mas fuerte en %.0f Hz (suena 3000)\n", kModules[m].name, g.loudestHz()); check (std::abs (g.loudestHz() / 3000.f - 1.f) < 0.03f, "la EQ muestra el sonido"); }
     { p.setParam (pOnMEq, 0.f); play(); EqGraph g (p, mMEq); for (int i = 0; i < 5; ++i) g.listen(); check (std::abs (g.loudestHz() / 3000.f - 1.f) < 0.03f, "se ve el sonido con la EQ de Master apagada"); p.setParam (pOnMEq, 1.f); }
     p.setParam (pOnPitch, 1.f); p.setParam (pOnMRes, 1.f); play();

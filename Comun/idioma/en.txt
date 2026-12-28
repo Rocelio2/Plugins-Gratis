@@ -646,7 +646,7 @@ Dual: campana y colchón	Dual: bell and pad
 Split: bajo y solo	Split: bass and lead
 Split: arpegio y cuerdas	Split: arpeggio and strings
 Salida	Output
-Mezcla	Mixer
+Mezcla	Mix
 un grupo por control	one group per control
 Capa superior	Upper layer
 Capa inferior	Lower layer
@@ -1390,7 +1390,7 @@ Cuántas voces hay en el coro	How many voices are in the choir
 Coro de	Choir of
 Qué canta cada voz del coro	What each choir voice sings
 Misma nota	Same note
-Quintas	Fifths
+Quintas	Power chords
 Acorde mayor	Major chord
 Acorde menor	Minor chord
 Multitud	Crowd
@@ -3813,6 +3813,185 @@ Hueco 8: perilla 2	Slot 8: knob 2
 Hueco 8: perilla 3	Slot 8: knob 3
 Hueco 8: perilla 4	Slot 8: knob 4
 Un compás	One bar
+Filo country 52	Country blade 52
+Tres bobinas 54	Three coils 54
+Doble bobina 59	Twin coil 59
+Semicaja 58	Semi-hollow 58
+Caja de jazz 48	Jazz box 48
+Surf 62	Surf 62
+Doce cuerdas 64	Twelve-string 64
+Metal moderna	Modern metal
+Folk grande 41	Big folk 41
+Dedos de los 30	30s fingerstyle
+Española clásica	Classical Spanish
+Flamenca	Flamenco
+Resonadora 28	Resonator 28
+Púa	Pick
+Palm mute	Palm mute
+Armónicos	Harmonics
+Slide	Slide
+Rasgueo: una vez	Strum: once
+Rasgueo: negras	Strum: quarter notes
+Rasgueo: folk	Strum: folk
+Rasgueo: pop	Strum: pop
+Rasgueo: corcheas	Strum: eighth notes
+Rasgueo: balada	Strum: ballad
+Rasgueo: reggae	Strum: reggae
+Rasgueo: vals	Strum: waltz
+Rasgueo: rumba	Strum: rumba
+Rasgueo: country	Strum: country
+Arpegio: sube y baja	Arpeggio: up and down
+Arpegio: pulgar alterno	Arpeggio: alternating thumb
+Arpegio: balada	Arpeggio: ballad
+Arpegio: vals	Arpeggio: waltz
+Arpegio: trémolo clásico	Arpeggio: classical tremolo
+Arpegio: cascada	Arpeggio: cascade
+Arpegio: pellizcado	Arpeggio: plucked
+Arpegio: rock lento	Arpeggio: slow rock
+Funk: semicorcheas	Funk: sixteenths
+Funk: disco	Funk: disco
+Funk: compacto	Funk: tight
+Funk: con huecos	Funk: with gaps
+Funk: rasca y pega	Funk: scratch and hit
+Funk: acordes cortos	Funk: short chords
+Quintas: una vez	Power chords: once
+Quintas: corcheas	Power chords: eighth notes
+Quintas: galope	Power chords: gallop
+Quintas: punk	Power chords: punk
+Quintas: a saltos	Power chords: jumping
+Quintas: metal	Power chords: metal
+Con una sola tecla	With a single key
+Menor 7	Minor 7
+Mayor 7	Major 7
+Afinación de cuerdas	String tuning
+Normal	Standard
+Re grave	Drop D
+Medio tono abajo	Half step down
+Sol abierto	Open G
+Re abierto	Open D
+Re La Re	D A D
+Blando / duro	Soft / hard
+Abrir el rasgueo	Strum spread
+Dejar sonar	Let ring
+Swing	Swing
+Caja de madera	Wooden body
+Pedal	Pedal
+Ninguno	None
+Claro	Clear
+Metal	Metal
+Ganancia del pedal	Pedal gain
+Directo	Direct
+Crujiente	Crunchy
+Pesado	Heavy
+Ganancia del ampli	Amp gain
+Chorus	Chorus
+Phaser	Phaser
+Flanger	Flanger
+Vibe	Vibe
+Cuánto movimiento	Movement amount
+Cuánto eco	Echo amount
+Cuánto espacio	Space amount
+Madera maciza y pastilla pegada al puente: seca, brillante y directa. Country, indie y rock and roll.	Solid wood and a pickup right by the bridge: dry, bright and direct. Country, indie and rock and roll.
+Tres pastillas finas: campanas, blues y funk. Entre dos pastillas suena hueca y elástica.	Three slim pickups: chimes, blues and funk. Between two pickups it sounds hollow and springy.
+Pesada y con pastillas dobles: gorda, cálida y con notas que no se acaban. Rock y blues.	Heavy, with double-coil pickups: fat, warm and with endless notes. Rock and blues.
+Medio hueca: suave y con aire, pero aguanta la distorsión. Blues, soul y rock clásico.	Half hollow: smooth and airy, yet it handles distortion. Blues, soul and classic rock.
+Caja entera y cuerdas lisas: redonda, oscura y con la nota corta. Jazz y bolero.	Full hollow body and flat strings: round, dark and short. Jazz and bolero.
+Clara y con golpe corto. Con muelle y trémolo, playa de los 60; con fuzz, muro de sonido.	Clear, with a short attack. With spring and tremolo, a 60s beach; with fuzz, a wall of sound.
+Cuerdas dobles que tintinean: folk rock de los 60 y pop de los 80.	Double strings that jingle: 60s folk rock and 80s pop.
+Pastillas activas y cuerdas bajas: apretada, clara y agresiva. Hecha para distorsión.	Active pickups and low strings: tight, clear and aggressive. Made for distortion.
+Caja grande y cuerdas de acero: graves llenos y brillo. La de rasguear canciones.	Big body and steel strings: full lows and sparkle. The one for strumming songs.
+Caja pequeña de acero: medios claros y ataque rápido. Para tocar con los dedos.	Small body, steel strings: clear mids and quick attack. For fingerstyle.
+Doce cuerdas de acero: un coro de brillo. Rasgueos enormes y arpegios que flotan.	Twelve steel strings: a choir of sparkle. Huge strums and floating arpeggios.
+Cuerdas de nailon: dulce y redonda. Clásica, bossa y boleros.	Nylon strings: sweet and round. Classical, bossa and boleros.
+Nailon con cuerdas bajas: seca, rápida y con golpe. Flamenco y rumba.	Nylon with low strings: dry, fast and percussive. Flamenco and rumba.
+Un cono de metal en vez de tapa: nasal, fuerte y con carácter. Blues con slide.	A metal cone instead of a top: nasal, loud and full of character. Slide blues.
+PÚA	PICK
+PALM MUTE	PALM MUTE
+ARMÓNICOS	HARMONICS
+SLIDE	SLIDE
+Elige el ritmo. Mantén un acorde y la mano lo toca al tempo de tu programa	Choose the rhythm. Hold a chord and the hand plays it at your DAW's tempo
+Palm	Palm
+Rasg.	Strum
+Arp.	Arp.
+Quint.	Power
+NOTAS	NOTES
+FUNK	FUNK
+Cada tecla es una nota	Each key is a note
+Mantén un acorde y la mano lo rasguea	Hold a chord and the hand strums it
+Mantén un acorde y toca sus cuerdas una a una	Hold a chord and it picks its strings one by one
+Golpes cortos y cuerdas apagadas en las cuatro finas	Short hits and muted strings on the top four
+Acordes de dos notas para distorsión: basta una tecla	Two-note chords for distortion: one key is enough
+QUINTAS	POWER
+MANOS	HANDS
+PEDALES Y AMPLI	PEDALS AND AMP
+LA MANO QUE TOCA	PICKING HAND
+RITMO	RHYTHM
+ECO	ECHO
+guitarras calculadas, sin grabaciones	calculated guitars, no recordings
+Rasgueo	Strum
+Acústicas de acero	Steel acoustics
+Fogata	Campfire
+Cantautor nota por nota	Songwriter, note by note
+Pop de estadio	Stadium pop
+Balada que respira	Breathing ballad
+Pulgar alterno	Alternating thumb
+Blues del porche	Porch blues
+Country de carretera	Highway country
+Doce cuerdas al viento	Twelve strings in the wind
+Doce cuerdas en cascada	Twelve-string cascade
+Re abierto infinito	Endless open D
+Nailon	Nylon
+Clásica de concierto	Concert classical
+Trémolo de la noche	Night tremolo
+Estudio en arpegio	Arpeggio study
+Bossa de tarde	Afternoon bossa
+Bolero	Bolero
+Falseta flamenca	Flamenco falseta
+Reguetón con nailon	Nylon reggaeton
+Limpias	Clean
+Campana de tres bobinas	Three-coil chime
+Balada con chorus	Chorus ballad
+Jangle de los 80	80s jangle
+Folk rock del 65	65 folk rock
+Indie nocturno	Night indie
+Post rock que brilla	Shining post rock
+Lo-fi de madrugada	Late-night lo-fi
+Neo soul	Neo soul
+Semicorcheas de funk	Funk sixteenths
+Disco del 78	78 disco
+Pizca seca	Dry pinch
+Wah de persecución	Car chase wah
+Nota suelta con palma	Muted single notes
+Acordes cortos con aire	Short airy chords
+Solo de blues	Blues solo
+Rock del 59	59 rock
+Quintas de garaje	Garage power chords
+Punk a toda prisa	Full-speed punk
+Rasgueo crujiente	Crunchy strum
+Rockabilly	Rockabilly
+Country eléctrico	Electric country
+Metal y fuzz	Metal and fuzz
+Galope de metal	Metal gallop
+Metal moderno en Re	Modern metal in D
+Solo heroico	Heroic solo
+Desierto lento	Slow desert
+Grunge	Grunge
+Jazz y surf	Jazz and surf
+Club de jazz	Jazz club
+Acompañar swing	Swing comping
+Ola gigante	Giant wave
+Película del oeste	Western movie
+Reggae a contratiempo	Offbeat reggae
+Slide y raras	Slide and odd ones
+Slide del delta	Delta slide
+Slide eléctrico	Electric slide
+Resonadora con dedos	Fingerstyle resonator
+Armónicos de cristal	Crystal harmonics
+Guitarra al revés	Backwards guitar
+Psicodelia	Psychedelia
+Guitarras eléctricas y acústicas: nota por nota, rasgueo, arpegio, funk y quintas.	Electric and acoustic guitars: note by note, strumming, arpeggio, funk and power chords.
+34 efectos y una pedalera de guitarra: reverb, delay, EQ, afinador, distorsión, efectos raros y máster.	34 effects and a guitar pedalboard: reverb, delay, EQ, tuner, distortion, weird effects and mastering.
+todo en uno	all in one
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar
@@ -3826,13 +4005,14 @@ Un compás	One bar
 ~ENVOLVENTE DEL OPERADOR 	OPERATOR ENVELOPE 
 ~Filtro 	Filter 
 ~Volumen 	Volume 
+~Chorus 	Chorus 
 ~Bajo 	Bass 
 ~Traste 	Fret 
 ~Patrón 	Pattern 
 ~Hefesto ritmo 	Hefesto rhythm 
 ~ pasos	 steps
 ~ variado	 varied
-~Mezcla 	Mixer 
+~Mezcla 	Mix 
 ~Grabando  	Recording  
 ~Ahora suena: 	Now playing: 
 ~Aprieta ahora  	Compressing now  
@@ -3859,6 +4039,7 @@ Un compás	One bar
 ~ nota	 note
 ~ (primeros 60 s)	 (first 60 s)
 ~No pude abrir ese archivo. Sigue: 	I couldn't open that file. Still using: 
+~Metal 	Metal 
 ~SoundFont de tu carpeta. 	SoundFont from your folder. 
 ~ De 	 By 
 ~Teclado del ordenador en la octava 	Computer keyboard on octave 
