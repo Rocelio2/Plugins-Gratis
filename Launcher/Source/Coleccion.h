@@ -164,17 +164,28 @@ struct VentanaInst : juce::DocumentWindow
 };
 
 // Lo mismo, pero dentro de Olimpo: el instrumento completo, tan grande como quepa
-struct HojaInst : juce::Component
+struct HojaInst : juce::Component, private juce::AsyncUpdater
 {
     explicit HojaInst (UnidadPtr q) : u (std::move (q)) { ed.reset (u->p->createEditorIfNeeded()); if (ed == nullptr) ed = std::make_unique<juce::GenericAudioProcessorEditor> (*u->p); estira = ed->isResizable(); natural = { juce::jmax (200, ed->getWidth()), juce::jmax (120, ed->getHeight()) }; addAndMakeVisible (*ed); ++u->ventanas; }
-    ~HojaInst() override { --u->ventanas; ed.reset(); }
+    ~HojaInst() override { cancelPendingUpdate(); --u->ventanas; ed.reset(); }
     void paint (juce::Graphics& g) override { g.fillAll (noche::fondo); }
-    void resized() override
+    // Los plugins de fuera pintan en su propia ventana, que no se encoge con Olimpo: aquí se deshace esa escala y se les da el tamaño que toca
+    double escala() const { double k = 1; for (const juce::Component* x = this; x != nullptr; x = x->getParentComponent()) k *= std::sqrt (std::abs ((double) x->getTransform().getDeterminant())); return juce::jmax (0.05, k); }
+    void resized() override { intentos = 0; acomodar(); }
+    void mirar() { if (std::abs (escala() - puesta) > 0.001) acomodar(); }
+    void acomodar()
     {
-        if (moviendo || getWidth() < 20 || getHeight() < 20) return; const juce::ScopedValueSetter<bool> s (moviendo, true); if (estira) { const double f = juce::jlimit (0.3, 2.0, juce::jmin (getWidth() / (double) natural.x, getHeight() / (double) natural.y)); ed->setSize (juce::roundToInt (natural.x * f), juce::roundToInt (natural.y * f)); } centrar();
+        if (moviendo || getWidth() < 20 || getHeight() < 20) return; const juce::ScopedValueSetter<bool> s (moviendo, true); puesta = escala(); if (estira) { const double f = juce::jlimit (0.3, 2.0, juce::jmin (getWidth() * puesta / natural.x, getHeight() * puesta / natural.y)); ed->setSize (juce::roundToInt (natural.x * f), juce::roundToInt (natural.y * f)); } centrar();
     }
-    void childBoundsChanged (juce::Component*) override { if (! moviendo) { const juce::ScopedValueSetter<bool> s (moviendo, true); centrar(); } }
-    void centrar() { ed->setTopLeftPosition (juce::jmax (0, (getWidth() - ed->getWidth()) / 2), juce::jmax (0, (getHeight() - ed->getHeight()) / 2)); }
+    // Algunos vuelven a su tamaño al aparecer: se les pide otra vez que quepan
+    void childBoundsChanged (juce::Component*) override
+    {
+        if (moviendo) return; { const juce::ScopedValueSetter<bool> s (moviendo, true); centrar(); } const auto ahora = juce::Time::getMillisecondCounter(); if (ahora - ultimo > 1000) intentos = 0; ultimo = ahora; if (estira && intentos < 5) { ++intentos; triggerAsyncUpdate(); }
+    }
+    void handleAsyncUpdate() override { acomodar(); }
+    void centrar() { const double k = puesta; ed->setTransform (std::abs (k - 1) < 0.001 ? juce::AffineTransform() : juce::AffineTransform::scale ((float) (1 / k))); ed->setTopLeftPosition (juce::jmax (0, juce::roundToInt ((getWidth() * k - ed->getWidth()) / 2)), juce::jmax (0, juce::roundToInt ((getHeight() * k - ed->getHeight()) / 2))); }
+    bool cabe() const { const auto r = getLocalArea (ed.get(), ed->getLocalBounds()); return r.getRight() <= getWidth() + 2 && r.getBottom() <= getHeight() + 2 && (r.getWidth() >= getWidth() - 4 || r.getHeight() >= getHeight() - 4 || ! estira); }
+    double puesta = 1; int intentos = 0; juce::uint32 ultimo = 0;
     UnidadPtr u; std::unique_ptr<juce::AudioProcessorEditor> ed; juce::Point<int> natural; bool estira = false, moviendo = false;
 };
 
@@ -381,7 +392,7 @@ public:
     Estudio& e; Tienda tienda; AspectoNoche aspecto; Lateral lateral; ListaSonidos lista; Palabras tipos, estilos; Capas capas; TecladoGrande teclado; Boton favorito; juce::TextEditor busca; std::array<PerillaNoche, kToques> perillas; std::vector<Fila> todas; std::set<String> favoritos; int parte = 0, vista = 0; bool alElegir = true; juce::Array<juce::File> soundfonts; juce::File carpetaSoundFonts; juce::OwnedArray<VentanaInst> ventanas; juce::OwnedArray<HojaInst> hojas; Solapas solapas; int hoja = -1; std::function<void (int, int)> crecer; Teclas teclas;
     static constexpr int kArribaHoja = 98; int altoSolapas() const { return hojas.isEmpty() ? 0 : 32; } bool enLista() const { return vista == 0 && hoja < 0; }
     // El teclado de abajo se queda si el instrumento cabe entero por encima
-    bool conTeclas() const { return hoja < 0 || getHeight() - kArribaHoja - kBajo >= juce::roundToInt (hojas[hoja]->natural.y * juce::jmin (1.0, getWidth() / (double) hojas[hoja]->natural.x)); }
+    bool conTeclas() const { if (hoja < 0) return true; const auto& x = *hojas[hoja]; const double k = x.escala(); return getHeight() - kArribaHoja - kBajo >= juce::roundToInt (x.natural.y * juce::jmin (1.0, getWidth() * k / x.natural.x) / k); }
 
     // Una parte en la vista de capas
     struct ParteUI : juce::Component
@@ -476,6 +487,7 @@ private:
     }
     void timerCallback() override
     {
+        if (hoja >= 0) hojas[hoja]->mirar();
         seguirFrase(); if (++latido % 4 == 0) teclas.mirar (hasKeyboardFocus (true)); bool otra = false; for (int i = 0; i < 128; ++i) if (const bool p = e.motor.pulsada[(size_t) i].load(); p != teclado.pulsada[(size_t) i]) { teclado.pulsada[(size_t) i] = p; otra = true; } if (otra) teclado.repaint();
         if (latido % 2 == 0) { const float p = juce::jmax (e.motor.picoI.exchange (0), e.motor.picoD.exchange (0)), n = juce::jmax (p, nivel * 0.88f); if (std::abs (n - nivel) > 0.001f || (nivel > 0 && n < 0.001f)) { nivel = n < 0.001f ? 0 : n; repaint (volumen.getX(), volumen.getBottom(), volumen.getWidth(), 9); } }
         if (e.revision != revision || e.cambioCancion != cancion) { if (e.cambioCancion != cancion) programas.clear(); bool otros = false; for (auto& p : e.catalogo.plugins) { const auto i = disponibles.find (p.id); otros = otros || i == disponibles.end() || i->second != e.cargador.disponible (p); } if (otros) rehacer(); refrescar(); }
