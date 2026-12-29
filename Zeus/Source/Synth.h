@@ -36,6 +36,7 @@ struct Vco
     double phase = 0;
     bool high = true;
     float held = 0, addNow = 0, addHeld = 0, wrapAgo = -1;
+    float curva = 0, tiembla = 0, jit = 0; // rampa algo doblada, como la carga de un condensador, y ciclos que no duran todos lo mismo
 
     float naive (int w, float pw) const
     {
@@ -43,7 +44,7 @@ struct Vco
         switch (w)
         {
             case triangle: return p < 0.5f ? 4.f * p - 1.f : 3.f - 4.f * p;
-            case saw:      return 1.f - 2.f * p;
+            case saw:      return 1.f - 2.f * p + curva * (4.f * p * (1.f - p) - 0.6666667f);
             case pulse:    return (high ? 1.f : -1.f) - (2.f * pw - 1.f);
             case sine:     return std::sin (6.2831853f * p);
             default:       return 0.f;
@@ -63,7 +64,7 @@ struct Vco
         {
             const float d = std::min (1.f, ago (1.0));
             wrapAgo = d;
-            if (w == saw) step (2.f, d);
+            if (w == saw) { step (2.f, d); bend (8.f * curva * inc, d); }
             if (w == triangle) bend (8.f * inc, d);
             if (w == pulse) { step (2.f, d); high = true; }
             p1 -= 1.0;
@@ -73,7 +74,7 @@ struct Vco
     }
     float tick (int w, float inc, float pw, float syncAgo, Noise& n)
     {
-        inc = std::min (0.45f, std::max (1e-7f, inc));
+        inc = std::min (0.45f, std::max (1e-7f, inc * (1.f + jit)));
         addNow = addHeld = 0; wrapAgo = -1;
         if (syncAgo >= 0.f)
         {
@@ -84,6 +85,7 @@ struct Vco
             advance (w, inc, pw, syncAgo, 0.f);
         }
         else advance (w, inc, pw, 1.f, 0.f);
+        if (tiembla > 0.f && wrapAgo >= 0.f) jit = tiembla * n.next();
         const float out = held + addHeld;
         held = (w == noise ? 2.f * n.next() : naive (w, pw)) + addNow;
         return out;
@@ -142,6 +144,9 @@ struct Filter
     }
 };
 
+// Saturacion algo distinta por arriba y por abajo: da armonicos pares e impares
+inline float satura (float x, float d) { const float u = x * d + 0.22f; return u * satRatio (u) - 0.21689513f; }
+
 struct Voice
 {
     Vco o1, o2;
@@ -152,13 +157,14 @@ struct Voice
     int note = 60, part = 0, count = 0;
     uint32_t born = 0;
     float pitch = 60, vel = 1, last2 = 0, unison = 0;
-    float offTune1 = 0, offTune2 = 0, offCut = 0, offTime = 0, drift = 0, driftTo = 0, pan = 0;
+    float offTune1 = 0, offTune2 = 0, offCut = 0, offTime = 0, drift = 0, driftTo = 0, pan = 0, continua = 0;
 };
 
 class Engine
 {
 public:
     float target[2][kLayer], now[2][kLayer], global[kGlobal];
+    bool analogico = true; // ondas y mezcla imperfectas, como las de un aparato. Las pruebas lo apagan para medir el motor limpio
 
     Engine()
     {
@@ -261,6 +267,7 @@ public:
             alignas (16) float p[4], q[4]; _mm_store_ps (p, a); _mm_store_ps (q, b); left = p[0] + p[1] + p[2] + p[3]; right = q[0] + q[1] + q[2] + q[3];
         }
         if (global[volume] != volumeWas) { volumeWas = global[volume]; volumeTo = std::pow (10.f, volumeWas * 0.05f); } gain += (volumeTo - gain) * smooth;
+        if (analogico) { left = salida (left, 0); right = salida (right, 1); }
         left = softTop (left * gain); right = softTop (right * gain);
     }
     int sounding() const { int c = 0; for (auto& v : voice) c += v.active; return c; }
@@ -269,6 +276,9 @@ public:
     Voice voice[kVoices];
 
 private:
+    float grave[2] {};
+    // Devuelve los graves que se come la saturacion, y un poco mas
+    float salida (float x, int c) { grave[c] += (x - grave[c]) * 6.2831853f * 140.f / fs; return x + 0.95f * grave[c]; }
     static const int kTaps = 63;
     struct Key { bool down = false; int dest = 0; float vel = 1; };
     struct Lfo { float phase = 0, random = 0, raw = 0, out = 0, time = 0; };
@@ -311,7 +321,7 @@ private:
         {
             v.o1.phase = 0.5 + 0.499 * v.n.next(); v.o2.phase = 0.5 + 0.499 * v.n.next();
             v.o1.high = v.o1.phase < 0.5; v.o2.high = v.o2.phase < 0.5;
-            v.count = 0;
+            v.count = 0; v.continua = 0;
         }
         v.active = true; v.cut = false; v.part = p; v.note = note; v.born = ++births; v.used = true;
         if (! slide) v.pitch = (float) note;
@@ -424,7 +434,7 @@ private:
     void render (Voice& v, bool slow, float* l, float* r)
     {
         const float* q = now[v.part];
-        const float var = global[variation];
+        const float var = global[variation], varT = analogico ? 2.8f * var : var;
         if (slow || v.count == 0)
         {
             const float follow1 = q[key1] > 0.5f ? std::exp2 ((60.f - (float) v.note) / 24.f) : 1.f, follow2 = q[key2] > 0.5f ? std::exp2 ((60.f - (float) v.note) / 24.f) : 1.f;
@@ -446,8 +456,8 @@ private:
         const float p = v.pitch + global[tune] * 0.01f + v.unison;
         const float mod = q[mLfo] * q[mLfo] * 12.f * f.out + q[mEnv] * q[mEnv] * 48.f * env1 + wheel * global[wheelVco] * global[wheelVco] * 4.f * f.raw;
         const int dest = (int) q[mDest], w1 = (int) q[wave1], w2 = (int) q[wave2];
-        const float s1 = p + 12.f * (q[range1] - 1.f) + (dest != 2 ? mod : 0.f) + global[bend1] * bender * global[bendVco] + var * (0.05f * v.offTune1 + 0.05f * v.drift);
-        const float s2 = p + q[range2] + q[fine2] * 0.01f + (dest != 0 ? mod : 0.f) + global[bend2] * bender * global[bendVco] + var * (0.05f * v.offTune2 - 0.05f * v.drift);
+        const float s1 = p + 12.f * (q[range1] - 1.f) + (dest != 2 ? mod : 0.f) + global[bend1] * bender * global[bendVco] + varT * (0.05f * v.offTune1 + 0.05f * v.drift);
+        const float s2 = p + q[range2] + q[fine2] * 0.01f + (dest != 0 ? mod : 0.f) + global[bend2] * bender * global[bendVco] + varT * (0.05f * v.offTune2 - 0.05f * v.drift);
         const float inc1 = 440.f * pot2 ((s1 - 69.f) / 12.f) / fsv;
         const float inc2 = (q[low2] > 0.5f ? 0.1f * pot2 ((q[range2] + 12.f) / 36.f * 8.f) * pot2 ((dest != 0 ? mod : 0.f) / 12.f) : 440.f * pot2 ((s2 - 69.f) / 12.f)) / fsv;
 
@@ -455,8 +465,9 @@ private:
         const float move = pm == 1 ? 1.f : pm == 0 ? 0.5f + 0.5f * f.out : std::abs (env1);
         const float pw = 0.5f - 0.45f * q[pWidth] * std::min (1.f, std::max (0.f, move));
 
-        const float oct = 11.f * q[cutoff] + 10.f * q[fEnv] * (q[fSel] > 0.5f ? env2 : env1) + 5.f * q[fLfo] * q[fLfo] * f.out
+        float oct = 11.f * q[cutoff] + 10.f * q[fEnv] * (q[fSel] > 0.5f ? env2 : env1) + 5.f * q[fLfo] * q[fLfo] * f.out
                         + q[fKey] * 0.01f * (v.pitch - 60.f) / 12.f + 4.f * bender * global[bendVcf] + 3.f * wheel * global[wheelVcf] * f.raw + 0.15f * var * v.offCut;
+        if (analogico) oct += 0.8f * (1.f - q[reso]) * std::min (1.f, std::max (0.f, (oct - 3.f) / 3.f)); // mas abierto, salvo donde el sonido es oscuro o silba a proposito
         const float hz = std::min (std::min (24000.f, 0.42f * fsv), std::max (8.f, 10.f * pot2 (oct)));
         const float cg = tangente (3.14159265f * hz / fsv); if (q[hpCut] != hpWas) { hpWas = q[hpCut]; hpTo = std::tan (3.14159265f * hpHz (hpWas) / fsv); } const float hg = hpTo;
         const float k = 3.85f * q[reso];   // justo por debajo de oscilar solo, como el original
@@ -472,14 +483,17 @@ private:
         const bool synced = q[sync2] > 0.5f;
         static const int type1[] = { Vco::triangle, Vco::saw, Vco::pulse, Vco::pulse }, type2[] = { Vco::sine, Vco::saw, Vco::pulse, Vco::noise };
 
+        v.o1.curva = analogico ? 0.25f + 0.1f * v.offTune2 : 0.f; v.o2.curva = analogico ? 0.25f + 0.1f * v.offTune1 : 0.f; v.o1.tiembla = v.o2.tiembla = analogico ? 0.001f : 0.f;
+        const float quita = 6.2831853f * 12.f / fsv; // la saturacion deja continua: se quita antes del volumen de la nota, o daria un golpe al empezar
+        const float ancho = analogico ? 0.01f : 0.f; // ningun pulso queda exacto
         for (int i = 0; i < over; ++i)
         {
-            const float a = v.o1.tick (type1[w1], xm > 1e-5f ? inc1 * pot2 (xm * v.last2) : inc1, w1 == 3 ? 0.5f : pw, -1.f, v.n);
-            const float b = v.o2.tick (type2[w2], inc2, pw, synced ? v.o1.wrapAgo : -1.f, v.n);
+            const float a = v.o1.tick (type1[w1], xm > 1e-5f ? inc1 * pot2 (xm * v.last2) : inc1, (w1 == 3 ? 0.5f : pw) + ancho * v.offTune1, -1.f, v.n);
+            const float b = v.o2.tick (type2[w2], inc2, pw + ancho * v.offTune2, synced ? v.o1.wrapAgo : -1.f, v.n);
             v.last2 = b;
-            float x = v.f.highpass ((a * m1 + b * m2) * 0.3f, hg);
+            float x = (a * m1 + b * m2) * 0.3f; if (analogico) x = satura (x, 2.5f) * 0.4f; x = v.f.highpass (x, hg);
             x = v.f.tick (x, cg, k, twelve);
-            x *= satRatio (0.6f * x);
+            if (analogico) { x = satura (x, 4.75f) * 0.27f; v.continua += (x - v.continua) * quita; x -= v.continua; } else x *= satRatio (0.6f * x);
             l[i] += x * gl; r[i] += x * gr;
         }
     }

@@ -22,7 +22,7 @@ struct Rig
         check (readValues (layerDefs, layer, e->target[0]), layer);
         check (readValues (layerDefs, lower ? lower : layer, e->target[1]), lower ? lower : "");
         check (readValues (globalDefs, glob, e->global), glob);
-        e->changed(); e->prepare (fs); e->changed();
+        e->analogico = std::strstr (glob, "vol 0") == nullptr; e->changed(); e->prepare (fs); e->changed();
     }
     Rig& go (float seconds, float fs = FS) { for (int i = 0, n = (int) (seconds * fs); i < n; ++i) { float a, b; e->process (a, b); l.push_back (a); r.push_back (b); } return *this; }
     Rig& on (int n) { e->noteOn (n, 1.f); return *this; }
@@ -85,6 +85,12 @@ int main()
             std::printf ("LIMPIEZA nota aguda (%.0f Hz): lo que sobra esta a %.0f dB\n", g, db (al / top));
             check (db (al / top) < -50, "aliasing");
         }
+    }
+    {
+        // El caracter analogico: mas armonicos, sin continua, afinado y sin suciedad digital
+        Rig a (ONE "wav1 1 cut 0.6", "var 0 spread 0"), b (ONE "wav1 1 cut 0.6", CLEAN "vol -3"); a.on (57).go (0.8f); b.on (57).go (0.8f); const double f = noteHz (57); auto brillo = [&] (Track& x) { double s = 0; for (int h = 10; h < 30; ++h) s += std::pow (amp (x, f * h, 0.1f, 0.7f), 2.0); return db (std::sqrt (s) / amp (x, f, 0.1f, 0.7f)); }; double c = 0; for (size_t i = 9600; i < a.l.size(); ++i) c += a.l[i]; c /= (double) (a.l.size() - 9600);
+        const double mas = brillo (a.l) - brillo (b.l), des = cents (findHz (a.l, f, 0.1f, 0.7f), f); Rig h (ONE "wav1 1", "var 0 spread 0"); h.on (98).go (0.8f); const double g = findHz (h.l, noteHz (98), 0.1f, 0.7f), top = amp (h.l, g, 0.1f, 0.7f); double al = 0; for (double x = 60; x < 16000; x += 4.7) { const double d = std::abs (x / g - std::round (x / g)) * g; if (d > 40) al = std::max (al, amp (h.l, x, 0.1f, 0.4f)); }
+        std::printf ("ANALOGICO: %.1f dB mas de armonicos altos, %.2f centesimas, continua %.5f, lo que sobra en la nota aguda a %.0f dB\n", mas, des, c, db (al / top)); check (mas > 4 && std::abs (des) < 3 && std::abs (c) < 0.003 && db (al / top) < -40, "caracter analogico");
     }
     {
         auto resp = [&] (const char* extra, double hz) { char t[300]; std::snprintf (t, 300, "%s%s", ONE "wav1 0 ", extra); const double n = 69 + 12 * std::log2 (hz / 440); Rig r (t, CLEAN); r.on ((int) std::lround (n)).go (0.5f); return db (amp (r.l, noteHz (std::lround (n)), 0.2f, 0.48f)); };
