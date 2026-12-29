@@ -79,7 +79,7 @@ public:
         if (source != srcDrums) add ("SEGUNDO CANAL", source == srcFm ? 1 : 0, true, { pLayer, pLayerVol, pDetune });
         add ("ARPEGIO Y BARRIDO", 1, false, { pArp, pArpHz, pSweep, pSweepT, pGlide }); add ("VIBRATO", 1, true, { pVib, pVibHz, pVibWait });
         add ("ENVOLVENTE", 1, false, { pA, pD, pS, pR, pSteps }); add ("FILTRO", 1, true, { pCut, pRes, pFenv });
-        add ("CONSOLA", 2, false, { pEra, pGrain, pColor, pSpeaker }); add ("ECO Y SALA", 2, true, { pEcho, pEchoT, pEchoF, pRoom, pWide });
+        add ("CONSOLA", 2, false, { pEra, pGrain, pColor, pSpeaker, pWear }); add ("ECO Y SALA", 2, true, { pEcho, pEchoT, pEchoF, pRoom, pWide });
         add ("TECLAS", 2, false, { pKeys, pVel, pBend }); add ("GENERAL", 2, true, { pLev, pVol, pTune });
         for (int e = 0; e < kEras; ++e) tabs[(size_t) e]->setToggleState (e == shown, juce::dontSendNotification);
         keys.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, styleOf (shown).accent.withAlpha (0.8f));

@@ -11,6 +11,7 @@ static const int kVoices = 16, kBlock = 32;
 struct Rand { uint32_t s = 0x9E3779B9u; float next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (float) (int32_t) s * 4.6566129e-10f; } };
 inline float clamp01 (float x) { return std::min (1.f, std::max (0.f, x)); }
 inline float fromDb (float d) { return std::pow (10.f, 0.05f * d); }
+inline float satRatio (float x) { const float q = std::min (x * x, 40.f); return (27.f + q) / (27.f + 9.f * q); } // tanh(x)/x
 inline float softTop (float x) { const float a = std::abs (x); return a < 0.8f ? x : std::copysign (0.8f + 0.2f * std::tanh ((a - 0.8f) * 5.f), x); }
 
 // Lee una onda a la frecuencia pedida (inc = ciclos por muestra) con los armonicos que caben
@@ -56,7 +57,7 @@ struct Voice
 {
     enum Stage { off, attack, decay, release };
     int note = -1, stage = off, drum = -1; bool held = false, pedal = false; unsigned born = 0;
-    float vel = 0, pitch = 60, goal = 60, env = 0, loud = 0, age = 0, sweep = 0, pan = 0, held16 = 0;
+    float vel = 0, pitch = 60, goal = 60, env = 0, loud = 0, age = 0, sweep = 0, pan = 0, held16 = 0, off_ = 0;
     double phase = 0, phase2 = 0, phase3 = 0; double op[4] {}; float last = 0, last2 = 0, bite = 0;
     Shift shift; Svf filter; Halver half;
     int newNote = -1; float newVel = 0;     // nota que espera a que esta voz se apague
@@ -111,7 +112,7 @@ public:
     {
         heldCount = 0; sustain = false; for (auto& v : voices) v.clear();
         std::fill (delay.begin(), delay.end(), 0.f); for (auto& h : hall) std::fill (h.begin(), h.end(), 0.f);
-        for (auto& c : ch) c = {}; rest = 1e9f; hallLow[0] = hallLow[1] = hallLow[2] = hallLow[3] = 0;
+        for (auto& c : ch) c = {}; rest = 1e9f; wornDc[0] = wornDc[1] = follow = 0; hallLow[0] = hallLow[1] = hallLow[2] = hallLow[3] = 0;
     }
 
     void render (float* l, float* r, int count)
@@ -149,7 +150,7 @@ private:
         v.stage = Voice::attack; v.env = 0; v.age = 0; v.bite = 1; v.last = v.last2 = 0; v.held16 = 0; v.filter.clear(); v.half.clear();
         v.phase = 0; v.phase2 = 0.37; v.phase3 = 0.71; v.last2 = 0.19f; if (sounding() <= 1) { arpAt = 0; arpStep = 0; } for (auto& o : v.op) o = 0;
         v.shift.s = 0x4a1f; v.shift.left = 1; side = -side; v.pan = side * (0.4f + 0.6f * std::abs (rng.next()));
-        v.drum = -1;
+        v.off_ = worn.next(); v.drum = -1;
         if (pick (pSrc) == srcDrums) v.drum = drumOf (note);
     }
 
@@ -209,6 +210,7 @@ private:
         const float in = clamp01 ((v.age - now[pVibWait]) / 0.15f);
         p += (now[pVib] * in + 0.4f * wheel) * std::sin (6.2831853f * vibAt);
         p += now[pSweep] * std::exp (-4.f * v.age / now[pSweepT]);
+        const float w = now[pWear]; p += w * (0.1f * v.off_ + 0.25f * w * std::sin (v.age * (4.f + v.off_) + 9.f * v.off_)); // ninguna consola vieja afina exacto
         return p + now[pBend] * bendNow + 0.01f * now[pTune];
     }
     float dutyOf (const Voice& v) const
@@ -362,6 +364,7 @@ private:
         const float sh = 1.f - std::exp (-6.2831853f * (speaker == 1 ? 420.f : 140.f) / fs), sl = 1.f - std::exp (-6.2831853f * (speaker == 1 ? 5200.f : 4200.f) / fs), speak = speaker == 1 ? 1.8f : 1.35f;
         const float echo = now[pEcho], again = now[pEchoF], room = now[pRoom], darkEcho = 1.f - std::exp (-6.2831853f * 4200.f / fs);
         const int size = (int) delay.size() / 2; const float kDelay = 0.0004f * 48000.f / fs;
+        const float wear = now[pWear];
         delayNow = delayNow <= 0 ? now[pEchoT] * fs : delayNow;
         float* io[2] = { l, r };
         for (int i = 0; i < n; ++i)
@@ -383,6 +386,7 @@ private:
                 x = v2; h.hp += kh * (x - h.hp); x -= h.hp;
                 dry[c] = x;
             }
+            if (wear > 0.001f) wearOut (dry, wear);
             const float mono = 0.5f * (dry[0] + dry[1]);
             if (echo > 0.001f)
             {
@@ -410,9 +414,27 @@ private:
         }
     }
 
+    // Una consola gastada: salida que satura mas por un lado, soplo, menos bits y, muy gastada, contactos sucios
+    void wearOut (float* x, float w)
+    {
+        const float heat = fromDb (now[pLev]) * (0.5f + 3.f * w), bias = 0.3f, rest0 = bias * satRatio (bias), mix = std::min (1.f, 3.f * w), rough = std::max (0.f, w - 0.4f) / 0.6f;
+        if (rough > 0.f && --cutLeft < 0) { cutting = ! cutting && worn.next() > 0.2f; cutLeft = (int) (fs * (cutting ? 0.002f + 0.02f * rough * std::abs (worn.next()) : 0.02f + 0.6f * std::abs (worn.next()) / (0.2f + rough))); }
+        contact += 0.02f * ((rough > 0.f && cutting ? 1.f - 0.9f * rough : 1.f) - contact);
+        follow += 0.002f * (std::abs (x[0]) + std::abs (x[1]) - follow);
+        for (int c = 0; c < 2; ++c)
+        {
+            const float u = x[c] * heat + bias; float y = (u * satRatio (u) - rest0) * 1.12f / heat;
+            y = x[c] + mix * (y - x[c]);
+            if (rough > 0.f) { const float steps = heat * std::pow (2.f, 9.f - 5.f * rough); y += rough * (std::floor (y * steps + 0.5f) / steps - y); }
+            y = (y + 0.05f * w * w * follow * worn.next()) * contact;
+            wornDc[c] += 60.f / fs * (y - wornDc[c]); x[c] = y - wornDc[c];
+        }
+    }
+
     const Bank& tables;
     float fs = 48000, now[kParams] {}, out = 1, gain = 1, fade = 1, tail = 1, rest = 0, stepSlope = 0.05f;
-    Voice voices[kVoices]; Channel ch[2]; Rand rng;
+    Voice voices[kVoices]; Channel ch[2]; Rand rng, worn { 0x51ED270Bu };
+    float contact = 1, follow = 0, wornDc[2] {}; int cutLeft = 0; bool cutting = false;
     std::vector<float> delay, hall[4]; int hallAt[4] {}, write = 0; float hallLow[4] {}, delayNow = 0;
     float arpAt = 0, vibAt = 0, bendNow = 0, bendGoal = 0, wheel = 0, lastPitch = 60, side = 1;
     unsigned arpStep = 0, clockNote = 0;

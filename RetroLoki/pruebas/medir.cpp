@@ -16,7 +16,7 @@ using Track = std::vector<float>;
 struct Rig
 {
     std::unique_ptr<Engine> e { new Engine }; Track l, r; float fs;
-    Rig (const std::string& text, float rate = FS) : fs (rate) { check (readValues (text.c_str(), e->target), text.c_str()); e->prepare (fs); }
+    Rig (const std::string& text, float rate = FS) : fs (rate) { check (readValues (text.c_str(), e->target), text.c_str()); if (text.find ("wear") == std::string::npos) e->target[pWear] = 0; e->prepare (fs); } // sin desgaste, para medir el motor limpio
     Rig (int preset, float rate = FS) : fs (rate) { check (presetValues (preset, e->target), presets[preset].name); e->target[pVol] = -14; e->prepare (fs); }
     Rig& go (float s) { const int n = (int) (s * fs); const size_t at = l.size(); l.resize (at + (size_t) n); r.resize (l.size()); e->render (l.data() + at, r.data() + at, n); return *this; }
     Rig& on (int n, float v = 0.8f) { e->noteOn (n, v); return *this; }
@@ -87,6 +87,12 @@ int main()
         Rig m (PURE "src 0 keys 1"); m.on (60).go (0.2f).on (64).go (0.5f); check (m.e->sounding() == 1 && std::abs (cents (findHz (m.l, noteHz (64), 0.25f, 0.65f), noteHz (64))) < 3, "solo"); m.off (64).go (0.5f); check (std::abs (cents (findHz (m.l, noteHz (60), 0.75f, 1.15f), noteHz (60))) < 3, "solo vuelve a la anterior"); m.off (60).go (0.5f); check (m.e->sounding() == 0, "solo se suelta");
         Rig e (PURE "src 4 echo 0.8 echof 0.8 room 0.6"); e.on (60).go (0.2f).off (60).go (1); check (rms (e.l, 0.6f, 1.1f) > 0.001f, "eco y sala"); e.go (12); top = 0; for (size_t i = e.l.size() - 4800; i < e.l.size(); ++i) top = std::max (top, std::abs (e.l[i])); check (top == 0.f, "el eco acaba en silencio");
         for (int n = 36; n < 50; ++n) { Rig d (PURE "src 5"); d.on (n).go (9); if (peak (d.l) < 0.05f || d.e->sounding() != 0) { std::printf ("  golpe %d: pico %.2f\n", n, peak (d.l)); check (false, "bateria"); } }
+    }
+    // --- Desgaste: calienta sin desafinar ni dejar continua, y se calla
+    {
+        Rig a ("src 0 duty 0.5 wear 0.3 vel 0 s 1"), b ("src 0 duty 0.5 vel 0 s 1"), z ("src 0 wear 1 r 0.05"); a.on (57).go (0.8f); b.on (57).go (0.8f); const double f = noteHz (57), more = db (amp (a.l, 2 * f, 0.1f, 0.7f) / amp (a.l, f, 0.1f, 0.7f)) - db (amp (b.l, 2 * f, 0.1f, 0.7f) / amp (b.l, f, 0.1f, 0.7f)), off = cents (findHz (a.l, f, 0.1f, 0.7f), f);
+        double dc = 0; for (float v : a.l) dc += v; dc /= (double) a.l.size(); z.on (57).go (1).off (57).go (3); float left = 0; for (size_t i = z.l.size() - 4800; i < z.l.size(); ++i) left = std::max (left, std::abs (z.l[i]));
+        std::printf ("DESGASTE: segundo armonico +%.1f dB, %.1f centesimas, continua %.5f, al callar %.1e\n", more, off, dc, left); check (more > 10 && std::abs (off) < 6 && std::abs (dc) < 0.003 && left < 1e-5f, "desgaste");
     }
     // --- Presets: volumen parejo y afinados
     {

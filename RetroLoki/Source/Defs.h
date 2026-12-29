@@ -22,7 +22,7 @@ enum Param
     // Salida de la consola
     pGrain, pColor, pSpeaker, pEcho, pEchoT, pEchoF, pRoom, pWide,
     // General
-    pKeys, pVel, pBend, pLev, pVol, pTune,
+    pKeys, pVel, pBend, pLev, pVol, pTune, pWear,
     kParams
 };
 enum Source { srcPulse, srcWave, srcNoise, srcFm, srcInst, srcDrums };
@@ -82,6 +82,7 @@ static const Def defs[kParams] =
     { "lev",   "Nivel",          'f', 0, -24, 24, "dB" },
     { "vol",   "Volumen",        'f', -3, -40, 6, "dB" },
     { "tune",  "Afinación",      'f', 0, -50, 50, "ct" },
+    { "wear",  "Desgaste",       'n', 0.3f, 0, 1, "" },
 };
 
 // Lo que cada aparato le hacia al sonido: frecuencia de muestreo, bits, graves y agudos que deja pasar
