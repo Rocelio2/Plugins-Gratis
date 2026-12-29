@@ -18,10 +18,10 @@ struct Icono : Boton
 };
 
 // Los instrumentos y efectos de una pista, con su nombre. Clic: abrirlo. La x: quitarlo
-class Cadena : public juce::Component, public juce::SettableTooltipClient
+class CadenaVst : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    Cadena (Estudio& x, Seleccion& s, PistaPtr p) : e (x), sel (s), pista (std::move (p)) { setTooltip (tx ("Clic: abrirlo. La x lo quita, y Ctrl+Z lo devuelve. Clic derecho: más opciones")); }
+    CadenaVst (Estudio& x, Seleccion& s, PistaPtr p) : e (x), sel (s), pista (std::move (p)) { setTooltip (tx ("Clic: abrirlo. La x lo quita, y Ctrl+Z lo devuelve. Clic derecho: más opciones")); }
     struct Ficha { UnidadPtr u; juce::Rectangle<int> r; bool inst; }; // sin u: los que no caben
     std::vector<Ficha> fichas() const
     {
@@ -125,7 +125,7 @@ public:
         auto r0 = getLocalBounds().withTrimmedRight (12).withTrimmedLeft (14); auto a = r0.withTrimmedTop (5).withHeight (20), b = r0.withTrimmedTop (30).withHeight (22), c = r0.withTrimmedTop (56).withHeight (22); auto der = [] (juce::Rectangle<int>& r, juce::Component& c, int w) { c.setBounds (r.removeFromRight (w)); r.removeFromRight (3); };
         der (a, mas, 26); if (pista->automatica) { der (a, mudo, 24); destino.setBounds (b); return; } der (a, solo, 22); der (a, mudo, 22); der (a, graba, 22); der (b, canal, 36); der (c, efectos, 44); if (abrir.isVisible()) { abrir.setBounds (c.removeFromLeft (58)); c.removeFromLeft (3); } cadena.setBounds (c); pan.setBounds (b.removeFromRight (54)); b.removeFromRight (3); vol.setBounds (b);
     }
-    PistaPtr pista; Cadena cadena;
+    PistaPtr pista; CadenaVst cadena;
 private:
     Estudio& e; Seleccion& sel; Boton mudo, solo, mas, graba, abrir, efectos, canal, destino; juce::Slider vol; BarraPan pan; std::unique_ptr<juce::TextEditor> editor; float nivel = 0; bool encima = false, eraEncima = false, eraElegida = false;
 };
