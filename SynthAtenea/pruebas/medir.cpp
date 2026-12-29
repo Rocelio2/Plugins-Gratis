@@ -122,6 +122,22 @@ int main()
         const double c = amp (r.l, 220, 0.1f, 0.55f), s = amp (r.l, 220 * 6, 0.1f, 0.55f), want = 0.4455 / 0.7575;   // J1/J0 de 1.018 radianes
         std::printf ("FM: banda lateral / centro %.3f (teoria %.3f)\n", s / c, want); check (std::abs (s / c - want) < 0.08, "indice del FM");
     }
+    // --- El caracter analogico: mas armonicos, sin continua, afinado y sin suciedad digital; el FM conserva el golpe
+    for (int m = 0; m < 3; ++m)
+    {
+        const std::string t = std::string (saws[m]) + " cut 0.6"; Rig a (m, t.c_str()), b (m, t.c_str()), h (m, saws[m]); a.e->analogico = h.e->analogico = true; a.on (57).go (0.8f); b.on (57).go (0.8f); h.on (96).go (0.8f);
+        const double f = noteHz (57), g = findHz (h.l, noteHz (96), 0.1f, 0.7f), top = amp (h.l, g, 0.1f, 0.7f), des = cents (findHz (a.l, f, 0.1f, 0.7f), f);
+        auto brillo = [&] (const Track& x) { double s = 0; for (int k = 10; k < 30; ++k) s += std::pow (amp (x, f * k, 0.1f, 0.7f), 2.0); return db (std::sqrt (s) / amp (x, f, 0.1f, 0.7f)); };
+        double c = 0, al = 0; for (size_t i = 9600; i < a.l.size(); ++i) c += a.l[i]; c /= (double) (a.l.size() - 9600);
+        for (double x = 60; x < 16000; x += 4.7) if (std::abs (x / g - std::round (x / g)) * g > 40 + 0.004 * x) al = /* los armonicos de la copia, a 4.5 centesimas, no son suciedad */ std::max (al, amp (h.l, x, 0.1f, 0.4f));
+        const double mas = brillo (a.l) - brillo (b.l); std::printf ("ANALOGICO %s: %.1f dB mas de armonicos altos, %.2f centesimas, continua %.5f, lo que sobra en la nota aguda a %.0f dB\n", names[m], mas, des, c, db (al / top));
+        check (mas > 4 && std::abs (des) < 3 && std::abs (c) < 0.003 && db (al / top) < -40, "caracter analogico");
+    }
+    {
+        double peor = 0; std::string cual;
+        for (int i = 0; i < kPresetCount[fm]; ++i) { double q[2]; for (int v = 0; v < 2; ++v) { Rig r (fm, i); r.e->analogico = v > 0; r.e->target[fm][levelIndex (fm)] = -20; r.e->prepare (FS); r.on (60).go (0.5f); float t = 0; for (float x : r.l) t = std::max (t, std::abs (x)); q[v] = t / rms (r.l, 0.f, 0.5f); } const double d = db (q[1] / q[0]); if (d < peor) { peor = d; cual = presetName (fm, i); } }
+        std::printf ("FM: el golpe que mas pierde con la saturacion, %.1f dB (%s)\n", peor, cual.c_str()); check (peor > -3, "golpe del FM");
+    }
     // --- Filtros
     {
         const char* flat[] = { "w1 0 v1 0.1 a2 0.001 s2 1", "saw 0 sub 0.3 key 0 a 0 s 1 cho 0", "sawa 0 sawb 0 trib 1 fb 0 va 0 vb 0.3 key 0 a2 0.001 s2 1" };

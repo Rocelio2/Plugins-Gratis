@@ -473,8 +473,7 @@ private:
         }
         if (! v.gate && ! alive) { v.active = false; return; }
 
-        float bus[3][2 * kChunk];
-        std::fill (bus[0], bus[0] + m, 0.f);
+        float bus[3][2 * kChunk] {}; // a cero los tres: 0 * basura puede no ser un numero
         const auto& sine = sines();
         const float loop = feedback > 0 ? 0.5f * pow2 ((float) (feedback - 8)) : 0.f;
         const auto* flags = kAlgorithms[alg];
@@ -512,7 +511,7 @@ private:
         }
         const float level = 0.13f / std::sqrt ((float) carriers (alg)) * std::pow (10.f, 0.05f * q[dLev]);
         float gl, gr; sides (v, gl, gr); gl *= level; gr *= level;
-        if (analogico) { const float baja = 1.f / std::sqrt ((float) carriers (alg)); for (int j = 0; j < m; ++j) bus[0][j] = calor (v, bus[0][j] * baja, 0.9f, 1.2f / baja); }
+        if (analogico) { const float baja = 1.f / std::sqrt ((float) carriers (alg)); for (int j = 0; j < m; ++j) bus[0][j] = calor (v, bus[0][j] * baja, 0.35f, 3.f / baja); }
         for (int j = 0; j < m; ++j) { l[j] += gl * bus[0][j]; r[j] += gr * bus[0][j]; }
     }
 };
