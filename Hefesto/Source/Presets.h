@@ -1,12 +1,15 @@
 #pragma once
 #include "Motor.h"
+#include "Recreados.h"
 
 namespace hefesto
 {
-struct Sonido { int tipo; const char* nombre; float v[13]; float x[5] { 0, 0, 1500, 0, 20 }; }; // x: cuerpo aguante tclic madera singrave. v: // tono caida golpe tgolpe ataque ruido brillo sat paralela reverb vol pan largo
+struct Sonido { int tipo; const char* nombre; float v[13]; float x[5] { 0, 0, 1500, 0, 20 }; const float* y = nullptr; int familia = -1, genero = -1, numero = 0; float detalle (int i) const { return y != nullptr ? y[i] : kDefs[aDetalle + i].def; } }; // x: cuerpo aguante tclic madera singrave. v: // tono caida golpe tgolpe ataque ruido brillo sat paralela reverb vol pan largo
+inline juce::String nombreSonido (const Sonido& s) { return s.numero > 0 ? tx (s.nombre) + " " + tx (kGeneros[s.genero]) + " " + juce::String (s.numero) : tx (s.nombre); }
+inline juce::String claveSonido (const Sonido& s) { using S = juce::String; return s.numero > 0 ? S::fromUTF8 (s.nombre) + " " + S::fromUTF8 (kGeneros[s.genero]) + " " + S (s.numero) : S::fromUTF8 (s.nombre); } // siempre en espanol: la usan los kits
 inline const std::vector<Sonido>& sonidos()
 {
-    static const std::vector<Sonido> lista {
+    static const auto lista = [] { std::vector<Sonido> l {
         { tKick, "Kick EDM",            {  0, 0.45f, 70, 24, 60, 10, 6000, 35, 30, 0, -5, 0, 1 } },
         { tKick, "Kick House",          {  2, 0.36f, 48, 28, 40, 12, 4500, 22, 25, 0, -5, 0, 1 } },
         { tKick, "Kick Deep House",     {  0, 0.42f, 30, 34, 16,  8, 2500, 12, 15, 0, -5, 0, 1 } },
@@ -84,10 +87,13 @@ inline const std::vector<Sonido>& sonidos()
         { tBajada, "Subida invertida",  {  0, 1, 50, 30, 20, 100, 11000, 10, 0, 25, -14, 0, 1 } },
         { tBajada, "Caída con tono",    {  0, 1, 90, 30, 30,  35,  8000, 25, 0, 30, -15, 0, 2 } },
     };
+    for (auto& r : kRecreados) { Sonido s { kFamilias[r.familia].tipo, kFamilias[r.familia].nombre, {} }; std::copy (r.v, r.v + 13, s.v); std::copy (r.v + 13, r.v + 18, s.x); s.y = r.v + 18; s.familia = r.familia; s.genero = r.genero; s.numero = r.numero; l.push_back (s); }
+    return l; }();
     return lista;
 }
 
 // Un kit: ocho sonidos y un ritmo de un compas (x fuerte, o suave)
+// "Perreo 12": grupo "Perreo" y numero 12
 struct Kit { const char* nombre; float tempo, swing; const char* pads[kPads]; const char* pasos[kPads]; };
 inline const std::vector<Kit>& kits()
 {
@@ -116,7 +122,10 @@ inline const std::vector<Kit>& kits()
           { "x.........x.....", "....x..o.o..x...", "", "x.x.x.x.x.x.x.x.", "", "", "", "" } },
         { "Lo-fi", 78, 45, { "Kick Lo-fi", "Caja Lo-fi", "Clap House", "Hat Lo-fi", "Hat abierto", "Conga", "Subida de ruido", "Subida invertida" },
           { "x......xx.......", "....x.......x...", "", "x.o.x.o.x.o.x.o.", "", "..........o.....", "", "" } },
+#include "Kits.inc"
     };
     return lista;
 }
+inline juce::String grupoKit (const Kit& k) { const auto s = juce::String::fromUTF8 (k.nombre); return s.getTrailingIntValue() > 0 ? s.upToLastOccurrenceOf (" ", false, false) : juce::String(); }
+inline juce::String nombreKit (const Kit& k) { const auto g = grupoKit (k); return g.isEmpty() ? tx (k.nombre) : tx (g.toRawUTF8()) + " " + juce::String (juce::String::fromUTF8 (k.nombre).getTrailingIntValue()); }
 }

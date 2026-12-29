@@ -4073,6 +4073,44 @@ Buscar en todas tus carpetas	Search all your folders
 Cerrar todas	Close all
 Cierra las carpetas abiertas	Closes the open folders
 Clic: abrirla o cerrarla. La estrella la deja siempre a mano, arriba del todo	Click: open or close it. The star always keeps it handy, in the main list
+Detallado	Detailed
+Golpe lento	Slow punch
+Tiempo lento	Slow time
+Nivel del tono	Tone level
+Tono 2	Tone 2
+Nivel tono 2	Tone 2 level
+Tono 3	Tone 3
+Nivel tono 3	Tone 3 level
+Caída tonos 2 y 3	Tones 2-3 decay
+Ruido desde	Noise from
+Caída ruido	Noise decay
+Se apaga	Closing
+Corte ruido	Noise gate
+Palmadas	Claps
+Entre palmadas	Clap spacing
+Cola	Tail
+Caída cola	Tail decay
+Brillo cola	Tail brightness
+Largo del clic	Click length
+Realce	Boost
+Tono del realce	Boost frequency
+Pulsos por compás	Pulses per bar
+Fuerza del pulso	Pulse depth
+Aro	Rim
+Chasquido	Snap
+Plato	Cymbal
+Bajada	Downlifter
+Caída grave	Sub drop
+Shaker	Shaker
+Reguetón clásico	Classic reggaeton
+Perreo	Perreo
+Disco house	Disco house
+Progressive	Progressive
+Hip hop	Hip hop
+Pop	Pop
+Más perillas	More knobs
+Cada parte del golpe con sus propias perillas: tono, ruido y salida. El sonido cambia al encenderlo o apagarlo	Each part of the hit gets its own knobs: tone, noise and output. Turning this on or off changes the sound
+Entrada suave	Fade in
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar

@@ -40,7 +40,7 @@ unsigned estilosDe (const String& inst, const String& f, const String& n, int c)
 }
 unsigned estilosKit (const String& n)
 {
-    if (n == "Funk") return bit (eFunk); if (n == tx ("Reguetón")) return bit (eUrbano); if (n == "Trap") return bit (eUrbano) | bit (eTrap); if (n == "Synthwave") return bit (eOchentas) | bit (eElectronica) | bit (eSynthwave); if (n == "Rock") return bit (eRock); if (n == "Lo-fi") return bit (eLofi) | bit (eJazz); if (n == "Boom bap") return bit (eLofi) | bit (eUrbano); if (n == "House") return bit (eElectronica) | bit (eFunk) | bit (eHouse); return bit (eElectronica);
+    if (n == "Funk") return bit (eFunk); if (n == tx ("Reguetón clásico") || n == "Perreo") return bit (eUrbano); if (n == "Disco house") return bit (eElectronica) | bit (eHouse) | bit (eFunk); if (n == "Progressive") return bit (eElectronica) | bit (eProgresivo); if (n == "Pop") return bit (ePop); if (n == tx ("Reguetón")) return bit (eUrbano); if (n == "Trap") return bit (eUrbano) | bit (eTrap); if (n == "Synthwave") return bit (eOchentas) | bit (eElectronica) | bit (eSynthwave); if (n == "Rock") return bit (eRock); if (n == "Lo-fi") return bit (eLofi) | bit (eJazz); if (n == "Boom bap") return bit (eLofi) | bit (eUrbano); if (n == "House") return bit (eElectronica) | bit (eFunk) | bit (eHouse); return bit (eElectronica);
 }
 std::vector<Timbre> hacer()
 {
@@ -50,7 +50,7 @@ std::vector<Timbre> hacer()
     for (int i = 0; i < sb::kPresets; ++i) { pon ("bajo-hades", sb::presets[i].family, sb::presets[i].name, i); v.back().clase = cBajo; v.back().estilos = estilosDe ("bajo-hades", v.back().familia, v.back().nombre, cBajo); }
     for (int i = 0; i < ap::kPresets; ++i) { pon ("apolo", ap::presets[i].family, ap::presets[i].name, i); v.back().clase = cPulsado; v.back().estilos = estilosDe ("apolo", v.back().familia, v.back().nombre, cPulsado); }
     for (int i = 0; i < sr::kPresets; ++i) pon ("retro-loki", sr::presets[i].family, sr::presets[i].name, i);
-    for (int i = 0; i < (int) hefesto::kits().size(); ++i) { Timbre t; t.inst = "hefesto"; t.familia = "Kits"; t.nombre = "Kit " + tx (hefesto::kits()[(size_t) i].nombre); t.indice = i; t.clase = cBateria; t.estilos = estilosKit (tx (hefesto::kits()[(size_t) i].nombre)); v.push_back (t); }
+    for (int i = 0; i < (int) hefesto::kits().size(); ++i) { Timbre t; t.inst = "hefesto"; t.familia = "Kits"; const auto& k = hefesto::kits()[(size_t) i]; const auto g = hefesto::grupoKit (k); t.nombre = "Kit " + hefesto::nombreKit (k); t.indice = i; t.clase = cBateria; t.estilos = estilosKit (g.isEmpty() ? tx (k.nombre) : tx (g.toRawUTF8())); v.push_back (t); }
     { int i = 0; for (auto& s : presetsHermes()) { Timbre t; t.inst = "hermes"; t.familia = s.upToFirstOccurrenceOf ("|", false, false); t.nombre = s.fromFirstOccurrenceOf ("|", false, false); t.indice = i++; t.clase = cVoz; t.estilos = bit (eElectronica) | bit (eCine) | bit (eUrbano); v.push_back (t); } }
     { Timbre t; t.inst = "dioniso"; t.familia = "Sampler"; t.nombre = tx ("Sampler para tu audio"); t.clase = cMio; for (int i = 0; i < kEstilos; ++i) t.estilos |= bit (i); v.push_back (t); } return v;
 }

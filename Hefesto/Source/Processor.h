@@ -16,7 +16,10 @@ inline juce::String textoAjuste (int a, float v)
         case aTipo: return nombreTipo ((int) v);
         case aTono: return (v > 0.04f ? "+" : "") + S (v, 1) + " st";
         case aCaida: return v < 1.f ? S (juce::roundToInt (v * 1000)) + " ms" : S (v, 2) + " s";
-        case aTiempoGolpe: case aAguante: return S (juce::roundToInt (v)) + " ms";
+        case aCaeArm: case aCaeRuido: case aCaeCola: return v < 1.f ? S (juce::roundToInt (v * 1000)) + " ms" : S (v, 2) + " s";
+        case aGraveRuido: case aBrilloCola: case aEqHz: return v < 1000 ? S (juce::roundToInt (v)) + " Hz" : S (v / 1000, 1) + " kHz";
+        case aArm2: case aArm3: return "x" + S (v, 2); case aGolpes: return S (juce::roundToInt (v)); case aPulso: return S (v, 1); case aOctava: return (v > 0.5f ? "+" : "") + S (juce::roundToInt (v)); case aEq: return S (v, 1) + " dB"; case aDetalle: return v > 0.5f ? tx ("Sí") : S ("No");
+        case aTGolpe2: case aEntre: case aLargoClic: case aSube: case aTiempoGolpe: case aAguante: return S (juce::roundToInt (v)) + " ms";
         case aBrillo: return v < 1000 ? S (juce::roundToInt (v)) + " Hz" : S (v / 1000, 1) + " kHz";
         case aClicTono: return v < 1000 ? S (juce::roundToInt (v)) + " Hz" : S (v / 1000, 1) + " kHz"; case aSinGrave: return v < 21 ? S ("Nada") : S (juce::roundToInt (v)) + " Hz";
         case aVol: case aNivel: return v < -39.8f ? S ("Mudo") : S (v, 1) + " dB";
@@ -60,7 +63,7 @@ public:
                 juce::AudioParameterFloatAttributes().withStringFromValueFunction ([texto] (float v, int) { return texto (v); }));
         };
         for (int p = 0; p < kPads; ++p) for (int a = 0; a < kAjustes; ++a)
-            l.add (uno (id (p, a), juce::String (p + 1) + " " + tx (kDefs[a].nombre), kDefs[a], a == aTipo || a == aLargo, [a] (float v) { return textoAjuste (a, v); }));
+            l.add (uno (id (p, a), juce::String (p + 1) + " " + tx (kDefs[a].nombre), kDefs[a], a == aTipo || a == aLargo || a == aDetalle || a == aOctava || a == aGolpes, [a] (float v) { return textoAjuste (a, v); }));
         for (int g = 0; g < kGenerales; ++g) l.add (uno (kGen[g].id, tx (kGen[g].nombre), kGen[g], g == gModo, [g] (float v) { return textoGeneral (g, v); }));
         return l;
     }
@@ -74,20 +77,20 @@ public:
     void ponerSonido (int pad, const Sonido& s)
     {
         poner (id (pad, aTipo), (float) s.tipo);
-        for (int i = 0; i < 13; ++i) poner (id (pad, i + 1), s.v[i]); for (int i = 0; i < 5; ++i) poner (id (pad, aCuerpo + i), s.x[i]);
-        const juce::ScopedLock l (nombresLock); nombres[(size_t) pad] = tx (s.nombre);
+        for (int i = 0; i < 13; ++i) poner (id (pad, i + 1), s.v[i]); for (int i = 0; i < 5; ++i) poner (id (pad, aCuerpo + i), s.x[i]); for (int i = 0; i < kDetalles; ++i) poner (id (pad, aDetalle + i), s.detalle (i));
+        const juce::ScopedLock l (nombresLock); nombres[(size_t) pad] = nombreSonido (s);
     }
-    void ponerSonido (int pad, const juce::String& nombre) { for (auto& s : sonidos()) if (tx (s.nombre) == nombre) { ponerSonido (pad, s); return; } }
+    void ponerSonido (int pad, const juce::String& nombre) { for (auto& s : sonidos()) if (nombreSonido (s) == nombre || claveSonido (s) == nombre) { ponerSonido (pad, s); return; } }
     void ponerKit (int k, bool conRitmo = true)
     {
         const auto& kit = kits()[(size_t) k];
-        for (int p = 0; p < kPads; ++p) ponerSonido (p, tx (kit.pads[p]));
+        for (int p = 0; p < kPads; ++p) ponerSonido (p, juce::String::fromUTF8 (kit.pads[p]));
         if (! conRitmo) return;
         poner ("tempo", kit.tempo); poner ("swing", kit.swing);
-        const int q = patron; largos[(size_t) q] = 16;
+        const int q = patron; int largo = 16; for (auto* s : kit.pasos) if (std::strlen (s) > 16) largo = kPasos; largos[(size_t) q] = largo;
         for (int p = 0; p < kPads; ++p) for (int i = 0; i < kPasos; ++i)
         {
-            const char c = i < (int) std::strlen (kit.pasos[p]) ? kit.pasos[p][i] : '.';
+            const int n = (int) std::strlen (kit.pasos[p]), j = n > 0 && i < largo ? i % n : kPasos; const char c = j < n ? kit.pasos[p][j] : '.'; // los de un compas se repiten en un patron de dos
             pasos[(size_t) q][(size_t) p][(size_t) i] = (juce::uint8) (c == 'x' ? 110 : c == 'o' ? 60 : 0);
         }
     }
@@ -265,7 +268,7 @@ private:
         std::sort (golpes.begin(), golpes.begin() + cuantos, [] (const Golpe& x, const Golpe& y) { return x.en < y.en; });
         for (int p = 0; p < kPads; ++p) motor.nivel[(size_t) p] = juce::Decibels::decibelsToGain (valor (p, aNivel), -39.9f);
         int hecho = 0; const float corte = gen (gCorte), sala = gen (gReverb);
-        if (const int i = oirSonido.exchange (-1); i >= 0 && i < (int) sonidos().size()) { const auto& x = sonidos()[(size_t) i]; std::array<float, kAjustes> a {}; a[aTipo] = (float) x.tipo; for (size_t k = 0; k < 13; ++k) a[k + 1] = x.v[k]; for (size_t k = 0; k < 5; ++k) a[(size_t) aCuerpo + k] = x.x[k]; motor.tocar (kPads, a, 0.9f, bpm, corte, nullptr); }
+        if (const int i = oirSonido.exchange (-1); i >= 0 && i < (int) sonidos().size()) { const auto& x = sonidos()[(size_t) i]; std::array<float, kAjustes> a {}; a[aTipo] = (float) x.tipo; for (size_t k = 0; k < 13; ++k) a[k + 1] = x.v[k]; for (size_t k = 0; k < 5; ++k) a[(size_t) aCuerpo + k] = x.x[k]; for (int k = 0; k < kDetalles; ++k) a[(size_t) (aDetalle + k)] = x.detalle (k); motor.tocar (kPads, a, 0.9f, bpm, corte, nullptr); }
         for (int g = 0; g <= cuantos; ++g)
         {
             const int hasta = g < cuantos ? golpes[(size_t) g].en : n;

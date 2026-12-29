@@ -14,7 +14,10 @@ constexpr int kPads = 8, kPatrones = 8, kPasos = 32;
 constexpr int kNotaPad = 36, kNotaPatron = 60; // C1 en adelante: sonidos. C3 en adelante: patrones
 
 enum Tipo { tKick, tCaja, tClap, tHat, tHatAbierto, tTom, tSubida, tBajada, tSample, kTipos };
-enum Ajuste { aTipo, aTono, aCaida, aGolpe, aTiempoGolpe, aAtaque, aRuido, aBrillo, aSat, aParalela, aReverb, aVol, aPan, aLargo, aCuerpo, aAguante, aClicTono, aMadera, aSinGrave, aNivel, kAjustes };
+enum Ajuste { aTipo, aTono, aCaida, aGolpe, aTiempoGolpe, aAtaque, aRuido, aBrillo, aSat, aParalela, aReverb, aVol, aPan, aLargo, aCuerpo, aAguante, aClicTono, aMadera, aSinGrave, aNivel,
+    // Modo detallado: cada capa del golpe con sus propias perillas
+    aDetalle, aOctava, aGolpe2, aTGolpe2, aForma, aNTono, aArm2, aNArm2, aArm3, aNArm3, aCaeArm, aGraveRuido, aResRuido, aCaeRuido, aCierre, aFormaRuido, aMetal, aGolpes, aEntre, aCola, aCaeCola, aBrilloCola, aLargoClic, aEq, aEqHz, aSube, aPulso, aHondo, kAjustes };
+constexpr int kDetalles = kAjustes - aDetalle;
 enum General { gTempo, gSwing, gReverb, gCorte, gModo, gVol, kGenerales };
 
 struct Def { const char* id; const char* nombre; float min, max, def, centro; };
@@ -39,6 +42,34 @@ inline const Def kDefs[kAjustes] {
     { "madera", "Golpe seco", 0, 100, 0, 0 },
     { "singrave", "Quitar grave", 20, 400, 20, 90 },
     { "nivel", "Volumen de la pista", -40, 6, 0, -8 }, // no lo tocan los sonidos ni los kits
+    { "detalle", "Detallado", 0, 1, 0, 0 },
+    { "octava", "Octava", -2, 5, 0, 0 },
+    { "golpe2", "Golpe lento", -100, 100, 0, 0 },
+    { "tgolpe2", "Tiempo lento", 10, 800, 120, 120 },
+    { "forma", "Forma", 0, 100, 0, 0 },
+    { "ntono", "Nivel del tono", 0, 100, 100, 0 },
+    { "arm2", "Tono 2", 0.5f, 12, 2, 2.5f },
+    { "narm2", "Nivel tono 2", 0, 100, 0, 0 },
+    { "arm3", "Tono 3", 0.5f, 16, 3, 3 },
+    { "narm3", "Nivel tono 3", 0, 100, 0, 0 },
+    { "caearm", "Caída tonos 2 y 3", 0.01f, 4, 0.2f, 0.2f },
+    { "graveruido", "Ruido desde", 20, 12000, 200, 500 },
+    { "resruido", "Resonancia", 0, 100, 0, 0 },
+    { "caeruido", "Caída ruido", 0.005f, 4, 0.15f, 0.15f },
+    { "cierre", "Se apaga", 0, 100, 0, 0 },
+    { "formaruido", "Corte ruido", 0, 100, 0, 0 },
+    { "metal", "Metal", 0, 100, 0, 0 },
+    { "golpes", "Palmadas", 1, 8, 1, 0 },
+    { "entre", "Entre palmadas", 2, 60, 10, 11 },
+    { "cola", "Cola", 0, 100, 0, 0 },
+    { "caecola", "Caída cola", 0.02f, 6, 0.5f, 0.35f },
+    { "brillocola", "Brillo cola", 200, 16000, 6000, 1800 },
+    { "largoclic", "Largo del clic", 1, 60, 5, 8 },
+    { "eq", "Realce", -18, 18, 0, 0 },
+    { "eqhz", "Tono del realce", 60, 14000, 1000, 900 },
+    { "sube", "Entrada suave", 0, 200, 0, 40 },
+    { "pulso", "Pulsos por compás", 0, 16, 0, 0 }, // solo en subidas y bajadas
+    { "hondo", "Fuerza del pulso", 0, 100, 0, 0 },
 };
 inline const Def kGen[kGenerales] {
     { "tempo", "Tempo", 60, 200, 120, 0 },
@@ -82,6 +113,9 @@ struct Voz
     float seco = 1, secoK = 0, faseSeco = 0; int aguanta = 0;
     std::array<float, 6> metal {}; Filtro f1, f2, f3; std::shared_ptr<Muestra> muestra; double pos = 0;
     juce::Random azar { 7 };
+    // Modo detallado
+    bool detalle = false; Filtro alto, bajo, cola, click, realce; int golpeN = 0, desde = 0, entre = 1; double p1 = 0, p2 = 0, p3 = 0;
+    float eTono = 1, eArm = 1, eRuido = 1, eCola = 1, eClic = 1, g1 = 1, g2 = 1, entra = 1, inc = 0, kTono = 0, kArm = 0, kRuido = 0, kCorta = 0, kCola = 0, kClic = 0, k1 = 0, k2 = 0, kEntra = 0, ganEq = 0;
 
     static float baja (double sr, float s) { return std::exp (-6.9f / (juce::jmax (0.001f, s) * (float) sr)); }
 
@@ -97,11 +131,77 @@ struct Voz
         const bool conCuerpo = tipo == tKick || tipo == tTom || tipo == tCaja; aguanta = conCuerpo ? (int) (v[aAguante] * 0.001f * (float) sr) : 0;
         const float seg = esBarrido (tipo) ? (float) (kCompases[(int) v[aLargo]] * 240.0 / bpm) : v[aCaida] * 1.2f + 0.05f + (float) aguanta / (float) sr;
         total = (int) (seg * sr);
+        detalle = v[aDetalle] > 0.5f && tipo != tSample; if (detalle) { if (esBarrido (tipo)) prepararBarrido (sr); else prepararDetalle (sr); return; }
         if (tipo == tSample) total = muestra != nullptr ? (int) juce::jmin ((double) seg * sr, muestra->audio.getNumSamples() * sr / muestra->sr / razon()) : 0;
         if (tipo == tHat || tipo == tHatAbierto) f1.poner (sr, juce::jlimit (3000.f, 12000.f, v[aBrillo]), 0.8f);
         else if (tipo == tClap) f1.poner (sr, juce::jlimit (500.f, 5000.f, v[aBrillo] * 0.4f), 1.4f);
         else f1.poner (sr, v[aBrillo], 0.7f);
         f2.poner (sr, tipo == tCaja ? 700.f : tipo == tKick || tipo == tTom ? v[aClicTono] : 1500.f, 0.7f);
+    }
+    static float base (int tipo) { return tipo == tKick ? 48.f : tipo == tTom ? 110.f : tipo == tCaja || tipo == tClap ? 185.f : 328.f; }
+    static float baja2 (double sr, float s) { return std::exp (-6.9f / (juce::jmax (0.0005f, s) * (float) sr)); }
+    void prepararDetalle (double sr)
+    {
+        const float ms = 0.001f * (float) sr, q = 0.7f + v[aResRuido] * 0.073f; const int n = juce::roundToInt (v[aGolpes]);
+        alto.poner (sr, v[aGraveRuido], q); bajo.poner (sr, v[aBrillo], q); cola.poner (sr, v[aBrilloCola], 0.6f); click.poner (sr, v[aClicTono], 0.7f); realce.poner (sr, v[aEqHz], 1.1f); for (auto* f : { &alto, &bajo, &cola, &click, &realce }) f->limpiar();
+        golpeN = desde = 0; p1 = p2 = p3 = 0; eTono = eArm = eRuido = eCola = eClic = g1 = g2 = entra = 1; entre = juce::jmax (1, juce::roundToInt (v[aEntre] * ms)); aguanta = (int) (v[aAguante] * ms);
+        kTono = baja2 (sr, v[aCaida]); kArm = baja2 (sr, v[aCaeArm]); kRuido = baja2 (sr, v[aCaeRuido]); kCorta = baja2 (sr, juce::jmin (v[aCaeRuido], v[aEntre] * 0.0016f)); kCola = baja2 (sr, v[aCaeCola]); kClic = baja2 (sr, v[aLargoClic] * 0.001f);
+        k1 = std::exp (-1.f / (v[aTiempoGolpe] * ms)); k2 = std::exp (-1.f / (v[aTGolpe2] * ms)); kEntra = v[aSube] > 0.01f ? std::exp (-3.f / (v[aSube] * ms)) : 0.f; ganEq = juce::Decibels::decibelsToGain (v[aEq]) - 1.f;
+        const float largo = juce::jmax (juce::jmax (v[aNTono] > 0.5f ? v[aCaida] + v[aAguante] * 0.001f : 0.f, juce::jmax (v[aNArm2], v[aNArm3]) > 0.5f ? v[aCaeArm] : 0.f, v[aRuido] > 0.5f ? v[aCaeRuido] + (float) (n - 1) * v[aEntre] * 0.001f : 0.f), v[aCola] > 0.5f ? v[aCaeCola] : 0.f, v[aAtaque] > 0.5f ? v[aLargoClic] * 0.001f : 0.f, 0.03f);
+        total = (int) ((0.02f + largo) * (float) sr);
+    }
+    // Tono con dos caidas de altura y dos tonos mas, ruido con sus dos filtros, cola, clic y golpe seco; luego la salida
+    float pasoDetallado (float sr)
+    {
+        const float dosPi = juce::MathConstants<float>::twoPi, w = azar.nextFloat() * 2.f - 1.f; float x = 0; auto fase01 = [] (double& p, float d) { p += d; p -= std::floor (p); return (float) p; };
+        const float nt = v[aNTono] * 0.01f, n2 = v[aNArm2] * 0.01f, n3 = v[aNArm3] * 0.01f, hz = base ((int) v[aTipo]) * std::exp2 (v[aTono] / 12.f + v[aOctava]);
+        if (nt > 0.004f || n2 > 0.004f || n3 > 0.004f)
+        {
+            if ((t & 7) == 0) inc = juce::jmin (0.45f, hz * std::exp2 (v[aGolpe] * 0.05f * g1 + v[aGolpe2] * 0.03f * g2) / sr);
+            float a = eTono; if (const float f = v[aForma] * 0.01f; f > 0) { const float l = t < aguanta ? 1.f : juce::jmax (0.f, 1.f - (float) (t - aguanta) / (v[aCaida] * sr)); a += f * (l * std::sqrt (l) - eTono); }
+            const float s = fase01 (p1, inc) * dosPi; float onda = std::sin (s); if (const float c = v[aCuerpo] * 0.01f; c > 0) onda += c * (std::tanh (onda * 3.5f) * 0.8f + 0.3f * std::sin (2 * s) - onda);
+            x += onda * a * nt; if (n2 > 0.004f) x += n2 * std::sin (dosPi * fase01 (p2, inc * v[aArm2])) * eArm; if (n3 > 0.004f) x += n3 * std::sin (dosPi * fase01 (p3, inc * v[aArm3])) * eArm;
+            if (t >= aguanta) eTono *= kTono; eArm *= kArm; g1 *= k1; g2 *= k2;
+        }
+        auto cuadrado = [] (float p) { return p * p * 0.0001f; };
+        if (const float n = cuadrado (v[aRuido]) * 4.f; n > 1e-4f)
+        {
+            float q = w; if (const float me = v[aMetal] * 0.01f; me > 0) { static const float razones[6] { 1.f, 1.482708f, 1.800292f, 2.546030f, 2.630297f, 3.896736f }; float m = 0; for (size_t i = 0; i < 6; ++i) { metal[i] += juce::jmin (0.45f, razones[i] * hz / sr); metal[i] -= std::floor (metal[i]); m += metal[i] < 0.5f ? 1.f : -1.f; } q = w * (1.f - me) + m * 0.28f * me; }
+            const int ultima_ = juce::roundToInt (v[aGolpes]) - 1; if (golpeN < ultima_ && t >= (golpeN + 1) * entre) { ++golpeN; eRuido = 1; desde = t; }
+            if (v[aCierre] > 0 && (t & 15) == 0) bajo.poner (sr, juce::jmax (60.f, v[aBrillo] * std::exp2 (-0.06f * v[aCierre] * (1.f - eRuido))), 0.7f + v[aResRuido] * 0.073f);
+            float a = eRuido; if (v[aFormaRuido] > 0 && golpeN == ultima_) { const float l = juce::jmax (0.f, 1.f - (float) (t - desde) / (v[aCaeRuido] * sr)); a += v[aFormaRuido] * 0.01f * (l * std::sqrt (l) - eRuido); }
+            x += bajo.paso (alto.paso (q).agudo).grave * n * a; eRuido *= golpeN < ultima_ ? kCorta : kRuido;
+        }
+        if (const float n = cuadrado (v[aCola]) * 4.f; n > 1e-4f) { x += cola.paso (w).grave * n * eCola; eCola *= kCola; }
+        if (const float n = cuadrado (v[aAtaque]) * 3.f; n > 1e-4f && eClic > 1e-4f) { x += click.paso (w).agudo * n * eClic; eClic *= kClic; }
+        if (const float n = cuadrado (v[aMadera]) * 1.5f; n > 1e-4f && seco > 5e-4f) { faseSeco += v[aClicTono] * (0.6f + 0.4f * seco) / sr; faseSeco -= std::floor (faseSeco); x += std::sin (dosPi * faseSeco) * seco * n; seco *= secoK; }
+        x *= juce::jmin (1.f, (float) (t + 1) / juce::jmax (1.f, 0.0003f * sr)); if (kEntra > 0) { entra *= kEntra; x *= 1.f - entra; }
+        if (v[aSat] > 0.1f) { const float s = v[aSat] * 0.01f, d = 1.f + s * s * 40.f; x = std::tanh (x * d) / std::tanh (juce::jmin (d, 1.f + s * 3.f)); }
+        if (v[aSinGrave] > 21.f) x = f3.paso (x).agudo;
+        if (ganEq != 0) x += ganEq * realce.k * realce.paso (x).banda;
+        if (v[aParalela] > 0.1f) { const float n = std::abs (x); env += (n - env) * (n > env ? 1.f - std::exp (-1.f / (0.001f * sr)) : 1.f - std::exp (-1.f / (0.09f * sr))); x += x * (env > 0.05f ? std::pow (env / 0.05f, -0.88f) : 1.f) * 7.f * v[aParalela] * 0.01f; }
+        return x * juce::jmin (1.f, (float) (total - t) / (0.004f * sr));
+    }
+    void prepararBarrido (double sr)
+    {
+        for (auto* f : { &alto, &bajo, &realce }) f->limpiar(); realce.poner (sr, v[aEqHz], 1.1f); ganEq = juce::Decibels::decibelsToGain (v[aEq]) - 1.f; p1 = p2 = p3 = 0; inc = 0; eTono = 0;
+    }
+    // Ruido y dos tonos por dos filtros que se abren o se cierran, con pulso al compas
+    float barridoDetallado (float sr)
+    {
+        const float dosPi = juce::MathConstants<float>::twoPi, w = azar.nextFloat() * 2.f - 1.f; auto fase01 = [] (double& p, float d) { p += d; p -= std::floor (p); return (float) p; };
+        if ((t & 15) == 0)
+        {
+            const float avance = (float) t / (float) juce::jmax (1, total), u = (int) v[aTipo] == tBajada ? 1.f - avance : avance, q = 0.7f + v[aResRuido] * 0.073f;
+            bajo.poner (sr, v[aBrillo] * std::exp2 (-0.08f * v[aCierre] * (1.f - u)), q); alto.poner (sr, v[aGraveRuido] * std::exp2 (0.06f * v[aGolpe2] * (1.f - u)), q);
+            inc = juce::jmin (0.45f, 110.f * std::exp2 (v[aTono] / 12.f + v[aOctava] + u * 0.03f * v[aGolpe]) / sr); eTono = std::pow (u, 0.3f + v[aForma] * 0.04f);
+            if (v[aHondo] > 0 && v[aPulso] > 0.05f) { const float p = avance * kCompases[(int) v[aLargo]] * v[aPulso]; eTono *= 1.f - v[aHondo] * 0.01f * (p - std::floor (p)); }
+        }
+        const float c = v[aCuerpo] * 0.01f, a = fase01 (p1, inc), b = fase01 (p2, inc * 1.006f);
+        float x = w * v[aRuido] * v[aRuido] * 0.0004f + v[aNTono] * 0.01f * ((a + b - 1.f) * 0.7f * c + (1.f - c) * std::sin (dosPi * a)) + v[aNArm2] * 0.01f * std::sin (dosPi * fase01 (p3, inc * v[aArm2]));
+        x = bajo.paso (alto.paso (x).agudo).grave * eTono * juce::jmin (1.f, (float) t / (juce::jmax (4.f, v[aSube]) * 0.001f * sr), (float) (total - t) / (0.01f * sr));
+        if (v[aSat] > 0.1f) { const float s = v[aSat] * 0.01f, d = 1.f + s * s * 40.f; x = std::tanh (x * d) / std::tanh (juce::jmin (d, 1.f + s * 3.f)); }
+        return ganEq != 0 ? x + ganEq * realce.k * realce.paso (x).banda : x;
     }
     float razon() const { return std::exp2 (v[aTono] / 12.f); }
 
@@ -109,6 +209,7 @@ struct Voz
     float golpeSeco (float sr) { if (v[aMadera] < 0.1f || seco < 0.0005f) return 0; faseSeco += v[aClicTono] * (0.6f + 0.4f * seco) / sr; faseSeco -= std::floor (faseSeco); return std::sin (juce::MathConstants<float>::twoPi * faseSeco) * seco * v[aMadera] * 0.007f; }
     float paso (double srD)
     {
+        if (detalle) return salir (esBarrido ((int) v[aTipo]) ? barridoDetallado ((float) srD) : pasoDetallado ((float) srD), (float) srD);
         const float sr = (float) srD, r = juce::MathConstants<float>::twoPi, blanco = azar.nextFloat() * 2.f - 1.f, seg = (float) t / sr;
         const float mezcla = v[aRuido] * 0.01f, cl = v[aAtaque] * 0.01f, fuerza = v[aGolpe] * 0.01f;
         float x = 0;
@@ -182,6 +283,10 @@ struct Voz
             const float umbral = 0.05f, gan = env > umbral ? std::pow (env / umbral, -0.88f) : 1.f;
             x += x * gan * 7.f * v[aParalela] * 0.01f;
         }
+        return salir (x, sr);
+    }
+    float salir (float x, float sr)
+    {
         x *= vel * corte;
         if (corte < 1.f) corte *= std::exp (-1.f / (0.004f * sr));
         if (std::abs (resto) > 1.0e-5f) { x += resto; resto *= std::exp (-1.f / (0.0015f * sr)); } else resto = 0;
