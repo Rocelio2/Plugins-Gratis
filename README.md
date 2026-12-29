@@ -10,7 +10,7 @@ Haz canciones completas con los plugins de esta página: pistas, piano roll, rit
 
 El plugin para tu DAW es distinto: una biblioteca con los 529 sonidos de todos los instrumentos, que puedes buscar, escuchar y tocar en capas.
 
-**[Descargar Olimpo para PC](../../releases/download/olimpo-v2.4.0/Olimpo-2.4.0-PC.zip)** · [Descargar el plugin para tu DAW](../../releases/download/olimpo-v2.4.0/Olimpo-2.4.0-VST3.zip) · [Cómo se usa](Launcher#cómo-se-usa)
+**[Descargar Olimpo para PC](../../releases/download/olimpo-v2.5.0/Olimpo-2.5.0-PC.zip)** · [Descargar el plugin para tu DAW](../../releases/download/olimpo-v2.5.0/Olimpo-2.5.0-VST3.zip) · [Cómo se usa](Launcher#cómo-se-usa)
 
 [![Olimpo](Launcher/captura.png)](Launcher)
 
