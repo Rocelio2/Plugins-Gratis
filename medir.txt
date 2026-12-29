@@ -1,0 +1,125 @@
+EPOCA 0: afinacion 0.14 centesimas, aliasing con la rejilla en cero -81 dB
+EPOCA 1: afinacion 0.15 centesimas, aliasing con la rejilla en cero -81 dB
+EPOCA 2: afinacion 0.14 centesimas, aliasing con la rejilla en cero -81 dB
+EPOCA 3: afinacion 0.13 centesimas, aliasing con la rejilla en cero -81 dB
+EPOCA 4: afinacion 0.13 centesimas, aliasing con la rejilla en cero -81 dB
+EPOCA 5: afinacion 0.13 centesimas, aliasing con la rejilla en cero -81 dB
+EPOCA 6: afinacion 0.14 centesimas, aliasing con la rejilla en cero -81 dB
+EPOCA 7: afinacion 0.14 centesimas, aliasing con la rejilla en cero -81 dB
+PULSO 25%: armonicos 2, 3 y 4 a -2.4, -8.8 y -145.2 dB
+RUIDO METALICO: tono a 220.00 Hz (nota 220)
+REJILLA en la portatil 01: de -97 a -66 dB
+ARPEGIO: 0.041 0.046 0.040
+INSTRUMENTO 0: brillo 1046 Hz, volumen -19.6 dB
+INSTRUMENTO 1: brillo 961 Hz, volumen -19.5 dB
+INSTRUMENTO 2: brillo 1109 Hz, volumen -22.7 dB
+INSTRUMENTO 3: brillo 656 Hz, volumen -19.4 dB
+INSTRUMENTO 4: brillo 876 Hz, volumen -19.4 dB
+INSTRUMENTO 5: brillo 347 Hz, volumen -19.4 dB
+INSTRUMENTO 6: brillo 1647 Hz, volumen -19.3 dB
+INSTRUMENTO 7: brillo 1107 Hz, volumen -19.3 dB
+INSTRUMENTO 8: brillo 1174 Hz, volumen -18.7 dB
+INSTRUMENTO 9: brillo 716 Hz, volumen -19.4 dB
+INSTRUMENTO 10: brillo 922 Hz, volumen -19.5 dB
+INSTRUMENTO 11: brillo 651 Hz, volumen -19.4 dB
+INSTRUMENTO 12: brillo 571 Hz, volumen -19.4 dB
+INSTRUMENTO 13: brillo 847 Hz, volumen -19.4 dB
+INSTRUMENTO 14: brillo 952 Hz, volumen -19.6 dB
+INSTRUMENTO 15: brillo 1030 Hz, volumen -19.3 dB
+INSTRUMENTO 16: brillo 996 Hz, volumen -19.3 dB
+INSTRUMENTO 17: brillo 423 Hz, volumen -19.4 dB
+DESGASTE: segundo armonico +142.7 dB, 4.0 centesimas, continua -0.00012, al callar 0.0e+00
+NIVEL|0|Solo de demo|-0.2|0.25|brillo 2622
+NIVEL|1|Sierra filtrada|-0.4|0.24|brillo 1498
+NIVEL|2|Bajo de cinta|-0.3|0.33|brillo 959
+NIVEL|3|Bajo ácido 82|-1.1|0.37|brillo 786
+NIVEL|4|Acorde burbujeante|-0.2|0.24|brillo 1781
+NIVEL|5|Arpegio mayor filtrado|-0.3|0.28|brillo 1214
+NIVEL|6|Batería de ordenador|-0.0|0.46|brillo 3206
+NIVEL|7|Héroe saltarín|-0.1|0.28|brillo 2439
+NIVEL|8|Flauta de leyenda|-0.3|0.26|brillo 2174
+NIVEL|9|Robot veloz|-0.2|0.29|brillo 2807
+NIVEL|10|Cazadora espacial|-0.3|0.32|brillo 2187
+NIVEL|11|Castillo gótico|-0.1|0.28|brillo 2885
+NIVEL|12|Fantasía de cristal|-0.1|0.30|brillo 2313
+NIVEL|13|Bajo en escalera|-0.3|0.24|brillo 1347
+NIVEL|14|Bajo en escalera corto|-1.7|0.35|brillo 1032
+NIVEL|15|Acorde en un canal|-0.1|0.26|brillo 1755
+NIVEL|16|Moneda|-0.1|0.31|brillo 2258
+NIVEL|17|Salto|-0.7|0.36|brillo 1918
+NIVEL|18|Batería de cartucho|-0.1|0.47|brillo 3653
+NIVEL|19|Ruido metálico|-0.1|0.23|brillo 3872
+NIVEL|20|Pueblo natal|-0.1|0.22|brillo 2426
+NIVEL|21|Ruta con hierba alta|-0.8|0.23|brillo 2345
+NIVEL|22|Combate salvaje|-0.3|0.27|brillo 2239
+NIVEL|23|Rival importante|-0.3|0.30|brillo 2465
+NIVEL|24|Torre encantada|-0.1|0.26|brillo 2941
+NIVEL|25|Centro de curación|-0.3|0.30|brillo 2328
+NIVEL|26|Bicicleta|-0.3|0.32|brillo 2167
+NIVEL|27|Grito de criatura|-0.2|0.31|brillo 2041
+NIVEL|28|Bajo de onda|-0.3|0.25|brillo 1936
+NIVEL|29|Bajo de onda marcado|-0.7|0.30|brillo 1832
+NIVEL|30|Nube saltarina|-0.2|0.31|brillo 1941
+NIVEL|31|Bloques que caen|-0.1|0.28|brillo 2128
+NIVEL|32|Isla del sueño|-0.2|0.21|brillo 3908
+NIVEL|33|Arpegio portátil|-0.3|0.29|brillo 1570
+NIVEL|34|Batería portátil|-0.2|0.50|brillo 3745
+NIVEL|35|Bajo veloz|-0.3|0.27|brillo 616
+NIVEL|36|Bajo de calle|-0.5|0.27|brillo 453
+NIVEL|37|Metal áspero|-0.2|0.24|brillo 706
+NIVEL|38|Solo de zona|-0.1|0.21|brillo 652
+NIVEL|39|Guitarra eléctrica FM|-0.0|0.17|brillo 1904
+NIVEL|40|Piano eléctrico FM|-0.6|0.28|brillo 885
+NIVEL|41|Campana FM|-0.1|0.25|brillo 988
+NIVEL|42|Órgano FM|-0.2|0.23|brillo 498
+NIVEL|43|Batería FM|-0.1|0.48|brillo 3135
+NIVEL|44|Cuerdas de reino|-0.2|0.26|brillo 1175
+NIVEL|45|Trompeta heroica|-0.5|0.29|brillo 845
+NIVEL|46|Coro de la torre|-0.3|0.29|brillo 1103
+NIVEL|47|Flauta del bosque|-0.1|0.23|brillo 1546
+NIVEL|48|Timbal lejano|-0.4|0.25|brillo 691
+NIVEL|49|Arpa de menú|-0.1|0.26|brillo 545
+NIVEL|50|Marimba de la selva|-0.4|0.31|brillo 785
+NIVEL|51|Bruma submarina|-0.1|0.29|brillo 578
+NIVEL|52|Bajo slap de carreras|-0.8|0.30|brillo 920
+NIVEL|53|Bajo redondo 16|-0.2|0.26|brillo 391
+NIVEL|54|Tambor y ocarina|-0.4|0.26|brillo 863
+NIVEL|55|Acordeón de pueblo|-0.2|0.26|brillo 1489
+NIVEL|56|Batería de 16 bits|-0.1|0.47|brillo 2357
+NIVEL|57|Cuerdas de la ciudad|-0.5|0.25|brillo 1246
+NIVEL|58|Coro del ángel|-0.1|0.28|brillo 1077
+NIVEL|59|Metales de batalla|-0.3|0.29|brillo 943
+NIVEL|60|Ocarina del templo|-0.2|0.23|brillo 966
+NIVEL|61|Piano de la mansión|-0.4|0.30|brillo 778
+NIVEL|62|Caja de música rota|-0.2|0.29|brillo 567
+NIVEL|63|Campanitas de estadio|-0.3|0.29|brillo 618
+NIVEL|64|Bajo slap en 3D|-0.8|0.29|brillo 821
+NIVEL|65|Guitarra del desierto|-0.4|0.29|brillo 1074
+NIVEL|66|Batería de CD|-0.3|0.42|brillo 2796
+NIVEL|67|Trompetas del mar|-0.4|0.26|brillo 998
+NIVEL|68|Metales de combate|-0.1|0.25|brillo 1130
+NIVEL|69|Cuerdas de la ruta|-0.3|0.24|brillo 1159
+NIVEL|70|Pulso con orquesta|-0.1|0.28|brillo 1644
+NIVEL|71|Piano del pueblo|-0.3|0.28|brillo 837
+NIVEL|72|Marimba de la playa|-0.4|0.30|brillo 783
+NIVEL|73|Bajo slap portátil|-0.8|0.28|brillo 867
+NIVEL|74|Flauta de reinos|-0.3|0.22|brillo 1191
+NIVEL|75|Pizzicato de misterio|-0.7|0.31|brillo 1048
+NIVEL|76|Batería de 8 bits con grano|-0.1|0.50|brillo 2794
+NIVEL|77|Nieve del norte|-0.2|0.30|brillo 462
+NIVEL|78|Lago legendario|-0.1|0.29|brillo 1177
+NIVEL|79|Combate de campeona|-0.3|0.30|brillo 879
+NIVEL|80|Sinte de la gran ciudad|-0.2|0.22|brillo 2286
+NIVEL|81|Acordeón de otoño|-0.2|0.24|brillo 1210
+NIVEL|82|Guitarra de la hoguera|-0.5|0.29|brillo 1064
+NIVEL|83|Bajo de dos pantallas|-0.2|0.27|brillo 393
+NIVEL|84|Piano eléctrico de menú|-0.2|0.27|brillo 750
+NIVEL|85|Cuerdas de aventura|-0.5|0.24|brillo 1211
+NIVEL|86|Batería de dos pantallas|-0.1|0.45|brillo 3217
+PRESETS: 87, fuera de nivel 1
+  >>> FALLA: nivel de los presets
+RESISTENCIA: bien, pico 0.94
+CPU 8 voces, src 0 layer 1: 0.9 % de un nucleo
+CPU 8 voces, src 3 alg 5: 4.0 % de un nucleo
+CPU 8 voces, src 4 inst 2 layer 1 echo 0.5 room 0.5 cut 4000: 1.1 % de un nucleo
+HAY 1 FALLOS
