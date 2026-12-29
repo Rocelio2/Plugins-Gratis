@@ -149,7 +149,7 @@ inline float satura (float x, float d) { const float u = x * d + 0.22f; return u
 
 struct Voice
 {
-    Vco o1, o2;
+    Vco o1, o2, g1, g2; // g1 y g2: la copia floja de cada oscilador, un poco desafinada
     Envelope e1, e2;
     Filter f;
     Noise n;
@@ -276,7 +276,7 @@ public:
     Voice voice[kVoices];
 
 private:
-    float grave[2] {};
+    float grave[2] {}; static constexpr float kCopia = 0.32f; // -10 dB
     // Devuelve los graves que se come la saturacion, y un poco mas
     float salida (float x, int c) { grave[c] += (x - grave[c]) * 6.2831853f * 140.f / fs; return x + 0.95f * grave[c]; }
     static const int kTaps = 63;
@@ -320,6 +320,7 @@ private:
         if (! v.active)
         {
             v.o1.phase = 0.5 + 0.499 * v.n.next(); v.o2.phase = 0.5 + 0.499 * v.n.next();
+            v.g1.phase = 0.5 + 0.499 * v.n.next(); v.g2.phase = 0.5 + 0.499 * v.n.next(); v.g1.high = v.g1.phase < 0.5; v.g2.high = v.g2.phase < 0.5;
             v.o1.high = v.o1.phase < 0.5; v.o2.high = v.o2.phase < 0.5;
             v.count = 0; v.continua = 0;
         }
@@ -434,7 +435,7 @@ private:
     void render (Voice& v, bool slow, float* l, float* r)
     {
         const float* q = now[v.part];
-        const float var = global[variation], varT = analogico ? 2.8f * var : var;
+        const float var = global[variation], varT = analogico ? 3.1f * var : var;
         if (slow || v.count == 0)
         {
             const float follow1 = q[key1] > 0.5f ? std::exp2 ((60.f - (float) v.note) / 24.f) : 1.f, follow2 = q[key2] > 0.5f ? std::exp2 ((60.f - (float) v.note) / 24.f) : 1.f;
@@ -484,13 +485,20 @@ private:
         static const int type1[] = { Vco::triangle, Vco::saw, Vco::pulse, Vco::pulse }, type2[] = { Vco::sine, Vco::saw, Vco::pulse, Vco::noise };
 
         v.o1.curva = analogico ? 0.25f + 0.1f * v.offTune2 : 0.f; v.o2.curva = analogico ? 0.25f + 0.1f * v.offTune1 : 0.f; v.o1.tiembla = v.o2.tiembla = analogico ? 0.001f : 0.f;
+        // Una copia muy floja da cuerpo. No la llevan el ruido, el VCO-2 lento ni los sonidos que ya usan Unison; en los graves es la mitad, para que no bailen
+        const float copia = (v.note < 48 ? 0.5f : 1.f) * kCopia, juntos = 1.f / (1.f + 0.5f * copia * copia); const bool doble = analogico && q[assign] != 1.f, dos1 = doble && m1 > 0.001f, dos2 = doble && m2 > 0.001f && w2 != 3 && q[low2] < 0.5f;
+        const float inG1 = inc1 * pot2 ((-0.035f + varT * 0.03f * (v.offTune2 - v.drift)) / 12.f), inG2 = inc2 * pot2 ((0.035f + varT * 0.03f * (v.offTune1 + v.drift)) / 12.f);
+        v.g1.curva = v.o2.curva; v.g2.curva = v.o1.curva; v.g1.tiembla = v.g2.tiembla = v.o1.tiembla;
         const float quita = 6.2831853f * 12.f / fsv; // la saturacion deja continua: se quita antes del volumen de la nota, o daria un golpe al empezar
         const float ancho = analogico ? 0.01f : 0.f; // ningun pulso queda exacto
         for (int i = 0; i < over; ++i)
         {
-            const float a = v.o1.tick (type1[w1], xm > 1e-5f ? inc1 * pot2 (xm * v.last2) : inc1, (w1 == 3 ? 0.5f : pw) + ancho * v.offTune1, -1.f, v.n);
-            const float b = v.o2.tick (type2[w2], inc2, pw + ancho * v.offTune2, synced ? v.o1.wrapAgo : -1.f, v.n);
+            const float cruz = xm > 1e-5f ? pot2 (xm * v.last2) : 1.f;
+            float a = v.o1.tick (type1[w1], inc1 * cruz, (w1 == 3 ? 0.5f : pw) + ancho * v.offTune1, -1.f, v.n);
+            float b = v.o2.tick (type2[w2], inc2, pw + ancho * v.offTune2, synced ? v.o1.wrapAgo : -1.f, v.n);
             v.last2 = b;
+            if (dos1) a = (a + copia * v.g1.tick (type1[w1], inG1 * cruz, (w1 == 3 ? 0.5f : pw) + ancho * v.offTune2, -1.f, v.n)) * juntos;
+            if (dos2) b = (b + copia * v.g2.tick (type2[w2], inG2, pw + ancho * v.offTune1, synced ? v.o1.wrapAgo : -1.f, v.n)) * juntos;
             float x = (a * m1 + b * m2) * 0.3f; if (analogico) x = satura (x, 2.5f) * 0.4f; x = v.f.highpass (x, hg);
             x = v.f.tick (x, cg, k, twelve);
             if (analogico) { x = satura (x, 4.75f) * 0.27f; v.continua += (x - v.continua) * quita; x -= v.continua; } else x *= satRatio (0.6f * x);
