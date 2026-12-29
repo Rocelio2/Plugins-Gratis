@@ -177,8 +177,8 @@ struct Cargador
         }
         else
         {
-            auto f = instalador::paquete (carpeta, prod.nombre);
-            if (! instalador::esNuestro (f, prod)) f = instalador::paquete (carpeta, prod.antes);
+            const auto suya = instalador::sitio (carpeta, prod); auto f = instalador::paquete (suya, prod.nombre);
+            if (! instalador::esNuestro (f, prod)) f = instalador::paquete (suya, prod.antes);
             if (! instalador::esNuestro (f, prod)) { error = prod.nombre + tx (" no está instalado. Descárgalo en la pestaña Plugins."); return u; }
             juce::OwnedArray<juce::PluginDescription> d; formatos.getFormat (0)->findAllTypesForFile (d, f.getFullPathName());
             if (d.isEmpty()) { error = "No se pudo abrir " + prod.nombre + "."; return u; }

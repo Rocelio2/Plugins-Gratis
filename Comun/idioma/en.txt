@@ -4059,6 +4059,20 @@ Que suene como tocado a mano: separa un poco las notas de cada acorde y cambia s
 Biblioteca de sonidos	Sound library
 Todos los sonidos de Olimpo en una pista: varios instrumentos a la vez, con sus efectos.	All the Olimpo sounds on one track: several instruments at once, with their effects.
 ARPEGIADOR	ARPEGGIATOR
+Clic: abrirlo. La x lo quita, y Ctrl+Z lo devuelve. Clic derecho: más opciones	Click: open it. The x removes it, and Ctrl+Z brings it back. Right-click: more options
+Imán: los clips se pegan a las divisiones. Apágalo para moverlos libres	Snap: clips stick to the divisions. Turn it off to move them freely
+Tijera: haz clic en un clip para partirlo justo ahí	Scissors: click a clip to split it right there
+Alejar. También con Ctrl + rueda, o con la rueda sobre los números	Zoom out. Also with Ctrl + wheel, or the wheel over the numbers
+Acercar. También con Ctrl + rueda, o con la rueda sobre los números	Zoom in. Also with Ctrl + wheel, or the wheel over the numbers
+Ahí no se puede partir: el corte tiene que caer dentro del clip.	It can't be split there: the cut has to fall inside the clip.
+Partir aquí	Split here
+Un compás hacia atrás. Mantenlo pulsado para seguir	One bar back. Hold it to keep going
+Un compás hacia delante. Mantenlo pulsado para seguir	One bar forward. Hold it to keep going
+Arrastra un cuadro para elegir varios clips. Rueda: moverse. Ctrl + rueda, o la rueda sobre los números: acercar. Clic derecho: más opciones.	Drag a box to select several clips. Wheel: move around. Ctrl + wheel, or the wheel over the numbers: zoom. Right-click: more options.
+Buscar en todas tus carpetas	Search all your folders
+Cerrar todas	Close all
+Cierra las carpetas abiertas	Closes the open folders
+Clic: abrirla o cerrarla. La estrella la deja siempre a mano, arriba del todo	Click: open or close it. The star always keeps it handy, in the main list
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar

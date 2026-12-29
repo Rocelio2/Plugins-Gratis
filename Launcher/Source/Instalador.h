@@ -20,8 +20,15 @@ inline juce::String versionDe (const juce::File& vst)
 }
 
 struct Instalado { juce::String version; bool nombreViejo = false; };
-inline Instalado mirar (const juce::File& carpeta, const Producto& p)
+// Los plugins pueden estar sueltos en la carpeta VST3 o juntos en su carpeta Olimpo. Si ya esta suelto, sigue suelto; si no, va a la carpeta Olimpo cuando exista
+inline juce::File sitio (const juce::File& raiz, const Producto& p)
 {
+    if (const auto d = raiz.getChildFile ("Olimpo"); d.isDirectory() && ! esNuestro (paquete (raiz, p.nombre), p) && ! (p.antes.isNotEmpty() && esNuestro (paquete (raiz, p.antes), p))) return d;
+    return raiz;
+}
+inline Instalado mirar (const juce::File& raiz, const Producto& p)
+{
+    const auto carpeta = sitio (raiz, p);
     if (const auto v = paquete (carpeta, p.nombre); esNuestro (v, p)) return { versionDe (v), false };
     if (const auto v = paquete (carpeta, p.antes); p.antes.isNotEmpty() && esNuestro (v, p)) return { versionDe (v), true };
     return {};
@@ -63,8 +70,9 @@ struct Paso
     bool crear() const { return aqui.createDirectory().wasOk(); }
 };
 
-inline int instalar (const juce::File& carpeta, const Producto& p, const juce::MemoryBlock& datos)
+inline int instalar (const juce::File& raiz, const Producto& p, const juce::MemoryBlock& datos)
 {
+    const auto carpeta = sitio (raiz, p);
     const auto destino = paquete (carpeta, p.nombre), viejo = paquete (carpeta, p.antes);
     if (destino.exists() && ! esNuestro (destino, p)) return ajeno;
     Paso paso (carpeta);
@@ -87,8 +95,9 @@ inline int instalar (const juce::File& carpeta, const Producto& p, const juce::M
     return bien;
 }
 
-inline int quitar (const juce::File& carpeta, const Producto& p)
+inline int quitar (const juce::File& raiz, const Producto& p)
 {
+    const auto carpeta = sitio (raiz, p);
     for (auto& nombre : { p.nombre, p.antes })
         if (const auto v = paquete (carpeta, nombre); nombre.isNotEmpty() && esNuestro (v, p))
         {

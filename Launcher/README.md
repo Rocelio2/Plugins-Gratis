@@ -82,22 +82,25 @@ Si usaste el plugin con pistas, tu proyecto se abre con la vista de antes. El bo
 4. Pulsa la barra espaciadora o Enter para escuchar.
 5. Pulsa **Exportar**.
 
-En la barra del centro están play, grabar, el tempo, el compás, la escala del proyecto, el metrónomo y el bucle. En el tempo, pon el ratón sobre los enteros o sobre los decimales y gira la rueda: cambia solo esa parte.
+En la barra de abajo están play, grabar, los botones **<<** y **>>** para moverte por compases, el tempo, el compás, la escala del proyecto, el metrónomo y el bucle. En el tempo, pon el ratón sobre los enteros o sobre los decimales y gira la rueda: cambia solo esa parte.
 
 ### La ventana
 
 - A la derecha, **VST** tiene los instrumentos y efectos, y **Audios** busca tus sonidos: un clic los escucha y luego los arrastras a la canción.
-- Abajo está siempre el mixer. **Piano roll**, **Mixer**, **Audios** y **VST** muestran u ocultan cada panel.
-- Arrastra el botón de un panel fuera de Olimpo y se convierte en una ventana. Para devolverlo, ciérralo.
+- En **Audios**, cada carpeta se abre debajo de su nombre, y puedes tener varias abiertas a la vez.
+- El mixer y el piano roll comparten el sitio de abajo: al abrir uno se aparta el otro. **Piano roll**, **Mixer**, **Audios** y **VST** muestran u ocultan cada panel.
+- Arrastra el mixer o el piano roll por su título y se convierte en una ventana. Con **Audios** y **VST**, arrastra su botón. Para devolverlo, ciérralo.
 - **F11** pone la pantalla completa.
 
 ### La canción
 
 - Arrastra los clips para moverlos y su borde derecho para alargarlos. **Ctrl+C**, **Ctrl+X** y **Ctrl+V** copian, cortan y pegan; **Ctrl+D** duplica y **Supr** borra.
 - El clic derecho sobre un clip, una pista o un hueco muestra todo lo que puedes hacer ahí. También copia y pega pistas enteras.
-- **Ajuste** elige a qué se pegan los clips: compases, 1/2, 1/4, 1/8, 1/16 o tresillos.
+- Arrastra un cuadro desde un hueco para elegir varios clips, aunque estén en pistas distintas. **Ctrl** + clic suma o quita uno y **Ctrl+A** los elige todos. Se mueven, copian, duplican y borran juntos.
+- **Ajuste** elige las divisiones: compases, 1/2, 1/4, 1/8, 1/16 o tresillos. El **imán** hace que los clips se peguen a ellas, y la **tijera** parte un clip donde haces clic.
+- Cada pista muestra el nombre de su instrumento y sus efectos. Un clic los abre y la **x** los quita.
 - Arrastra sobre los números de arriba para marcar un bucle.
-- Muévete con las barras o con la rueda. **Ctrl** + rueda acerca o aleja; **Mayús** + rueda va hacia los lados.
+- Muévete con las barras o con la rueda. **Ctrl** + rueda, la rueda sobre los números o los botones **−** y **+** acercan o alejan, también en el piano roll; **Mayús** + rueda va hacia los lados.
 - En el menú de un audio, **Trocear con Dioniso** lo corta en trozos que puedes tocar.
 
 ### Mixer
