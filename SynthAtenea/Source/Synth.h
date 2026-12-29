@@ -7,7 +7,7 @@ namespace ss
 {
 struct Voice
 {
-    Osc o[3];
+    Osc o[3], doble[2];                     // doble: la copia floja que da cuerpo
     Ladder ladder;
     Ota ota;
     Envelope e1, e2;
@@ -21,7 +21,7 @@ struct Voice
     uint32_t born = 0;
     float pitch = 60, vel = 1, unison = 0, time = 0;
     float offTune[3] {}, offCut = 0, offTime = 0, drift = 0, driftTo = 0, pan = 0;
-    float inc[3] {}, g = 0, pw[2] { 0.5f, 0.5f }, amp = 0, last = 0, hiss = 0;
+    float inc[3] {}, g = 0, pw[2] { 0.5f, 0.5f }, amp = 0, last = 0, hiss = 0, continua = 0;
 };
 
 class Engine
@@ -30,6 +30,7 @@ public:
     static const int kVoices = 16, kChunk = 16;
     float target[kModels][kMost] {}, now[kModels][kMost] {}, global[kGlobal] {};
     Voice voice[kVoices];
+    bool analogico = true; // ondas y mezcla imperfectas, como las de un aparato. Las pruebas lo apagan para medir el motor limpio
 
     Engine()
     {
@@ -102,9 +103,10 @@ public:
         {
             v.active = v.used = false; v.fresh = true; v.e1 = v.e2 = {}; v.ladder = {}; v.ota = {}; v.last = v.hiss = v.amp = 0; v.back[0] = v.back[1] = 0;
             for (auto& o : v.o) o = {};
+            for (auto& o : v.doble) o = {};
             for (auto& o : v.op) o = {};
         }
-        hp = dc[0] = dc[1] = 0;
+        hp = dc[0] = dc[1] = grave[0] = grave[1] = 0;
     }
 
     void render (float* l, float* r, int n) { while (n > 0) { const int m = std::min (n, kChunk); chunk (l, r, m); l += m; r += m; n -= m; } }
@@ -128,7 +130,8 @@ private:
     Halver halver;
     PolyChorus chorus;
     Noise rnd;
-    float lfoPhase = 0, lfoRandom = 0, lfo = 0, lfoTime = 0, hp = 0, hpHz = 100, hpMix = 0, dc[2] {};
+    float lfoPhase = 0, lfoRandom = 0, lfo = 0, lfoTime = 0, hp = 0, hpHz = 100, hpMix = 0, dc[2] {}, grave[2] {};
+    static constexpr float kCopia = 0.32f; // -10 dB
     float opLog[6] {}, opHz[6] {};
 
     int wanted() const { return std::min (kModels - 1, std::max (0, (int) (global[gModel] + 0.5f))); }
@@ -148,7 +151,9 @@ private:
         {
             v.fresh = true;
             for (auto& o : v.o) { o = {}; o.start (0.5f + 0.499f * v.n.next()); }
-            v.ladder = {}; v.ota = {}; v.last = v.hiss = 0; v.back[0] = v.back[1] = 0;
+            for (auto& o : v.doble) { o = {}; o.start (0.5f + 0.499f * v.n.next()); }
+            for (auto* o : { &v.o[0], &v.o[1], &v.o[2], &v.doble[0], &v.doble[1] }) { v.n.next(); o->azar.s = v.n.s; }
+            v.ladder = {}; v.ota = {}; v.last = v.hiss = v.continua = 0; v.back[0] = v.back[1] = 0;
             for (auto& o : v.op) { const uint32_t keep = o.phase; o = {}; o.phase = target[fm][dSync] > 0.5f ? 0u : keep; }
         }
         if (! (glides() && v.used)) v.pitch = (float) note;
@@ -216,11 +221,13 @@ private:
         silence = any ? 0 : std::min (silence + n, 1 << 24);
         const float gain0 = gain * fade0;
         gain += (goalGain() - gain) * slew;
-        if (silence > (int) (0.05f * fs) && std::abs (dc[0]) + std::abs (dc[1]) < 1e-5f) { std::fill (l, l + n, 0.f); std::fill (r, r + n, 0.f); return; }
+        if (silence > (int) (0.05f * fs) && std::abs (dc[0]) + std::abs (dc[1]) < 1e-5f) { grave[0] = grave[1] = 0; std::fill (l, l + n, 0.f); std::fill (r, r + n, 0.f); return; }
 
         if (over == 1) { std::copy (bl, bl + n, l); std::copy (br, br + n, r); }
         else for (int i = 0; i < n; ++i) { halver.push (bl[2 * i], br[2 * i]); halver.push (bl[2 * i + 1], br[2 * i + 1]); halver.pull (l[i], r[i]); }
         if (model == poly) polyBus (l, r, n, slew);
+        // Devuelve los graves que se come la saturacion, y un poco mas
+        if (analogico && model != fm) { const float kg = 6.2831853f * 140.f / fs; for (int i = 0; i < n; ++i) { grave[0] += kg * (l[i] - grave[0]); grave[1] += kg * (r[i] - grave[1]); l[i] += 0.95f * grave[0]; r[i] += 0.95f * grave[1]; } }
         const float kd = 25.f / fs, step = (gain * fade - gain0) / (float) n;
         for (int i = 0; i < n; ++i)
         {
@@ -274,6 +281,11 @@ private:
     float basePitch (const Voice& v) const { return v.pitch + 0.01f * global[gTune] + bender * global[gBend] + v.unison; }
     float hzToInc (float semis) const { return 440.f / fsv * pow2 ((semis - 69.f) / 12.f); }
     float cutToG (float octaves) const { return tanFast (3.14159265f * std::min (std::min (21000.f, 0.42f * fsv), std::max (10.f, 10.f * pow2 (octaves))) / fsv); }
+    // El caracter de los tres analogicos (el FM era digital: solo lleva una saturacion suave a la salida)
+    void envejecer (Voice& v) const { for (int i = 0; i < 3; ++i) { v.o[i].curva = analogico ? 0.25f + 0.1f * v.offTune[2 - i] : 0.f; v.o[i].tiembla = analogico ? 0.001f : 0.f; } for (int i = 0; i < 2; ++i) { v.doble[i].curva = v.o[1 - i].curva; v.doble[i].tiembla = v.o[0].tiembla; } }
+    float abrir (float octavas, float resonancia) const { return analogico ? octavas + 0.8f * (1.f - resonancia) * clamp01 ((octavas - 3.f) / 3.f) : octavas; } // mas abierto, salvo donde el sonido es oscuro o silba a proposito
+    float calor (Voice& v, float x, float d, float nivel) const { x = satura (x, d) * nivel; v.continua += (x - v.continua) * 6.2831853f * 12.f / fsv; return x - v.continua; }
+    float copia (const Voice& v) const { return analogico && ! oneNote() ? (v.note < 48 ? 0.5f : 1.f) * kCopia : 0.f; } // en los graves la mitad; en Unison o Solo, ninguna
     float touch (const Voice& v) const { return 1.f - global[gVel] * (1.f - v.vel); }
     // Rampas de un tramo: valor inicial y paso por submuestra
     struct Ramp { float v, d; Ramp (float a, float b, int n) : v (a), d ((b - a) / (float) n) {} float next() { return v += d; } };
@@ -286,12 +298,12 @@ private:
         float e2[kChunk];
         for (int i = 0; i < n; ++i) { v.e1.tick (q[mS1]); e2[i] = v.e2.tick (q[mS2]); }
         if (finished (v, v.e2.v)) return;
-        const float var = global[gVar] * 0.05f, base = basePitch (v);
+        const float var = global[gVar] * (analogico ? 0.12f : 0.05f), base = basePitch (v); envejecer (v);
         const bool follow3 = q[mK3] > 0.5f;
         const float want[3] = { hzToInc (base + octaveOf (q[mR1]) + var * (v.offTune[0] + v.drift)), hzToInc (base + octaveOf (q[mR2]) + q[mF2] + var * (v.offTune[1] - v.drift)),
                                 hzToInc ((follow3 ? base + var * v.offTune[2] : 60.f) + octaveOf (q[mR3]) + (follow3 ? 1.f : 3.f) * q[mF3]) };   // sin teclas, la perilla abarca mas, como en el original
         static const float follow[] = { 0.f, 0.3333f, 0.6667f, 1.f };
-        const float g1 = cutToG (11.f * q[mCut] + 5.f * q[mCon] * v.e1.v + follow[(int) q[mKey]] * (v.pitch - 60.f) / 12.f + 0.12f * global[gVar] * v.offCut);
+        const float g1 = cutToG (abrir (11.f * q[mCut] + 5.f * q[mCon] * v.e1.v + follow[(int) q[mKey]] * (v.pitch - 60.f) / 12.f + 0.12f * global[gVar] * v.offCut, q[mRes]));
         if (v.fresh) { for (int i = 0; i < 3; ++i) v.inc[i] = want[i]; v.g = g1; }
         const int m = n * over;
         Ramp i1 (v.inc[0], want[0], m), i2 (v.inc[1], want[1], m), i3 (v.inc[2], want[2], m), g (v.g, g1, m);
@@ -299,7 +311,7 @@ private:
         for (int i = 0; i < 3; ++i)
         {
             const int s = (int) q[i == 0 ? mW1 : i == 1 ? mW2 : mW3];
-            pw[i] = s == 4 ? 0.3f : s == 5 ? 0.14f : 0.5f;
+            pw[i] = s == 4 ? 0.3f : s == 5 ? 0.14f : 0.5f; if (analogico) pw[i] += 0.01f * v.offTune[i];
             if (s == 0) w[i].tri = 1.f; else if (s == 1) { if (i == 2) w[i].saw = -1.f; else { w[i].tri = 0.6f; w[i].saw = 0.4f; } } else if (s == 2) w[i].saw = 1.f; else w[i].pulse = 0.9f;
         }
         const float hand = clamp01 (q[mWheel] + wheel), depth = hand * hand;
@@ -315,10 +327,11 @@ private:
             const float a = v.o[0].tick (w[0], i1.next() * up, pw[0]), b = use2 ? v.o[1].tick (w[1], i2.next() * up, pw[1]) : 0.f;
             float x = 0.42f * (q[mV1] * a + q[mV2] * b + q[mV3] * c + q[mNoise] * hiss);
             if (feed > 1e-4f) x += feed * v.last;
+            if (analogico) x = satura (x, 1.6f) * 0.625f;
             const float y = v.ladder.tick (x, gg, k);
             const float amp = y * e2[i];
             v.last = amp * 2.f * satRatio (2.f * amp);
-            const float out = level * amp;
+            const float out = level * (analogico ? calor (v, y, 3.5f, 0.36f) * e2[i] : amp);
             l[j] += out; r[j] += out;
         }
         for (int i = 0; i < 3; ++i) v.inc[i] = want[i];
@@ -335,22 +348,24 @@ private:
         const float hand = clamp01 (q[jWheel] + wheel), deep = q[jLfo] * q[jLfo] * 4.f + hand * hand;
         const float raw = 1.f - 4.f * std::abs (lfoPhase - 0.5f);
         // Un solo oscilador por voz, contado por un reloj: no se desafina
-        const float want = hzToInc (basePitch (v) + 12.f * (q[jRange] - 1.f) + q[jLfo] * q[jLfo] * 4.f * lfo + (deep - q[jLfo] * q[jLfo] * 4.f) * raw * 0.6f);
+        envejecer (v); const float var = analogico ? 0.06f * global[gVar] : 0.f;
+        const float want = hzToInc (basePitch (v) + var * (v.offTune[0] + v.drift) + 12.f * (q[jRange] - 1.f) + q[jLfo] * q[jLfo] * 4.f * lfo + (deep - q[jLfo] * q[jLfo] * 4.f) * raw * 0.6f);
         const int src = (int) q[jPwmSrc];
         const float pw = 0.5f - 0.45f * q[jPwm] * (src == 1 ? 1.f : src == 0 ? 0.5f + 0.5f * lfo : v.e1.v);
-        const float g1 = cutToG (11.f * q[jCut] + (q[jPol] > 0.5f ? -10.f : 10.f) * q[jEnv] * v.e1.v + 3.5f * q[jLfoF] * q[jLfoF] * lfo + q[jKey] * (v.pitch - 60.f) / 12.f + 0.1f * global[gVar] * v.offCut);
+        const float g1 = cutToG (abrir (11.f * q[jCut] + (q[jPol] > 0.5f ? -10.f : 10.f) * q[jEnv] * v.e1.v + 3.5f * q[jLfoF] * q[jLfoF] * lfo + q[jKey] * (v.pitch - 60.f) / 12.f + 0.1f * global[gVar] * v.offCut, q[jRes]));
         if (v.fresh) { v.inc[0] = want; v.pw[0] = pw; v.g = g1; }
         const int m = n * over;
         Ramp inc (v.inc[0], want, m), wide (v.pw[0], pw, m), g (v.g, g1, m);
         Osc::Waves w; w.saw = q[jSaw] > 0.5f ? 0.9f : 0.f; w.pulse = q[jPulse] > 0.5f ? 0.75f : 0.f; w.sub = 0.85f * q[jSub];
+        Osc::Waves w2 = w; w2.sub = 0; const float cop = copia (v), aparte = pow2 ((0.045f + var * (v.offTune[1] - v.drift)) / 12.f); // el sub, solo en el principal: los graves no bailan
         const float k = 4.1f * q[jRes], tone = 1.f - std::exp (-31415.9f / fsv), noise = 1.3f * q[jNoise];
         const float level = 0.55f * touch (v) * (count() > 1 && oneNote() ? 0.4f : 1.f) * std::pow (10.f, 0.05f * q[jLev]);
         float gl, gr; sides (v, gl, gr); gl *= level; gr *= level;
         for (int i = 0, j = 0; i < n; ++i) for (int s = 0; s < over; ++s, ++j)
         {
-            float x = v.o[0].tick (w, inc.next(), wide.next());
+            const float paso = inc.next(), ancho = wide.next(); float x = v.o[0].tick (w, paso, ancho); if (cop > 0.f) x += cop * v.doble[0].tick (w2, paso * aparte, ancho);
             if (noise > 1e-4f) { v.hiss += tone * (v.n.next() - v.hiss); x += noise * v.hiss; }
-            const float y = v.ota.tick (0.32f * x, g.next(), k, 1.f, 0.35f) * amp[i];
+            const float y = (analogico ? calor (v, v.ota.tick (satura (0.32f * x, 2.5f) * 0.4f, g.next(), k, 1.f, 0.35f), 4.75f, 0.27f) : v.ota.tick (0.32f * x, g.next(), k, 1.f, 0.35f)) * amp[i];
             l[j] += gl * y; r[j] += gr * y;
         }
         v.inc[0] = want; v.pw[0] = pw; v.g = g1;
@@ -362,7 +377,7 @@ private:
         float e2[kChunk];
         for (int i = 0; i < n; ++i) { v.e1.tick (q[pS1]); e2[i] = v.e2.tick (q[pS2]); }
         if (finished (v, v.e2.v)) return;
-        const float var = 0.05f * global[gVar], base = basePitch (v), hand = clamp01 (q[pWheel] + wheel), wm = hand * hand * (lfo + q[pMix] * (v.n.pink() - lfo));
+        envejecer (v); const float var = (analogico ? 0.12f : 0.05f) * global[gVar], base = basePitch (v), hand = clamp01 (q[pWheel] + wheel), wm = hand * hand * (lfo + q[pMix] * (v.n.pink() - lfo));
         const float env = q[pxEnv] * q[pxEnv] * v.e1.v, osc = q[pxOsc] * q[pxOsc];
         const bool toA = q[pxFreq] > 0.5f, toPw = q[pxPw] > 0.5f, toCut = q[pxCut] > 0.5f, low = q[pLowB] > 0.5f, keyed = q[pKeyB] > 0.5f;
         const float incA = hzToInc (base + q[pTuneA] + (q[pwA] > 0.5f ? 7.f * wm : 0.f) + (toA ? 48.f * env : 0.f) + var * (v.offTune[0] + v.drift));
@@ -371,7 +386,7 @@ private:
         const float swing = q[pwPw] > 0.5f ? 0.45f * wm : 0.f;
         auto width = [] (float x) { return std::min (0.97f, std::max (0.03f, x)); };
         const float pwA = width (0.04f + 0.92f * q[pPwA] + swing + (toPw ? 0.45f * env : 0.f)), pwB = width (0.04f + 0.92f * q[pPwB] + swing);
-        const float g1 = cutToG (11.f * q[pCut] + 10.f * q[pEnv] * v.e1.v + (q[pwCut] > 0.5f ? 4.f * wm : 0.f) + (toCut ? 6.f * env : 0.f) + 0.5f * q[pKey] * (v.pitch - 60.f) / 12.f + 0.15f * global[gVar] * v.offCut);
+        const float g1 = cutToG (abrir (11.f * q[pCut] + 10.f * q[pEnv] * v.e1.v + (q[pwCut] > 0.5f ? 4.f * wm : 0.f) + (toCut ? 6.f * env : 0.f) + 0.5f * q[pKey] * (v.pitch - 60.f) / 12.f + 0.15f * global[gVar] * v.offCut, q[pRes]));
         if (v.fresh) { v.inc[0] = incA; v.inc[1] = incB; v.pw[0] = pwA; v.pw[1] = pwB; v.g = g1; }
         const int m = n * over;
         Ramp ia (v.inc[0], incA, m), ib (v.inc[1], incB, m), wa (v.pw[0], pwA, m), wb (v.pw[1], pwB, m), g (v.g, g1, m);
@@ -379,19 +394,20 @@ private:
         a.saw = q[pSawA] > 0.5f ? 0.9f : 0.f; a.pulse = q[pPulA] > 0.5f ? 0.75f : 0.f;
         b.saw = q[pSawB] > 0.5f ? 0.9f : 0.f; b.tri = q[pTriB] > 0.5f ? 1.f : 0.f; b.pulse = q[pPulB] > 0.5f ? 0.75f : 0.f;
         const bool cross = osc > 1e-6f && (toA || toPw || toCut), sync = q[pSync] > 0.5f, useB = cross || sync || q[pVb] > 1e-4f, old = q[pRev] < 0.5f;
+        const float cop = cross || sync ? 0.f : copia (v), copB = low || ! keyed ? 0.f : cop, bajaA = pow2 ((-0.035f + 0.4f * var * (v.offTune[2] - v.drift)) / 12.f), subeB = pow2 ((0.035f + 0.4f * var * (v.offTune[2] + v.drift)) / 12.f);
         const float fmA = toA ? 3.f * osc : 0.f, fmPw = toPw ? 0.45f * osc : 0.f, fmCut = toCut ? 4.f * osc : 0.f, top = tanFast (3.14159265f * 0.42f);
         const float k = (old ? 4.f : 4.1f) * q[pRes], drive = old ? 1.7f : 0.9f, keep = old ? 0.3f : 0.15f, noise = 0.7f * q[pNoise];
         const float level = 0.55f * touch (v) * (oneNote() ? 0.4f : 1.f) * std::pow (10.f, 0.05f * q[pLev]);
         float gl, gr; sides (v, gl, gr); gl *= level; gr *= level;
         for (int i = 0, j = 0; i < n; ++i) for (int s = 0; s < over; ++s, ++j)
         {
-            const float y = useB ? v.o[1].tick (b, ib.next(), wb.next()) : 0.f;
+            const float pasoB = ib.next(), anchoB = wb.next(); float y = useB ? v.o[1].tick (b, pasoB, anchoB) : 0.f; if (useB && copB > 0.f) y += copB * v.doble[1].tick (b, pasoB * subeB, anchoB);
             float inc = ia.next(), pw = wa.next(), gg = g.next();
             if (cross) { if (fmA > 0.f) inc *= pow2 (fmA * y); if (fmPw > 0.f) pw = width (pw + fmPw * y); if (fmCut > 0.f) gg = std::min (top, gg * pow2 (fmCut * y)); }
-            const float x = v.o[0].tick (a, inc, pw, sync ? v.o[1].wrapAgo : -1.f);
+            float x = v.o[0].tick (a, inc, pw, sync ? v.o[1].wrapAgo : -1.f); if (cop > 0.f) x += cop * v.doble[0].tick (a, inc * bajaA, pw);
             float in = q[pVa] * x + q[pVb] * y;
             if (noise > 1e-4f) in += noise * v.n.next();
-            const float out = v.ota.tick (0.32f * in, gg, k, drive, keep) * e2[i];
+            const float out = (analogico ? calor (v, v.ota.tick (satura (0.32f * in, 2.5f) * 0.4f, gg, k, drive, keep), 4.75f, 0.27f) : v.ota.tick (0.32f * in, gg, k, drive, keep)) * e2[i];
             l[j] += gl * out; r[j] += gr * out;
         }
         v.inc[0] = incA; v.inc[1] = incB; v.pw[0] = pwA; v.pw[1] = pwB; v.g = g1;
@@ -496,6 +512,7 @@ private:
         }
         const float level = 0.13f / std::sqrt ((float) carriers (alg)) * std::pow (10.f, 0.05f * q[dLev]);
         float gl, gr; sides (v, gl, gr); gl *= level; gr *= level;
+        if (analogico) { const float baja = 1.f / std::sqrt ((float) carriers (alg)); for (int j = 0; j < m; ++j) bus[0][j] = calor (v, bus[0][j] * baja, 0.9f, 1.2f / baja); }
         for (int j = 0; j < m; ++j) { l[j] += gl * bus[0][j]; r[j] += gr * bus[0][j]; }
     }
 };

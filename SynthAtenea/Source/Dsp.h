@@ -20,6 +20,8 @@ struct Noise
 };
 inline float satRatio (float x) { const float q = std::min (x * x, 40.f); return (27.f + q) / (27.f + 9.f * q); } // tanh(x)/x
 inline float softTop (float x) { const float a = std::abs (x); return a < 0.8f ? x : std::copysign (0.8f + 0.2f * std::tanh ((a - 0.8f) * 5.f), x); }
+// Saturacion algo distinta por arriba y por abajo: da armonicos pares e impares
+inline float satura (float x, float d) { const float u = x * d + 0.22f; return u * satRatio (u) - 0.21689513f; }
 inline float clamp01 (float x) { return std::min (1.f, std::max (0.f, x)); }
 // 2^x con menos de 0.01 centesimas de error
 inline float pow2 (float x)
@@ -41,6 +43,7 @@ struct Osc
     double phase = 0;
     bool high = true, low = false;
     float a = 0, b = 0, c = 0, d = 0, wrapAgo = -1;
+    float curva = 0, tiembla = 0, jit = 0; Noise azar; // rampa algo doblada, como la carga de un condensador, y ciclos que no duran todos lo mismo
 
     void start (float p) { phase = p; high = p < 0.5f; }
     static float ends (float u) { const float q = u * u; return q * q * (1.f / 24.f); }
@@ -53,7 +56,7 @@ struct Osc
     float naive (const Waves& w, float pw) const
     {
         const float p = (float) phase;
-        return w.tri * (p < 0.5f ? 4.f * p - 1.f : 3.f - 4.f * p) + w.saw * (1.f - 2.f * p) + w.pulse * ((high ? 2.f : 0.f) - 2.f * pw) + w.sub * (low ? 1.f : -1.f);
+        return w.tri * (p < 0.5f ? 4.f * p - 1.f : 3.f - 4.f * p) + w.saw * (1.f - 2.f * p + curva * (4.f * p * (1.f - p) - 0.6666667f)) + w.pulse * ((high ? 2.f : 0.f) - 2.f * pw) + w.sub * (low ? 1.f : -1.f);
     }
     void advance (const Waves& w, float inc, float pw, float len, float after)
     {
@@ -68,7 +71,7 @@ struct Osc
             wrapAgo = t;
             low = ! low; high = true;
             edge (2.f * (w.saw + w.pulse + (low ? w.sub : -w.sub)), t);
-            corner (8.f * inc * w.tri, t);
+            corner (8.f * inc * (w.tri + curva * w.saw), t);
             p1 -= 1.0;
             if (p1 >= pw) { high = false; edge (-2.f * w.pulse, ago (pw)); }
         }
@@ -76,18 +79,20 @@ struct Osc
     }
     float tick (const Waves& w, float inc, float pw, float syncAgo = -1.f)
     {
-        inc = std::min (0.45f, std::max (1e-7f, inc));
+        inc = std::min (0.45f, std::max (1e-7f, inc * (1.f + jit)));
         wrapAgo = -1;
         if (syncAgo >= 0.f)
         {
             advance (w, inc, pw, 1.f - syncAgo, syncAgo);
             const float before = naive (w, pw);
             if (phase >= 0.5) corner (8.f * inc * w.tri, syncAgo);
+            corner (8.f * inc * curva * w.saw * (float) phase, syncAgo);
             phase = 0; high = true;
             edge (naive (w, pw) - before, syncAgo);
             advance (w, inc, pw, syncAgo, 0.f);
         }
         else advance (w, inc, pw, 1.f, 0.f);
+        if (tiembla > 0.f && wrapAgo >= 0.f) jit = tiembla * azar.next();
         c += naive (w, pw);
         const float out = a;
         a = b; b = c; c = d; d = 0;

@@ -17,7 +17,7 @@ struct Rig
 {
     std::unique_ptr<Engine> e { new Engine };
     Track l, r; float fs;
-    Rig (int model, const char* text, float rate = FS) : fs (rate) { check (readValues (model, text, e->target[model]), text); init (model); }
+    Rig (int model, const char* text, float rate = FS) : fs (rate) { check (readValues (model, text, e->target[model]), text); e->analogico = false; init (model); }
     Rig (int model, int preset, float rate = FS) : fs (rate) { check (presetValues (model, preset, e->target[model]), presetName (model, preset)); init (model); }
     void init (int model) { e->global[gModel] = (float) model; e->global[gVar] = 0; e->global[gSpread] = 0; e->global[gVol] = 0; e->global[gVel] = 0; e->prepare (fs); }
     Rig& go (float seconds) { int n = (int) (seconds * fs); const size_t at = l.size(); l.resize (at + (size_t) n); r.resize (at + (size_t) n); e->render (l.data() + at, r.data() + at, n); return *this; }
@@ -233,7 +233,7 @@ int main()
     // --- Consumo
     for (int m = 0; m < kModels; ++m)
     {
-        Rig r (m, m == mini ? "v2 0.8 v3 0.8 noise 0.1 res 0.5 wheel 0.3 fmod 1" : m == poly ? "pulse 1 sub 0.5 noise 0.1 res 0.4 voices 1 s 1" : m == five ? "pula 1 pulb 1 xosc 0.4 xfreq 1 xcut 1 res 0.4 voices 1 s2 1" : "alg 5 fb 6");
+        Rig r (m, 0); r.e.reset (new Engine); r.e->analogico = true; readValues (m, m == mini ? "v2 0.8 v3 0.8 noise 0.1 res 0.5 wheel 0.3 fmod 1" : m == poly ? "pulse 1 sub 0.5 noise 0.1 res 0.4 voices 1 s 1" : m == five ? "pula 1 pulb 1 xosc 0.4 xfreq 1 xcut 1 res 0.4 voices 1 s2 1" : "alg 5 fb 6", r.e->target[m]); r.init (m);
         if (m == fm) for (int i = 0; i < 6; ++i) sineOp (r, i, 85);
         for (int i = 0; i < 16; ++i) r.on (40 + 3 * i);
         r.l.reserve (300000); r.r.reserve (300000); const auto t0 = std::chrono::steady_clock::now(); r.go (4.f);
