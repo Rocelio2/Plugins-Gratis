@@ -1,0 +1,22 @@
+name: Escuchar
+on: { push: { branches: [prueba-sonido] } }
+permissions: { contents: write }
+jobs:
+  audio:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          cmake -S RetroLoki/pruebas -B b -A x64 | Out-Null
+          $log = cmake --build b --config Release
+          if ($LASTEXITCODE -ne 0) { $log | Select-String 'error' | ForEach-Object { Write-Output "::error::$_" }; exit 1 }
+          mkdir audio | Out-Null
+          & ./b/Release/audio.exe; if ($LASTEXITCODE -ne 0) { exit 1 }
+          $r = & ./b/Release/medir.exe; $r | Out-File audio/medir.txt -Encoding utf8; Write-Output "::notice title=medir::codigo $LASTEXITCODE%0A$(($r | Select-String 'FALLA|ANALOGICO|CPU') -join '%0A')"; exit 0
+      - shell: bash
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          cd audio && git init -q -b vista-previa-sonido && git config user.name Zeus && git config user.email noreply@users.noreply.github.com
+          git add . && git commit -q -m "${{ github.sha }}" && git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" vista-previa-sonido

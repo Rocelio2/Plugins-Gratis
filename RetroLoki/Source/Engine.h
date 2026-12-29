@@ -417,7 +417,7 @@ private:
     // Una consola gastada: salida que satura mas por un lado, soplo, menos bits y, muy gastada, contactos sucios
     void wearOut (float* x, float w)
     {
-        const float heat = fromDb (now[pLev]) * (0.5f + 3.f * w), bias = 0.3f, rest0 = bias * satRatio (bias), mix = std::min (1.f, 3.f * w), rough = std::max (0.f, w - 0.4f) / 0.6f;
+        const bool drums = pick (pSrc) == srcDrums; const float heat = fromDb (now[pLev]) * (drums ? 0.5f + 3.f * w : 0.8f + 6.f * w) /* a la bateria, menos: perderia el golpe */, bias = 0.3f, rest0 = bias * satRatio (bias), mix = std::min (1.f, 3.f * w), rough = std::max (0.f, w - 0.4f) / 0.6f;
         if (rough > 0.f && --cutLeft < 0) { cutting = ! cutting && worn.next() > 0.2f; cutLeft = (int) (fs * (cutting ? 0.002f + 0.02f * rough * std::abs (worn.next()) : 0.02f + 0.6f * std::abs (worn.next()) / (0.2f + rough))); }
         contact += 0.02f * ((rough > 0.f && cutting ? 1.f - 0.9f * rough : 1.f) - contact);
         follow += 0.002f * (std::abs (x[0]) + std::abs (x[1]) - follow);
