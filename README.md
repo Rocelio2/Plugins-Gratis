@@ -8,9 +8,9 @@ Plugins de audio gratuitos y de código abierto, en formato VST3 para Windows. C
 
 Haz canciones completas con los plugins de esta página: pistas, piano roll, ritmos, mixer de 40 canales, automatizaciones, plantillas, grabación con sonidos por género, escalas y acordes explicados, y exportación completa. Es un programa de Windows que no se instala.
 
-El plugin para tu DAW es distinto: una biblioteca con los 478 sonidos de todos los instrumentos, que puedes buscar, escuchar y tocar en capas.
+El plugin para tu DAW es distinto: una biblioteca con los 529 sonidos de todos los instrumentos, que puedes buscar, escuchar y tocar en capas.
 
-**[Descargar Olimpo para PC](../../releases/download/olimpo-v2.3.0/Olimpo-2.3.0-PC.zip)** · [Descargar el plugin para tu DAW](../../releases/download/olimpo-v2.3.0/Olimpo-2.3.0-VST3.zip) · [Cómo se usa](Launcher#cómo-se-usa)
+**[Descargar Olimpo para PC](../../releases/download/olimpo-v2.4.0/Olimpo-2.4.0-PC.zip)** · [Descargar el plugin para tu DAW](../../releases/download/olimpo-v2.4.0/Olimpo-2.4.0-VST3.zip) · [Cómo se usa](Launcher#cómo-se-usa)
 
 [![Olimpo](Launcher/captura.png)](Launcher)
 
@@ -32,7 +32,7 @@ El plugin para tu DAW es distinto: una biblioteca con los 478 sonidos de todos l
 
 Crea kicks, cajas, claps, hats y subidas, y móntalos en un secuenciador de pasos. 71 sonidos y 12 kits, de EDM a reguetón, sin grabaciones.
 
-**[Descargar Hefesto 1.3.0](../../releases/download/hefesto-v1.3.0/Hefesto-1.3.0-Windows.zip)** · [Cómo se usa](Hefesto#cómo-se-usa)
+**[Descargar Hefesto 1.4.0](../../releases/download/hefesto-v1.4.0/Hefesto-1.4.0-Windows.zip)** · [Cómo se usa](Hefesto#cómo-se-usa)
 
 [![Hefesto](Hefesto/captura.png)](Hefesto)
 
@@ -40,7 +40,7 @@ Crea kicks, cajas, claps, hats y subidas, y móntalos en un secuenciador de paso
 
 Sampler que corta voces, canciones y ritmos en trozos y te deja tocarlos con el teclado. Encuentra los golpes y el tempo solo, y cambia tono, formante y duración por separado.
 
-**[Descargar Dioniso 1.2.0](../../releases/download/dioniso-v1.2.0/Dioniso-1.2.0-Windows.zip)** · [Cómo se usa](Dioniso#cómo-se-usa)
+**[Descargar Dioniso 1.3.0](../../releases/download/dioniso-v1.3.0/Dioniso-1.3.0-Windows.zip)** · [Cómo se usa](Dioniso#cómo-se-usa)
 
 [![Dioniso](Dioniso/captura.png)](Dioniso)
 
@@ -56,7 +56,7 @@ Modulador de voz: tono, formante, velocidad, de hombre a mujer y al revés, voco
 
 Cuatro sintetizadores en uno, inspirados en los más recordados: un monofónico de los 70, un polifónico con chorus, uno de cinco voces y un FM de seis operadores. Cada uno con su ventana, sus perillas y sus sonidos.
 
-**[Descargar Synth Atenea 1.4.0](../../releases/download/synth-atenea-v1.4.0/SynthAtenea-1.4.0-Windows.zip)** · [Cómo se usa](SynthAtenea#cómo-se-usa)
+**[Descargar Synth Atenea 1.5.0](../../releases/download/synth-atenea-v1.5.0/SynthAtenea-1.5.0-Windows.zip)** · [Cómo se usa](SynthAtenea#cómo-se-usa)
 
 [![Synth Atenea](SynthAtenea/captura.png)](SynthAtenea)
 
@@ -64,7 +64,7 @@ Cuatro sintetizadores en uno, inspirados en los más recordados: un monofónico 
 
 Bajo eléctrico y contrabajo sin grabaciones: simula las cuerdas, los trastes y las pastillas. Ocho bajos, tres formas de tocar (dedos, mute y slap) y sonidos pensados para funk.
 
-**[Descargar Bajo Hades 1.4.0](../../releases/download/bajo-hades-v1.4.0/BajoHades-1.4.0-Windows.zip)** · [Cómo se usa](BajoHades#cómo-se-usa)
+**[Descargar Bajo Hades 1.5.0](../../releases/download/bajo-hades-v1.5.0/BajoHades-1.5.0-Windows.zip)** · [Cómo se usa](BajoHades#cómo-se-usa)
 
 [![Bajo Hades](BajoHades/captura.png)](BajoHades)
 
@@ -72,7 +72,7 @@ Bajo eléctrico y contrabajo sin grabaciones: simula las cuerdas, los trastes y 
 
 Guitarras eléctricas y acústicas sin grabaciones: calcula las cuerdas, las pastillas y la caja de madera, ajustadas con medidas de guitarras reales. Catorce guitarras que se tocan nota por nota, con rasgueo, arpegio, funk o quintas, y 57 sonidos con sus pedales y su ampli.
 
-**[Descargar Apolo 1.0.0](../../releases/download/apolo-v1.0.0/Apolo-1.0.0-Windows.zip)** · [Cómo se usa](Apolo#cómo-se-usa)
+**[Descargar Apolo 1.1.0](../../releases/download/apolo-v1.1.0/Apolo-1.1.0-Windows.zip)** · [Cómo se usa](Apolo#cómo-se-usa)
 
 [![Apolo](Apolo/captura.png)](Apolo)
 
@@ -80,7 +80,7 @@ Guitarras eléctricas y acústicas sin grabaciones: calcula las cuerdas, las pas
 
 Instrumentos de videojuego por épocas, de los ordenadores y consolas de 8 bits a las portátiles de 2004. No incluye grabaciones ni melodías de ningún juego.
 
-**[Descargar Retro Loki 1.4.0](../../releases/download/retro-loki-v1.4.0/RetroLoki-1.4.0-Windows.zip)** · [Cómo se usa](RetroLoki#cómo-se-usa)
+**[Descargar Retro Loki 1.5.0](../../releases/download/retro-loki-v1.5.0/RetroLoki-1.5.0-Windows.zip)** · [Cómo se usa](RetroLoki#cómo-se-usa)
 
 [![Retro Loki](RetroLoki/captura.png)](RetroLoki)
 
@@ -88,7 +88,7 @@ Instrumentos de videojuego por épocas, de los ordenadores y consolas de 8 bits 
 
 Sintetizador inspirado en los polifónicos analógicos de principios de los 80.
 
-**[Descargar Zeus 1.4.0](../../releases/download/zeus-v1.4.0/Zeus-1.4.0-Windows.zip)** · [Cómo se usa](Zeus#cómo-se-usa)
+**[Descargar Zeus 1.5.0](../../releases/download/zeus-v1.5.0/Zeus-1.5.0-Windows.zip)** · [Cómo se usa](Zeus#cómo-se-usa)
 
 [![Zeus](Zeus/captura.png)](Zeus)
 

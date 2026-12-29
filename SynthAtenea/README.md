@@ -13,7 +13,7 @@ Cuatro sintetizadores en un solo plugin VST3 para Windows. Eliges uno arriba y c
 | **Cinco 78** | Los polifónicos americanos de 1978 | Cinco o diez voces, sync, poly-mod, unison y dos versiones del filtro |
 | **FM 83** | Los FM digitales de 1983 | Seis operadores, 32 algoritmos, envolventes de cuatro tramos y 16 voces |
 
-- 97 sonidos propios, pensados a partir de los usos más conocidos de cada sinte: bajos de funk, cuerdas ochenteras, metales, pianos eléctricos, campanas y solos.
+- 112 sonidos propios, pensados a partir de los usos más conocidos de cada sinte: bajos de funk, cuerdas ochenteras, metales, pianos eléctricos, campanas y solos.
 - Cada sinte conserva su sonido al cambiar de pestaña. En **Mis sonidos** guardas los tuyos.
 - **Variación** separa un poco las voces, como en los aparatos reales. En cero, todas suenan idénticas.
 - Sin ruido añadido: con todo suelto, la salida es silencio absoluto.
@@ -22,7 +22,7 @@ El motor es propio, hecho a partir de información pública. No contiene muestra
 
 ## Instalación
 
-1. Descarga [Synth Atenea 1.4.0](../../../releases/download/synth-atenea-v1.4.0/SynthAtenea-1.4.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Synth Atenea 1.5.0](../../../releases/download/synth-atenea-v1.5.0/SynthAtenea-1.5.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Synth Atenea.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 
@@ -83,7 +83,7 @@ The engine is original, built from public information. It contains no samples, b
 
 **Install:** download the ZIP from the link above, extract it and copy the whole `VST3/Synth Atenea.vst3` folder to `C:\Program Files\Common Files\VST3`. Then rescan plugins in your DAW.
 
-**Use:** put it on a MIDI track, choose a synthesizer and click the sound name to see its presets. There are 97. Save your own in **My sounds**.
+**Use:** put it on a MIDI track, choose a synthesizer and click the sound name to see its presets. There are 112. Save your own in **My sounds**.
 
 **Piano roll:** open it from the bar at the bottom of the plugin, write or record notes, or pick a rhythm. Press **Freeze** and drag **Audio** or **Notes** to a track in your DAW.
 

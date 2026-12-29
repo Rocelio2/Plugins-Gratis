@@ -8,7 +8,7 @@ Crea tus propios kicks, cajas, claps, hats y subidas, y móntalos en un secuenci
 
 ## Instalación
 
-1. Descarga [Hefesto 1.3.0](../../../releases/download/hefesto-v1.3.0/Hefesto-1.3.0-Windows.zip) y extrae el ZIP.
+1. Descarga [Hefesto 1.4.0](../../../releases/download/hefesto-v1.4.0/Hefesto-1.4.0-Windows.zip) y extrae el ZIP.
 2. Copia la carpeta `VST3/Hefesto.vst3` completa a `C:\Program Files\Common Files\VST3`.
 3. Vuelve a escanear los plugins en tu DAW.
 

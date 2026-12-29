@@ -1,5 +1,5 @@
 {
-  "olimpo": "2.3.0",
+  "olimpo": "2.4.0",
   "pagina": "https://github.com/Rocelio2/Plugins-Gratis",
   "plugins": [
     {
@@ -23,10 +23,10 @@
       "color": "c8622e",
       "efecto": false,
       "descripcion": "Kicks, cajas, claps, hats y subidas hechos a tu gusto, con secuenciador de pasos.",
-      "version": "1.3.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/hefesto-v1.3.0/Hefesto-1.3.0-Windows.zip",
-      "sha256": "6aa42ddd69e0bb2c40faae4605b512ef354e7cc3df301d3b20c756855916c8a3",
-      "bytes": 5894295
+      "version": "1.4.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/hefesto-v1.4.0/Hefesto-1.4.0-Windows.zip",
+      "sha256": "000ae960269548cf66bff11e2421faef0b9b883cc51d1ebc780f015da3c1d83c",
+      "bytes": 5906903
     },
     {
       "id": "dioniso",
@@ -36,10 +36,10 @@
       "color": "80559b",
       "efecto": false,
       "descripcion": "Sampler que corta voces y canciones en trozos y los toca con el teclado.",
-      "version": "1.2.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/dioniso-v1.2.0/Dioniso-1.2.0-Windows.zip",
-      "sha256": "2092b769a6b2545656da93088bf9f47c08898cc3640f0c31bff6108ae23600bb",
-      "bytes": 5920485
+      "version": "1.3.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/dioniso-v1.3.0/Dioniso-1.3.0-Windows.zip",
+      "sha256": "52e4eccae104a1ecc55524f11cc4f71b1a98f164d96e15bab34be05cd755862d",
+      "bytes": 5932420
     },
     {
       "id": "hermes",
@@ -62,10 +62,10 @@
       "color": "c9861c",
       "efecto": false,
       "descripcion": "Cuatro sintetizadores en uno: mono de los 70, polifónico, cinco voces y FM.",
-      "version": "1.4.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/synth-atenea-v1.4.0/SynthAtenea-1.4.0-Windows.zip",
-      "sha256": "a2ac42efc6eb2a3f42982efeedd2ad16cc8c37595cd1204f8df1ce24a09693a8",
-      "bytes": 6087063
+      "version": "1.5.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/synth-atenea-v1.5.0/SynthAtenea-1.5.0-Windows.zip",
+      "sha256": "caee56c24836d75a58d67d1e39a2dea678894868e3f8b936b73db84df8e100a2",
+      "bytes": 6103007
     },
     {
       "id": "bajo-hades",
@@ -75,10 +75,10 @@
       "color": "b23a3a",
       "efecto": false,
       "descripcion": "Bajo eléctrico y contrabajo para funk: dedos, mute y slap.",
-      "version": "1.4.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/bajo-hades-v1.4.0/BajoHades-1.4.0-Windows.zip",
-      "sha256": "670d1c0314e367c20121032b2b6b9215759c27e92376b051d1fe93657b7371c2",
-      "bytes": 6038446
+      "version": "1.5.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/bajo-hades-v1.5.0/BajoHades-1.5.0-Windows.zip",
+      "sha256": "0b8078a89956555b69e96db1c1838a2073359eab18cbc940dda530a5015159da",
+      "bytes": 6050275
     },
     {
       "id": "apolo",
@@ -88,10 +88,10 @@
       "color": "d9a02e",
       "efecto": false,
       "descripcion": "Guitarras eléctricas y acústicas: nota por nota, rasgueo, arpegio, funk y quintas.",
-      "version": "1.0.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/apolo-v1.0.0/Apolo-1.0.0-Windows.zip",
-      "sha256": "a2e2395b5fdcdc00b8e8711b45a4b1530515142e8ecad84163454acf1df90b7a",
-      "bytes": 6160364
+      "version": "1.1.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/apolo-v1.1.0/Apolo-1.1.0-Windows.zip",
+      "sha256": "679d8de4e7baf122dd6b2d659e0d1a6c01e10a83aeba156da5b85a4bd4e0a25b",
+      "bytes": 6172553
     },
     {
       "id": "retro-loki",
@@ -101,10 +101,10 @@
       "color": "6d9440",
       "efecto": false,
       "descripcion": "Instrumentos de videojuego, de los 8 bits a las portátiles de 2004.",
-      "version": "1.4.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/retro-loki-v1.4.0/RetroLoki-1.4.0-Windows.zip",
-      "sha256": "e971d67ddd97c7c5b3da8aaa85808c1b787305af8c4a10796247cfe8480fc00c",
-      "bytes": 6048518
+      "version": "1.5.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/retro-loki-v1.5.0/RetroLoki-1.5.0-Windows.zip",
+      "sha256": "a18c24c9a712465fd40671c73088cb399ad9c62b40a479b358bac876312d9594",
+      "bytes": 6062426
     },
     {
       "id": "zeus",
@@ -114,10 +114,10 @@
       "color": "4a6cae",
       "efecto": false,
       "descripcion": "Sintetizador inspirado en los polifónicos analógicos de los 80.",
-      "version": "1.4.0",
-      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/zeus-v1.4.0/Zeus-1.4.0-Windows.zip",
-      "sha256": "dd9c40319b5887fd0b6ba0e9c4d6b21c740a1a9cfa2b7133d06b5eaf4c34ee00",
-      "bytes": 6025377
+      "version": "1.5.0",
+      "zip": "https://github.com/Rocelio2/Plugins-Gratis/releases/download/zeus-v1.5.0/Zeus-1.5.0-Windows.zip",
+      "sha256": "38ff36a2c0aeec197d47a1eb5b1532b8e6d67aa329e40ac7a9cfa282a2473cf3",
+      "bytes": 6042414
     }
   ]
 }

@@ -13,8 +13,8 @@ No hay que registrarse, y solo usa internet para descargar plugins.
 
 ## Descarga
 
-- **Programa de escritorio:** descarga [Olimpo 2.3.0 para PC](../../../releases/download/olimpo-v2.3.0/Olimpo-2.3.0-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
-- **Plugin para tu DAW:** descarga [Olimpo 2.3.0 VST3](../../../releases/download/olimpo-v2.3.0/Olimpo-2.3.0-VST3.zip), extráelo y copia la carpeta `VST3/Olimpo.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
+- **Programa de escritorio:** descarga [Olimpo 2.4.0 para PC](../../../releases/download/olimpo-v2.4.0/Olimpo-2.4.0-PC.zip), extrae la carpeta y abre `Olimpo.exe`. No se instala nada. Va firmado como SGOP con una firma propia, que Windows no reconoce, así que la primera vez puede mostrar un aviso: **Más información → Ejecutar de todas formas**.
+- **Plugin para tu DAW:** descarga [Olimpo 2.4.0 VST3](../../../releases/download/olimpo-v2.4.0/Olimpo-2.4.0-VST3.zip), extráelo y copia la carpeta `VST3/Olimpo.vst3` completa a `C:\Program Files\Common Files\VST3`. Después vuelve a escanear los plugins.
 
 ## Cómo se usa
 
@@ -39,7 +39,7 @@ Todos sus instrumentos ya vienen dentro: no hay que instalar nada más.
 
 ### Biblioteca
 
-- Hay 478 sonidos y 12 combinaciones ya hechas. Escribe para buscar, o filtra por instrumento, tipo y estilo.
+- Hay 529 sonidos y 12 combinaciones ya hechas. Escribe para buscar, o filtra por instrumento, tipo y estilo. Hay también pianos, pads, plucks, campanas y bajos de pop, trap, house, progressive house y synthwave.
 - La estrella guarda un sonido en **Favoritos**. **Guardar** crea uno tuyo, con todas sus capas y efectos.
 - Las flechas de arriba pasan al sonido anterior o al siguiente.
 - En **SoundFonts** eliges la carpeta donde tienes tus `.sf2`.
@@ -82,7 +82,7 @@ Si usaste el plugin con pistas, tu proyecto se abre con la vista de antes. El bo
 4. Pulsa la barra espaciadora o Enter para escuchar.
 5. Pulsa **Exportar**.
 
-En la barra del centro están play, grabar, el tempo, el compás, la escala del proyecto, el metrónomo y el bucle.
+En la barra del centro están play, grabar, el tempo, el compás, la escala del proyecto, el metrónomo y el bucle. En el tempo, pon el ratón sobre los enteros o sobre los decimales y gira la rueda: cambia solo esa parte.
 
 ### La ventana
 
@@ -162,7 +162,7 @@ Olimpo prueba cada plugin aparte antes de usarlo, para que uno estropeado no lo 
 - Elige un acorde en la lista y cada clic lo pone completo.
 - La lista de **ritmos** pone bajos, acordes y baterías típicos para que los cambies a tu gusto.
 - El **arpegiador** reparte los acordes de 26 formas. Siempre guarda los acordes originales, así que puedes cambiar un arpegio ya hecho o deshacerlo.
-- **Azar** cambia un poco la fuerza y el tiempo para que suene menos a máquina.
+- **Humanizar** hace que un acorde suene tocado a mano. Una perilla separa sus notas y la otra cambia su volumen. Una nota queda siempre a tiempo, para que el acorde no se salga del ritmo.
 - Las divisiones van de un compás a 1/32, con tresillos.
 - Con **Solo la escala**, el teclado del ordenador toca únicamente las notas de la escala.
 - Los instrumentos de Olimpo tienen también su propio piano roll: ábrelos, escribe y arrastra las notas a la canción.
@@ -198,8 +198,8 @@ Olimpo is two things with the same name:
 
 **Download**
 
-- [Olimpo for PC](../../../releases/download/olimpo-v2.3.0/Olimpo-2.3.0-PC.zip): extract the folder and open `Olimpo.exe`. Nothing gets installed. The first time, Windows may show a warning because the signature is our own: choose **More info → Run anyway**.
-- [Plugin for your DAW](../../../releases/download/olimpo-v2.3.0/Olimpo-2.3.0-VST3.zip): copy the whole `VST3/Olimpo.vst3` folder to `C:\Program Files\Common Files\VST3` and rescan your plugins.
+- [Olimpo for PC](../../../releases/download/olimpo-v2.4.0/Olimpo-2.4.0-PC.zip): extract the folder and open `Olimpo.exe`. Nothing gets installed. The first time, Windows may show a warning because the signature is our own: choose **More info → Run anyway**.
+- [Plugin for your DAW](../../../releases/download/olimpo-v2.4.0/Olimpo-2.4.0-VST3.zip): copy the whole `VST3/Olimpo.vst3` folder to `C:\Program Files\Common Files\VST3` and rescan your plugins.
 
 **The plugin**
 

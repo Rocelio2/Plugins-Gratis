@@ -9,14 +9,14 @@
 Incluye, para Windows de 64 bits:
 
 - [Polytheist](../Polytheist) 3.2.0
-- [Hefesto](../Hefesto) 1.3.0
-- [Dioniso](../Dioniso) 1.2.0
+- [Hefesto](../Hefesto) 1.4.0
+- [Dioniso](../Dioniso) 1.3.0
 - [Hermes](../Hermes) 1.3.0
-- [Synth Atenea](../SynthAtenea) 1.4.0
-- [Bajo Hades](../BajoHades) 1.4.0
-- [Apolo](../Apolo) 1.0.0
-- [Retro Loki](../RetroLoki) 1.4.0
-- [Zeus](../Zeus) 1.4.0
+- [Synth Atenea](../SynthAtenea) 1.5.0
+- [Bajo Hades](../BajoHades) 1.5.0
+- [Apolo](../Apolo) 1.1.0
+- [Retro Loki](../RetroLoki) 1.5.0
+- [Zeus](../Zeus) 1.5.0
 
 Si solo quieres uno, descárgalo desde la [página principal](../README.md).
 
