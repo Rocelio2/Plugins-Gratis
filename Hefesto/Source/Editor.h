@@ -81,7 +81,7 @@ public:
     }
     std::function<void (int)> oir, usar;
     int cuantas() const { return (int) filas.size(); }
-    void filtrar (const juce::String& s) { buscar.setText (s, true); }
+    void filtrar (const juce::String& s) { buscar.setText (s, false); armar(); }
     void plegar (int g) { if (! abiertos.insert (g).second) abiertos.erase (g); armar(); }
     static int grupo (int familia, int genero) { return familia * 100 + genero; }
 private:
@@ -154,7 +154,7 @@ public:
         for (int s = 0; s < kPads; ++s) boton (pads[(size_t) s], "", [this, s] { p.probar (s); elegir (s); });
         boton (cargar, "Cargar sample", [this] { selector = std::make_unique<juce::FileChooser> ("Elige un sample", juce::File(), "*.wav;*.mp3;*.flac;*.aif;*.aiff;*.ogg"); selector->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) p.cargarSample (elegido, c.getResult()); }); });
         boton (otro, "Otro parecido", [this] { p.variar (elegido); p.probar (elegido); }); otro.setTooltip (tx ("Cambia un poco los mandos al azar: cada clic da un sonido nuevo"));
-        boton (detalle, tx ("Más perillas"), [this] { p.poner (Procesador::id (elegido, aDetalle), p.valor (elegido, aDetalle) > 0.5f ? 0.f : 1.f); refrescar(); }); detalle.setTooltip (tx ("Cada parte del golpe con sus propias perillas: tono, ruido y salida. El sonido cambia al encenderlo o apagarlo"));
+        boton (detalle, tx ("Más perillas"), [this] { p.poner (Procesador::id (elegido, aDetalle), p.valor (elegido, aDetalle) > 0.5f ? 0.f : 1.f); refrescar(); }); detalle.setTooltip (tx ("Cada parte del golpe con sus propias perillas: tono, ruido y salida. El sonido cambia al encenderlo o apagarlo")); detalle.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86));
         for (int i = 0; i < 3; ++i) { static const char* const n[] { "Tono", "Ruido", "Salida" }; boton (paginas[(size_t) i], tx (n[i]), [this, i] { pagina = i; refrescar(); }); paginas[(size_t) i].setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86)); }
         for (int s = 0; s < kPads; ++s) { auto& f = niveles[(size_t) s]; f.setSliderStyle (juce::Slider::LinearHorizontal); f.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0); f.setPopupDisplayEnabled (true, true, this); f.setTooltip (tx ("Volumen de esta pista. Doble clic: como estaba")); f.setColour (juce::Slider::trackColourId, colorPad (s)); f.setColour (juce::Slider::thumbColourId, col::crema); addAndMakeVisible (f); uniones[(size_t) s] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.arbol, Procesador::id (s, aNivel), f); f.setDoubleClickReturnValue (true, 0); }
         for (auto* c : { &kit, &tipo }) c->setWantsKeyboardFocus (false);
