@@ -392,8 +392,8 @@ public:
     }
     // Si se escribe en el piano roll de un instrumento abierto dentro, esas teclas las toca el: aqui sonarian otra vez, en otra octava
     static bool deUnRollo (const juce::Component* foco) { auto* p = foco != nullptr ? foco->findParentComponentOfClass<PanelRollo>() : nullptr; return p != nullptr && p->teclas.activo; }
-    bool conTeclas() const { return hasKeyboardFocus (true) && ! deUnRollo (juce::Component::getCurrentlyFocusedComponent()); }
-    bool keyStateChanged (bool) override { return teclas.mirar (conTeclas()); } void mouseDown (const juce::MouseEvent&) override { grabKeyboardFocus(); }
+    bool oyeTeclas() const { return hasKeyboardFocus (true) && ! deUnRollo (juce::Component::getCurrentlyFocusedComponent()); }
+    bool keyStateChanged (bool) override { return teclas.mirar (oyeTeclas()); } void mouseDown (const juce::MouseEvent&) override { grabKeyboardFocus(); }
 
     //==== Dibujo
     juce::Rectangle<int> zonaFicha() const { const int y = 66 + altoSolapas(); return { getWidth() - 246, y, 236, getHeight() - y - kBajo }; }
@@ -532,7 +532,7 @@ private:
     void timerCallback() override
     {
         if (hoja >= 0) hojas[hoja]->mirar(); if (latido % 10 == 0) mirarAdsr();
-        seguirFrase(); if (++latido % 4 == 0) teclas.mirar (conTeclas()); bool otra = false; for (int i = 0; i < 128; ++i) if (const bool p = e.motor.pulsada[(size_t) i].load(); p != teclado.pulsada[(size_t) i]) { teclado.pulsada[(size_t) i] = p; otra = true; } if (otra) teclado.repaint();
+        seguirFrase(); if (++latido % 4 == 0) teclas.mirar (oyeTeclas()); bool otra = false; for (int i = 0; i < 128; ++i) if (const bool p = e.motor.pulsada[(size_t) i].load(); p != teclado.pulsada[(size_t) i]) { teclado.pulsada[(size_t) i] = p; otra = true; } if (otra) teclado.repaint();
         if (latido % 2 == 0) { const float p = juce::jmax (e.motor.picoI.exchange (0), e.motor.picoD.exchange (0)), n = juce::jmax (p, nivel * 0.88f); if (std::abs (n - nivel) > 0.001f || (nivel > 0 && n < 0.001f)) { nivel = n < 0.001f ? 0 : n; repaint (volumen.getX(), volumen.getBottom(), volumen.getWidth(), 9); } }
         if (e.revision != revision || e.cambioCancion != cancion) { if (e.cambioCancion != cancion) programas.clear(); bool otros = false; for (auto& p : e.catalogo.plugins) { const auto i = disponibles.find (p.id); otros = otros || i == disponibles.end() || i->second != e.cargador.disponible (p); } if (otros) rehacer(); refrescar(); }
         if (latido % 30 == 0) { mirarProgramas(); e.vigilarLatencia(); } if (tienda.trabajando) repaint (zonaFicha()); if (tienda.trabajando != trabajaba) { trabajaba = tienda.trabajando; ponerActual(); } if (tienda.mensaje.isNotEmpty()) { decir (tienda.mensaje); if (! tienda.trabajando) tienda.mensaje = {}; } if (e.aviso.isNotEmpty()) { decir (e.aviso); e.aviso = {}; } if (vida > 0 && --vida == 0) { mensaje = {}; repaint (0, 0, getWidth(), 60); }
