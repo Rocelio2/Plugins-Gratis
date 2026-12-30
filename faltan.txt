@@ -1,0 +1,52 @@
+RETRO LOKI
+VIBRATO
+FM 88
+CD 95
+Pizzicato
+Piano
+Ocarina
+Marimba
++6.0 ct
+30 Hz
+0.0 st
+60 ms
+Vibrato
+6 Hz
+250 ms
+2 ms
+1.40 s
+800 ms
+0.0 oct
+160 ms
+Solo
+2 st
++5.2 dB
+-3.0 dB
+0.0 ct
++0.1 st
+350 ms
+6 ms
+500 ms
+80 ms
+100 ms
++4.1 dB
+200 ms
+3.00 s
++1.5 dB
+120 ms
+2.00 s
+130 ms
+-0.4 dB
+400 ms
+40 ms
++4.5 dB
+5 ms
+1.20 s
+30 ms
++6.5 dB
++12.0 ct
++0.2 st
+4 ms
+1000 ms
++3.0 dB
+Nasal
