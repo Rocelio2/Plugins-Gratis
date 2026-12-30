@@ -4111,6 +4111,59 @@ Pop	Pop
 Más perillas	More knobs
 Cada parte del golpe con sus propias perillas: tono, ruido y salida. El sonido cambia al encenderlo o apagarlo	Each part of the hit gets its own knobs: tone, noise and output. Turning this on or off changes the sound
 Entrada suave	Fade in
+~Kick Reguetón 	Kick Reggaeton 
+~Caja Trap 	Snare Trap 
+~Caja Hip hop 	Snare Hip hop 
+~Caja Reguetón 	Snare Reggaeton 
+~Caja House 	Snare House 
+~Caja Progressive 	Snare Progressive 
+~Caja Pop 	Snare Pop 
+~Caja Synthwave 	Snare Synthwave 
+~Aro Trap 	Rim Trap 
+~Aro Hip hop 	Rim Hip hop 
+~Aro Reguetón 	Rim Reggaeton 
+~Aro House 	Rim House 
+~Aro Progressive 	Rim Progressive 
+~Aro Pop 	Rim Pop 
+~Aro Synthwave 	Rim Synthwave 
+~Clap Reguetón 	Clap Reggaeton 
+~Chasquido Trap 	Snap Trap 
+~Chasquido Hip hop 	Snap Hip hop 
+~Chasquido Reguetón 	Snap Reggaeton 
+~Chasquido House 	Snap House 
+~Chasquido Progressive 	Snap Progressive 
+~Chasquido Pop 	Snap Pop 
+~Chasquido Synthwave 	Snap Synthwave 
+~Hat cerrado Trap 	Closed hat Trap 
+~Hat cerrado Hip hop 	Closed hat Hip hop 
+~Hat cerrado Reguetón 	Closed hat Reggaeton 
+~Hat cerrado House 	Closed hat House 
+~Hat cerrado Progressive 	Closed hat Progressive 
+~Hat cerrado Pop 	Closed hat Pop 
+~Hat cerrado Synthwave 	Closed hat Synthwave 
+~Hat abierto Trap 	Open hat Trap 
+~Hat abierto Hip hop 	Open hat Hip hop 
+~Hat abierto Reguetón 	Open hat Reggaeton 
+~Hat abierto House 	Open hat House 
+~Hat abierto Progressive 	Open hat Progressive 
+~Hat abierto Pop 	Open hat Pop 
+~Hat abierto Synthwave 	Open hat Synthwave 
+~Tom Reguetón 	Tom Reggaeton 
+~Percusión Trap 	Percussion Trap 
+~Percusión Hip hop 	Percussion Hip hop 
+~Percusión Reguetón 	Percussion Reggaeton 
+~Percusión House 	Percussion House 
+~Percusión Progressive 	Percussion Progressive 
+~Percusión Pop 	Percussion Pop 
+~Percusión Synthwave 	Percussion Synthwave 
+~Shaker Reguetón 	Shaker Reggaeton 
+~Plato Trap 	Cymbal Trap 
+~Plato Hip hop 	Cymbal Hip hop 
+~Plato Reguetón 	Cymbal Reggaeton 
+~Plato House 	Cymbal House 
+~Plato Progressive 	Cymbal Progressive 
+~Plato Pop 	Cymbal Pop 
+~Plato Synthwave 	Cymbal Synthwave 
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar

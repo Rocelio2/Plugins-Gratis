@@ -44,6 +44,16 @@ int main (int, char** argv)
           if (i++ % juce::jmax (1, (int) std::size (kRecreados) / 60) == 0) { juce::FileOutputStream o (wavs.getChildFile (juce::String (s.familia) + "_" + juce::String (s.genero) + "_" + juce::String (s.numero) + ".f32")); o.write (y.data(), y.size() * 4); }
       }
       ver (raros.isEmpty() && iguales.isEmpty() && mudos == 0, "los " + juce::String (i) + " recreados suenan, se apagan y caben en sus perillas; flojos " + juce::String (mudos) + ": " + raros.joinIntoString (", ").substring (0, 400) + iguales.joinIntoString (", ").substring (0, 200)); }
+    { // Toda perilla del modo detallado cambia el sonido: con todas a medias, moverla a un extremo se nota (vol, pan y reverb van fuera de la voz)
+      juce::StringArray quietas; auto suena = [] (std::array<float, kAjustes> a) { Voz v; v.tocar (44100, a, 0.9f, 128, nullptr); std::vector<float> y; while (v.activa && y.size() < 44100) y.push_back (v.paso (44100)); y.resize (44100); return y; };
+      for (int t : { (int) tKick, (int) tCaja, (int) tClap, (int) tHat, (int) tHatAbierto, (int) tTom })
+      {
+          std::array<float, kAjustes> a {}; a[aTipo] = (float) t; for (int k = 1; k < kAjustes; ++k) a[(size_t) k] = kDefs[k].min + (kDefs[k].max - kDefs[k].min) * 0.3f; a[aDetalle] = 1; a[aGolpes] = 3; a[aCaida] = a[aCaeRuido] = a[aCaeArm] = a[aCaeCola] = 0.3f; a[aGraveRuido] = 300; a[aEq] = 6; const auto base = suena (a);
+          for (int k : { aTono, aOctava, aNTono, aCaida, aAguante, aForma, aGolpe, aTiempoGolpe, aGolpe2, aTGolpe2, aCuerpo, aArm2, aNArm2, aArm3, aNArm3, aCaeArm, aSube, aRuido, aGraveRuido, aBrillo, aResRuido, aCaeRuido, aCierre, aFormaRuido, aMetal, aGolpes, aEntre, aCola, aCaeCola, aBrilloCola, aAtaque, aLargoClic, aClicTono, aMadera, aSat, aParalela, aSinGrave, aEq, aEqHz })
+          { auto b = a; b[(size_t) k] = kDefs[k].max; const auto y = suena (b); double d = 0, e = 0; for (size_t i = 0; i < y.size(); ++i) { d += (y[i] - base[i]) * (y[i] - base[i]); e += base[i] * base[i]; } if (! (d > e * 1e-4)) quietas.add (juce::String (t) + " " + kDefs[k].id); }
+      }
+      ver (quietas.isEmpty(), "todas las perillas de un golpe cambian el sonido: " + quietas.joinIntoString (", ")); }
+    ver (juce::Idioma::enIngles ("Caja Hip hop 3") == "Snare Hip hop 3" && juce::Idioma::enIngles (juce::String::fromUTF8 ("Hat cerrado Reguetón 12")) == "Closed hat Reggaeton 12", "nombres recreados en ingles");
     { // Cada kit encuentra sus sonidos y su ritmo suena
       juce::StringArray claves, mal; for (auto& s : sonidos()) claves.add (claveSonido (s)); for (auto& k : kits()) { bool alguno = false; for (int s = 0; s < kPads; ++s) { if (! claves.contains (juce::String::fromUTF8 (k.pads[s]))) mal.add (nombreKit (k) + ": " + juce::String::fromUTF8 (k.pads[s])); const auto n = std::strlen (k.pasos[s]); if (n != 0 && n != 16 && n != 32) mal.add (nombreKit (k) + " pasos"); alguno = alguno || n > 0; } if (! alguno) mal.add (nombreKit (k) + " vacio"); }
       ver (mal.isEmpty(), juce::String (kits().size()) + " kits completos " + mal.joinIntoString (", ").substring (0, 400));
