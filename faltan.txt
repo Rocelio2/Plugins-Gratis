@@ -1,0 +1,9 @@
+DIONISO
+0.0 st
+1.0 ms
+60 ms
+0.0 dB
+Piano roll
+Play
+120.0 BPM
+Audio
