@@ -4200,6 +4200,11 @@ Transiciones	Transitions
 Impacto	Impact
 Toms, percusión y platos	Toms, percussion and cymbals
 El ritmo como loop de audio, de su mismo largo: se repite sin cortes. Arrástralo a una pista de audio	The rhythm as an audio loop of its own length: it repeats seamlessly. Drag it to an audio track
+Constante|Todo, con IA	Constant|Everything, with AI
+Constante	Constant
+Todo, con IA	Everything, with AI
+Quitar todo el ruido con IA	Remove all noise with AI
+Constante: ventilador, soplido, zumbido. Con IA: también teclado, golpes o calle, solo para voz hablada o cantada sin música. No usa internet, pero gasta más procesador	Constant: fan, hiss, hum. With AI: also keyboard, knocks or street, only for speech or singing without music. It does not use the internet, but uses more CPU
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar

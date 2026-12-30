@@ -1,0 +1,16 @@
+[package]
+name = "hermes_ia"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+ndarray = "0.15"
+deep_filter = { git = "https://github.com/Rikorose/DeepFilterNet", tag = "v0.5.6", default-features = false, features = ["tract", "default-model"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"

@@ -25,7 +25,7 @@ enum Id {
     iLimpia, iLimpiaA, iLimpiaM, oLimpia, oVoz, iMVoz, oAfina, oDoble, oCoro, oOct, oLVoz, oLVoc, oLTalk, oLSeca, iMVoc, iMTalk,
     oRobot, iMRobot, oRadio, iMRadio, oSat, iMSat, oEq, iMEq, oComp, iMComp, oTemb, iMTemb, oPuerta, iMPuerta, oEses, iMEses,
     oFiltro, iMFiltro, oBits, iMBits, oTarta, iMTarta, oChorus, iMChorus, oFlanger, iMFlanger, oPhaser, iMPhaser, oDelay, oReverb,
-    oAncho, iPCorte, iPCuerpo, iPCaja, iPPres, iPAire, oPEq, iPEqM, iPComp, iPCompV, iPCompG, oPComp, iPCompM, iApaga, kParams };
+    oAncho, iPCorte, iPCuerpo, iPCaja, iPPres, iPAire, oPEq, iPEqM, iPComp, iPCompV, iPCompG, oPComp, iPCompM, iApaga, iLimpiaT, kParams };
 
 inline const Def kDefs[kParams] {
     { "tono", "Tono", -24, 24, 0, 0, uSt, hVoz, "Voz", "Más grave o más aguda, sin cambiar la velocidad" },
@@ -193,6 +193,7 @@ inline const Def kDefs[kParams] {
     { "on_pcomp", "Compresor final: encendido", 0, 1, 1, 0, uOn, hPulir, "", "Enciende o apaga esta parte" },
     { "mz_pcomp", "Compresor final: mezcla", 0, 100, 100, 0, uMezcla, hPulir, "", "Cuánto se oye del efecto y cuánto del sonido sin él" },
     { "apaga", "Apagar todo", 0, 1, 0, 0, uSiNo, hMezcla, "", "Se oye tu voz tal cual, sin nada. Vuelve a pulsar y todo queda como estaba" },
+    { "limpiat", "Tipo de ruido", 0, 1, 0, 0, uLista, hVoz, "Limpiar ruido", "Constante: ventilador, soplido, zumbido. Con IA: también teclado, golpes o calle, solo para voz hablada o cantada sin música. No usa internet, pero gasta más procesador", "Constante|Todo, con IA" },
 };
 inline bool esEntero (Unidad u) { return u == uLista || u == uSiNo || u == uCuantos || u == uNota || u == uOn; }
 inline int buscarParam (const juce::String& id) { static const auto m = [] { std::map<juce::String, int> r; for (int i = 0; i < kParams; ++i) r[kDefs[i].id] = i; return r; }(); const auto i = m.find (id); return i == m.end() ? -1 : i->second; }
@@ -329,8 +330,8 @@ inline const std::vector<Preset>& presets()
         { "Talk box para mujer", "Diva del tubo", "lvoz=-60 ltalk=0 tonda=3 tglide=65 tvib=24 toctava=40 tcoro=20 tcons=45 noct=-1 nacorde=0 agudos=1 comp=45 rmix=14 rtam=55 rtipo=2" },
         { "Talk box para mujer", "Funk brillante", "lvoz=-60 ltalk=0 tonda=2 tglide=50 tvib=18 toctava=45 tcoro=20 tdoble=20 tancho=40 tcons=45 noct=-1 nacorde=0 comp=45 rmix=8 rtipo=3" },
         { "Talk box para mujer", "Coro de tubos", "lvoz=-60 ltalk=0 tonda=0 tpoli=1 tglide=30 tvib=10 toctava=30 tcoro=30 tdoble=30 tancho=60 tcons=50 noct=-1 nacorde=8 comp=40 rmix=16 rtipo=2" },
-        { "Limpiar", "Quitar el ruido", "limpia=60 limpiaa=60" },
-        { "Limpiar", "Mucho ruido", "limpia=85 limpiaa=70" },
+        { "Limpiar", "Quitar el ruido", "limpia=60 limpiaa=60 limpiat=0" },
+        { "Limpiar", "Mucho ruido", "limpia=85 limpiaa=70 limpiat=0" },
         { "Limpiar", "Voz limpia y cerca", "limpia=60 limpiaa=65 eses=25 comp=35 agudos=1" },
         { "Limpiar", "Podcast", "limpia=55 limpiaa=60 eses=30 comp=45 graves=2 agudos=2" },
         { "Dioses", "Dios todopoderoso", "tono=-4 formante=-3 abajo=45 doble=35 cnivel=18 cvoces=4 ctipo=1 csep=30 cancho=100 graves=4 agudos=3 sat=10 comp=55 eses=30 rmix=36 rtam=92 rtipo=5 rpre=40 rduck=45 rshim=15 dmix=12 dt=480 dfb=25" },
@@ -367,6 +368,7 @@ inline const std::vector<Preset>& presets()
         { "Robots", "Robot gigante", "modo=1 rnota=33 ento=0 formante=-6 abajo=40 robot=20 robothz=40 flanger=20 graves=5 agudos=2 comp=60 rmix=26 rtam=80 rtipo=4 vol=-1.5" },
         { "Robots", "Robot de juguete", "modo=1 rnota=64 ento=0 formante=4 radio=35 bits=35 graves=-3 agudos=1 comp=50" },
         { "Robots", "Robot que canta", "lvoz=-60 lvoc=0 vonda=0 vunison=3 vdet=14 vbandas=34 vaire=80 vcoro=15 nmodo=1 nacorde=2 comp=40 rmix=12 rtipo=2" },
+        { "Limpiar", "Quitar todo el ruido con IA", "limpia=85 limpiat=1" },
     };
     return l;
 }

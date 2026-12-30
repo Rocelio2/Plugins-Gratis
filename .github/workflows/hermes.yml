@@ -31,6 +31,13 @@ jobs:
           $log
           if ($code -ne 0) { $e = $log | Select-String 'error' | ForEach-Object { ($_ -replace ' \[[A-Z]:.*$', '') -replace '^[A-Z]:\S*\\', '' } | Select-Object -Unique -First 60; Write-Output "::error::$($e -join '%0A')" }
           exit $code
+      - name: Bajar la voz de prueba
+        shell: bash
+        run: |
+          mkdir voces
+          u=https://raw.githubusercontent.com/Rikorose/DeepFilterNet/v0.5.6/assets
+          curl -sSfL $u/clean_freesound_33711.wav -o voces/limpia.wav
+          curl -sSfL $u/noisy_snr0.wav -o voces/sucia.wav
       - name: Probar
         shell: pwsh
         run: |
@@ -44,6 +51,7 @@ jobs:
         if: always()
         shell: bash
         run: |
+          cp Hermes/ia/Cargo.lock capturas/ || true
           cd capturas
           git init -q -b vista-previa-hermes
           git config user.name "Hermes"

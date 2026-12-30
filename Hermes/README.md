@@ -55,8 +55,9 @@ Cada parte tiene un botón redondo. **Con luz** se está usando; **sin luz** no 
 
 En la pestaña **Voz**, quita el ventilador, el soplido o la calle mientras hablas:
 
+- **Tipo de ruido:** **Constante** para ventilador, soplido o zumbido. **Todo, con IA** quita también teclado, golpes y calle. Es solo para voz sin música y gasta más procesador. La IA va dentro de Hermes: no usa internet ni envía tu voz a ningún sitio.
 - **Limpiar:** cuánto ruido quita. Con 60 % suele bastar.
-- **Cuidar agudos:** devuelve el brillo de la voz que la limpieza se llevaría.
+- **Cuidar agudos:** devuelve el brillo de la voz que la limpieza se llevaría. Solo con ruido constante.
 - **Mezcla:** junta la voz limpia con la original.
 - **Oír lo que quita:** suena solo el ruido eliminado. Si oyes tu voz ahí, baja **Limpiar**.
 
@@ -115,4 +116,4 @@ Hermes is a voice changer: pitch, formant, speed, male to female and back, vocod
 
 ## Licencia
 
-[GNU AGPLv3](../LICENSE). Usa [JUCE](https://juce.com), que tiene su propia licencia.
+[GNU AGPLv3](../LICENSE). Usa [JUCE](https://juce.com), que tiene su propia licencia, y [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) de Hendrik Schröter, con [licencia MIT](ia/LICENCIA-DeepFilterNet.txt).

@@ -3,6 +3,7 @@
 #include "Mios.h"
 #include "Garganta.h"
 #include "Limpia.h"
+#include "LimpiaIa.h"
 #include "Exportar.h"
 #include "../../Launcher/Source/Captura.h"
 
@@ -46,12 +47,16 @@ using GrabacionPtr = std::shared_ptr<Grabacion>;
 
 struct Limpia // La misma grabacion sin ruido
 {
-    Cinta cinta; double media = 150, sr = 0; bool conMusica = false; int serie = -1; float fuerza = -1, agudos = -1; std::shared_ptr<Perfil> perfil;
-    bool sirve (const Grabacion& g) const { return serie == g.serie && sr == g.srCinta; } bool es (const Grabacion& g, float f, float a) const { return sirve (g) && fuerza == f && agudos == a; }
-    static std::shared_ptr<Limpia> hacer (const Grabacion& g, std::shared_ptr<Perfil> perfil, float f, float a, const std::function<bool()>& sigue)
+    Cinta cinta; double media = 150, sr = 0; bool conMusica = false; int serie = -1; float fuerza = -1, agudos = -1; bool ia = false; std::shared_ptr<Perfil> perfil; std::shared_ptr<juce::AudioBuffer<float>> deIa;
+    bool sirve (const Grabacion& g) const { return serie == g.serie && sr == g.srCinta; } bool es (const Grabacion& g, float f, float a, bool conIa) const { return sirve (g) && fuerza == f && ia == conIa && (ia || agudos == a); }
+    static std::shared_ptr<Limpia> hacer (const Grabacion& g, std::shared_ptr<Limpia> antes, float f, float a, bool ia, const std::function<bool()>& sigue)
     {
-        auto l = std::make_shared<Limpia>(); l->serie = g.serie; l->sr = g.srCinta; l->fuerza = f; l->agudos = a; if (perfil == nullptr) { perfil = std::make_shared<Perfil>(); if (! perfil->medir (g.cinta, g.srCinta, sigue)) return nullptr; } l->perfil = perfil;
-        juce::AudioBuffer<float> o; if (! limpiar (g.cinta, *perfil, g.srCinta, f * 0.01f, a * 0.01f, o, sigue)) return nullptr; l->cinta.entera (o); analizar (l->cinta, l->sr, l->media, l->conMusica); return l;
+        auto l = std::make_shared<Limpia>(); l->serie = g.serie; l->sr = g.srCinta; l->fuerza = f; l->agudos = a; l->ia = ia; juce::AudioBuffer<float> o; if (antes != nullptr && antes->sirve (g)) { l->perfil = antes->perfil; l->deIa = antes->deIa; }
+        if (ia && l->deIa == nullptr) l->deIa = limpiarIa (g.cinta, g.srCinta, sigue); if (! sigue()) return nullptr;
+        if (ia && l->deIa != nullptr) { o.makeCopyOf (*l->deIa); const float resto = restoIa (f * 0.01f); for (int c = 0; c < 2; ++c) { auto* w = o.getWritePointer (c); for (int i = 0; i < o.getNumSamples(); ++i) w[i] += resto * (g.cinta.en (c, i) - w[i]); } l->cinta.entera (o); analizar (l->cinta, l->sr, l->media, l->conMusica); return l; }
+        auto& perfil = l->perfil; if (perfil == nullptr) { // la normal, y tambien si la IA fallara
+            perfil = std::make_shared<Perfil>(); if (! perfil->medir (g.cinta, g.srCinta, sigue)) return nullptr; }
+        if (! limpiar (g.cinta, *perfil, g.srCinta, f * 0.01f, a * 0.01f, o, sigue)) return nullptr; l->cinta.entera (o); analizar (l->cinta, l->sr, l->media, l->conMusica); return l;
     }
 };
 using LimpiaPtr = std::shared_ptr<Limpia>;
@@ -95,14 +100,14 @@ public:
         v[iApaga] = 0; for (int i = 0; i < kParams; ++i) if (i != iNTono && i != iNEscala && std::abs (valor (i) - v[(size_t) i]) > 1e-4f) poner (i, v[(size_t) i]); elegido = -1; mio = mios::limpio (n); return true;
     }
     juce::String mio; // el preset propio elegido. Solo desde la ventana y al cargar
-    static bool tuyo (int i) { return i == iLimpia || i == iLimpiaA || i == iLimpiaM || i == oLimpia || (i >= iPCorte && i <= iPCompM); }
+    static bool tuyo (int i) { return i == iLimpia || i == iLimpiaT || i == iLimpiaA || i == iLimpiaM || i == oLimpia || (i >= iPCorte && i <= iPCompM); }
     void ponerSolo (const Preset& q) { for (auto& t : juce::StringArray::fromTokens (juce::String (q.valores), " ", {})) if (const int i = buscarParam (t.upToFirstOccurrenceOf ("=", false, false)); i >= 0) poner (i, t.fromFirstOccurrenceOf ("=", false, false).getFloatValue()); }
     bool esta (const Preset& q) const { for (auto& t : juce::StringArray::fromTokens (juce::String (q.valores), " ", {})) if (const int i = buscarParam (t.upToFirstOccurrenceOf ("=", false, false)); i >= 0 && std::abs (valor (i) - t.fromFirstOccurrenceOf ("=", false, false).getFloatValue()) > 0.06f) return false; return true; }
 
     //==== El limpiador de ruido. La grabacion se limpia entera aparte y mientras tanto se oye sin limpiar
     bool limpiando() const { return on (oLimpia) && valor (iLimpia) >= 0.5f; } bool trabajandoLimpia() const { return obra != nullptr; }
-    float fuerzaLimpia() const { return (float) juce::roundToInt (valor (iLimpia)); } float agudosLimpia() const { return (float) juce::roundToInt (valor (iLimpiaA)); }
-    void limpiarYa() { const auto g = grabacion(); if (g == nullptr || ! limpiando() || g->srCinta <= 0) return; LimpiaPtr antes_; { const juce::SpinLock::ScopedLockType l (cerrojo); antes_ = limpio; } const float f = fuerzaLimpia(), a = agudosLimpia(); if (antes_ != nullptr && antes_->es (*g, f, a)) return; ponerLimpia (Limpia::hacer (*g, antes_ != nullptr && antes_->sirve (*g) ? antes_->perfil : nullptr, f, a, [] { return true; })); }
+    float fuerzaLimpia() const { return (float) juce::roundToInt (valor (iLimpia)); } bool conIa() const { return valor (iLimpiaT) > 0.5f; } float agudosLimpia() const { return (float) juce::roundToInt (valor (iLimpiaA)); }
+    void limpiarYa() { const auto g = grabacion(); if (g == nullptr || ! limpiando() || g->srCinta <= 0) return; LimpiaPtr antes_; { const juce::SpinLock::ScopedLockType l (cerrojo); antes_ = limpio; } const float f = fuerzaLimpia(), a = agudosLimpia(); if (antes_ != nullptr && antes_->es (*g, f, a, conIa())) return; ponerLimpia (Limpia::hacer (*g, antes_, f, a, conIa(), [] { return true; })); }
     std::atomic<bool> oirRuido { false }; // para escuchar solo lo que se esta quitando
 
     //==== La voz grabada. Todo esto, desde la ventana
@@ -147,13 +152,13 @@ public:
     {
         viva.sinFin (1 << 17); oido.preparar (sr); for (auto& c : cabezas) c.preparar (sr); for (auto& c : espectros) { if (c == nullptr) c = std::make_unique<Espectro>(); c->preparar (sr); } corrige = 0; for (auto* p : { &portaV, &portaT }) p->preparar (sr); for (auto& q : gargantas) q.preparar (sr); vacias = { true, true }; vivo.preparar (sr); limpiabaVivo = false; pulir.preparar (sr); for (auto& g : grupos) g.preparar (sr); efectos.preparar (sr); callar(); ranura.fill (-1); antes = 0; siguiendo = -1; candidata = -1; ultimaTecla = -1; reloj = 0; mediaViva = 150;
     }
-    void prepareToPlay (double fs, int) override
+    void prepareToPlay (double fs, int bloque) override
     {
-        sr = fs; retraso = (int) (fs * 0.09); orden.reserve (128); vaciar(); for (auto* b : { &voz, &voc, &tal, &seca, &modulador, &entrada, &micro }) b->setSize (2, kTrozo);
+        sr = fs; vivoIa.preparar (fs, juce::jmax (128, bloque)); if (limpiando() && conIa()) vivoIa.arrancar(); retraso = (int) (fs * 0.09); orden.reserve (128); vaciar(); for (auto* b : { &voz, &voc, &tal, &seca, &modulador, &entrada, &micro }) b->setSize (2, kTrozo);
         if (! copiado) if (const auto g = grabacion(); g != nullptr && std::abs (g->srCinta - fs) > 0.5) { auto n = std::make_shared<Grabacion> (*g); n->preparar (fs); const juce::SpinLock::ScopedLockType l (cerrojo); guardadas.push_back (n); clip = n; }
         setLatencySamples (tarda());
     }
-    int tarda() const { return programa ? 0 : retraso + (limpiando() ? marcoPara (sr, 1024) : 0); } // lo que se avisa al DAW
+    int tarda() const { return programa ? 0 : retraso + (! limpiando() ? 0 : conIa() ? vivoIa.retraso() : marcoPara (sr, 1024)); } // lo que se avisa al DAW
     void releaseResources() override {}
     void reset() override { vaciar(); } // sin restos de lo anterior
     bool isBusesLayoutSupported (const BusesLayout& l) const override { const auto i = l.getMainInputChannelSet(); return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo() && (i == juce::AudioChannelSet::stereo() || i == juce::AudioChannelSet::mono() || i.isDisabled()); }
@@ -206,14 +211,14 @@ private:
     void ponerLimpia (LimpiaPtr n) { if (n != nullptr) limpias.push_back (n); { const juce::SpinLock::ScopedLockType l (cerrojo); limpio = n; } limpias.erase (std::remove_if (limpias.begin(), limpias.end(), [] (auto& x) { return x.use_count() == 1; }), limpias.end()); }
     struct Obra : juce::Thread
     {
-        Obra (GrabacionPtr x, std::shared_ptr<Perfil> y, float f, float a) : Thread ("Limpiar"), g (std::move (x)), perfil (std::move (y)), fuerza (f), agudos (a) { startThread (Priority::low); } ~Obra() override { stopThread (20000); }
-        void run() override { sale = Limpia::hacer (*g, perfil, fuerza, agudos, [this] { return ! threadShouldExit(); }); listo = true; } GrabacionPtr g; std::shared_ptr<Perfil> perfil; float fuerza, agudos; LimpiaPtr sale; std::atomic<bool> listo { false };
+        Obra (GrabacionPtr x, LimpiaPtr y, float f, float a, bool i) : Thread ("Limpiar"), g (std::move (x)), previa (std::move (y)), fuerza (f), agudos (a), ia (i) { startThread (Priority::low); } ~Obra() override { stopThread (20000); }
+        void run() override { sale = Limpia::hacer (*g, previa, fuerza, agudos, ia, [this] { return ! threadShouldExit(); }); listo = true; } GrabacionPtr g; LimpiaPtr previa; float fuerza, agudos; bool ia; LimpiaPtr sale; std::atomic<bool> listo { false };
     };
     void timerCallback() override
     {
-        if (copiado || isNonRealtime()) return; if (sr > 0 && getLatencySamples() != tarda() && vivo.retraso() > 0) setLatencySamples (tarda()); if (obra != nullptr) { if (! obra->listo) return; if (obra->sale != nullptr) ponerLimpia (obra->sale); obra.reset(); }
+        if (copiado || isNonRealtime()) return; if (limpiando() && conIa()) vivoIa.arrancar(); if (sr > 0 && getLatencySamples() != tarda() && vivo.retraso() > 0) setLatencySamples (tarda()); if (obra != nullptr) { if (! obra->listo) return; if (obra->sale != nullptr) ponerLimpia (obra->sale); obra.reset(); }
         const auto g = grabacion(); if (g == nullptr || ! limpiando() || g->srCinta <= 0) return; const float f = fuerzaLimpia(), a = agudosLimpia(); if (f != fPedida || a != aPedida) { fPedida = f; aPedida = a; return; } // se espera a soltar la perilla
-        if (limpio == nullptr || ! limpio->es (*g, f, a)) obra = std::make_unique<Obra> (g, limpio != nullptr && limpio->sirve (*g) ? limpio->perfil : nullptr, f, a);
+        if (limpio == nullptr || ! limpio->es (*g, f, a, conIa())) obra = std::make_unique<Obra> (g, limpio, f, a, conIa());
     }
     void soltarCabezas() { vacias = { true, true }; for (auto& k : cabezas) k.reiniciar(); for (auto& k : espectros) if (k != nullptr) k->reiniciar(); }
     void callar() { for (int k : orden) suenan[(size_t) k] = false; teclas = {}; orden.clear(); }
@@ -254,7 +259,7 @@ private:
         const double velo = velocidad(), cin = justo (valor (iCinta) * 0.01); const bool suena = g != nullptr && g->srCinta > 0 && (daw || tocando.load()); const int fuente = suena ? 2 : oirme.load() ? 1 : 0; double p0, v = 1; Fuente fu; const Fuente* c = &fu; fu.poner (viva); const bool limpiar_ = limpiando(), ruido = limpiar_ && oirRuido, apagado = on (iApaga), pelado = apagado || ruido; const float ml = ruido ? -1.f : apagado ? 0.f : valor (iLimpiaM) * 0.01f, ms = ruido ? 1.f : 1.f - ml; double salta = saltarA.exchange (-1.0);
         if (fuente != antes) { soltarCabezas(); if (antes == 2) callar(); if (fuente == 2 && ! daw && salta < 0) leePos = pos.load() * sr; antes = fuente; }
         const auto escritasAntes = viva.escritas; for (int i = 0; i < 2; ++i) if (fuente == 1) micro.copyFrom (i, 0, entrada, i, 0, n); else micro.clear (i, 0, n);
-        if (const bool si = limpiar_ && fuente == 1; si || limpiabaVivo) { if (si && ! limpiabaVivo) vivo.reiniciar(); limpiabaVivo = si; if (si) vivo.pasar (micro.getWritePointer (0), micro.getWritePointer (1), n, fuerzaLimpia() * 0.01f, agudosLimpia() * 0.01f, ml, ms); }
+        if (const bool si = limpiar_ && fuente == 1; si || limpiabaVivo) { const bool ia = conIa(); if (si && (! limpiabaVivo || ia != eraIa)) { vivo.reiniciar(); vivoIa.reiniciar(); } limpiabaVivo = si; eraIa = ia; if (si && ia) vivoIa.pasar (micro.getWritePointer (0), micro.getWritePointer (1), n, fuerzaLimpia() * 0.01f, ml, ms, isNonRealtime()); else if (si) vivo.pasar (micro.getWritePointer (0), micro.getWritePointer (1), n, fuerzaLimpia() * 0.01f, agudosLimpia() * 0.01f, ml, ms); }
         for (int i = 0; i < n; ++i) viva.escribir (micro.getSample (0, i), micro.getSample (1, i)); fu.escritas = viva.escritas; oido.avanzar (viva, false);
         if (salta >= 0) { leePos = salta * sr; soltarCabezas(); callar(); if (! suena) pos = salta; }
         if (suena)
@@ -334,6 +339,6 @@ private:
     }
 
     std::array<std::atomic<float>*, kParams> crudo {}; GrabacionPtr clip, ultimo; std::vector<GrabacionPtr> guardadas; mutable juce::SpinLock cerrojo, cerrojoNotas; std::vector<Evento> melodia; juce::AudioBuffer<float> toma, voz, voc, tal, seca, modulador, entrada; bool copiado = false; int fijaPrueba = -1;
-    Cinta viva; Analizador oido; std::array<Cabeza, kCabezas> cabezas; std::array<std::unique_ptr<Espectro>, kCabezas> espectros; double corrige = 0, afinando = -99; bool antesMusica = false; float hayNota = 0; Portador portaV, portaT; std::array<Garganta, 2> gargantas; std::array<bool, 2> vacias { true, true }; LimpiaVivo vivo; bool limpiabaVivo = false; juce::AudioBuffer<float> micro; LimpiaPtr limpio, ultimaLimpia; std::vector<LimpiaPtr> limpias; std::unique_ptr<Obra> obra; float fPedida = -1, aPedida = -1; std::array<Grupo, 2> grupos; Efectos efectos; juce::Random azar { 5 }; int retraso = 3600, antes = 0, siguiendo = -1, candidata = -1, aguanta = 0, ultimaTecla = -1; double leePos = 0, reloj = 0, mediaViva = 150; std::array<int, 128> teclas {}; std::vector<int> orden; std::array<int, 8> ranura { -1, -1, -1, -1, -1, -1, -1, -1 };
+    Cinta viva; Analizador oido; std::array<Cabeza, kCabezas> cabezas; std::array<std::unique_ptr<Espectro>, kCabezas> espectros; double corrige = 0, afinando = -99; bool antesMusica = false; float hayNota = 0; Portador portaV, portaT; std::array<Garganta, 2> gargantas; std::array<bool, 2> vacias { true, true }; LimpiaVivo vivo; IaVivo vivoIa; bool limpiabaVivo = false, eraIa = false; juce::AudioBuffer<float> micro; LimpiaPtr limpio, ultimaLimpia; std::vector<LimpiaPtr> limpias; std::unique_ptr<Obra> obra; float fPedida = -1, aPedida = -1; std::array<Grupo, 2> grupos; Efectos efectos; juce::Random azar { 5 }; int retraso = 3600, antes = 0, siguiendo = -1, candidata = -1, aguanta = 0, ultimaTecla = -1; double leePos = 0, reloj = 0, mediaViva = 150; std::array<int, 128> teclas {}; std::vector<int> orden; std::array<int, 8> ranura { -1, -1, -1, -1, -1, -1, -1, -1 };
 };
 }

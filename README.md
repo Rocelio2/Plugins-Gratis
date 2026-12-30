@@ -127,4 +127,4 @@ Free and open-source audio plugins for Windows (VST3). They open in English, and
 
 ## Licencia
 
-[GNU AGPLv3](LICENSE). Usan [JUCE](https://juce.com), que tiene su propia licencia.
+[GNU AGPLv3](LICENSE). Usan [JUCE](https://juce.com), que tiene su propia licencia. Hermes y Olimpo usan también [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet), con [licencia MIT](Hermes/ia/LICENCIA-DeepFilterNet.txt).
