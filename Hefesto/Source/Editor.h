@@ -175,24 +175,27 @@ public:
         for (int g = 0; g < 5; ++g) { static const int cual[5] { gTempo, gSwing, gReverb, gCorte, gVol }; addAndMakeVisible (generales[(size_t) g]); generales[(size_t) g].unir (p.arbol, kGen[cual[g]].id, tx (kGen[cual[g]].nombre), col::crema); }
         for (auto* x : { &ritmo, &ritmoAudio }) { x->alSoltar = [this] { p.poner ("modo", 1.f); }; /* las notas de la pista mandan: el patron no suena doble */ addAndMakeVisible (x); }
         ritmo.titulo = "Ritmo a la playlist"; ritmo.archivo = [this] { return archivoRitmo (false); }; ritmo.clic = [this] { ponerEnPlaylist(); };
-        ritmoAudio.titulo = "Audio"; ritmoAudio.setTooltip (tx ("Lo mismo, pero como archivo de audio. Arrástralo a una pista de audio")); ritmoAudio.archivo = [this] { return archivoRitmo (true); }; ritmoAudio.clic = [this] { ritmoAudio.decir (tx ("¡Arrástralo!")); };
+        ritmoAudio.titulo = "Audio"; ritmoAudio.setTooltip (tx ("El ritmo como loop de audio, de su mismo largo: se repite sin cortes. Arrástralo a una pista de audio")); ritmoAudio.archivo = [this] { return archivoRitmo (true); }; ritmoAudio.clic = [this] { ritmoAudio.decir (tx ("¡Arrástralo!")); };
         addAndMakeVisible (rejilla); elegir (0); setSize (1080, 690); startTimerHz (30); timerCallback();
     }
     ~Contenido() override { setLookAndFeel (nullptr); }
 
     ListaSonidos sonidosLista; FichaRitmo ritmo, ritmoAudio;
     // El patron que se ve, repetido hasta llenar cuatro compases. Vacio: lo que haya en el piano roll
-    std::vector<olimpo::Nota> notasRitmo (double& largo) const
+    std::vector<olimpo::Nota> notasRitmo (double& largo, double hasta = 16, double* vuelta = nullptr) const
     {
-        auto* c = dynamic_cast<olimpo::Cuaderno*> (&p); if (c == nullptr || ! c->deFabrica) return {}; const auto n = c->deFabrica (largo); if (n.empty()) { largo = c->p.largo; return c->p.notas; }
-        std::vector<olimpo::Nota> r; const double uno = largo; for (largo = 0; largo < 16; largo += uno) for (auto x : n) { x.inicio += largo; r.push_back (x); } return r;
+        auto* c = dynamic_cast<olimpo::Cuaderno*> (&p); if (c == nullptr || ! c->deFabrica) return {}; const auto n = c->deFabrica (largo); const bool rollo = n.empty(); const auto& de = rollo ? c->p.notas : n; if (rollo) largo = c->p.largo; if (vuelta != nullptr) *vuelta = largo; if (rollo && vuelta == nullptr) return de;
+        std::vector<olimpo::Nota> r; const double uno = largo; for (largo = 0; largo < hasta; largo += uno) for (auto x : de) { x.inicio += largo; r.push_back (x); } return r;
     }
     juce::File archivoRitmo (bool audio)
     {
-        auto* c = dynamic_cast<olimpo::Cuaderno*> (&p); double largo = 4; const auto n = notasRitmo (largo); if (c == nullptr || n.empty()) return {};
-        const auto f = olimpo::carpetaCongelados().getChildFile ("Hefesto ritmo " + juce::String::charToString ((juce::juce_wchar) ('A' + p.patron.load())) + juce::Time::getCurrentTime().formatted (" %Y-%m-%d %H-%M-%S") + (audio ? ".wav" : ".mid")).getNonexistentSibling(); const double bpm = c->dawManda() ? c->tempo() : (double) p.gen (gTempo);
+        auto* c = dynamic_cast<olimpo::Cuaderno*> (&p); if (c == nullptr) return {}; const double bpm = c->dawManda() ? c->tempo() : (double) p.gen (gTempo); double largo = 4, vuelta = 4; notasRitmo (largo, 0, &vuelta); if (vuelta <= 0) return {};
+        // El audio es una sola vuelta del ritmo y se repite sin cortes: suena varias veces y se guarda la ultima, que ya trae las colas de la anterior
+        const double antes = std::ceil (4 * bpm / 60.0 / vuelta) * vuelta; const auto n = audio ? notasRitmo (largo, antes + vuelta * 0.5, &vuelta) : notasRitmo (largo); if (n.empty()) return {};
+        const auto f = olimpo::carpetaCongelados().getChildFile ("Hefesto ritmo " + juce::String::charToString ((juce::juce_wchar) ('A' + p.patron.load())) + juce::Time::getCurrentTime().formatted (" %Y-%m-%d %H-%M-%S") + (audio ? ".wav" : ".mid")).getNonexistentSibling();
         if (! audio) return olimpo::guardarNotasMidi (f, n, largo, bpm, c->compas(), "Hefesto") ? f : juce::File();
-        juce::MouseCursor::showWaitCursor(); auto otro_ = c->copia ? c->copia() : nullptr; juce::AudioBuffer<float> b; const double sr = p.getSampleRate() > 1000 ? p.getSampleRate() : 48000.0; const bool bien = otro_ != nullptr && olimpo::rendirNotas (*otro_, n, largo, bpm, sr, b) && olimpo::guardarWav (f, b, sr); juce::MouseCursor::hideWaitCursor(); return bien ? f : juce::File();
+        juce::MouseCursor::showWaitCursor(); auto otro_ = c->copia ? c->copia() : nullptr; juce::AudioBuffer<float> b; const double sr = p.getSampleRate() > 1000 ? p.getSampleRate() : 48000.0; bool bien = otro_ != nullptr && olimpo::rendirNotas (*otro_, n, largo, bpm, sr, b); const int desde = juce::roundToInt (antes * 60.0 / bpm * sr), cuantas = juce::roundToInt (vuelta * 60.0 / bpm * sr);
+        if (bien) { juce::AudioBuffer<float> x (2, cuantas); x.clear(); for (int k = 0; k < 2; ++k) x.copyFrom (k, 0, b, k, desde, juce::jmin (cuantas, b.getNumSamples() - desde)); bien = olimpo::guardarWav (f, x, sr); } juce::MouseCursor::hideWaitCursor(); return bien ? f : juce::File();
     }
     void ponerEnPlaylist()
     {

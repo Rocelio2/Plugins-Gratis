@@ -4199,6 +4199,7 @@ Transición	Transition
 Transiciones	Transitions
 Impacto	Impact
 Toms, percusión y platos	Toms, percussion and cymbals
+El ritmo como loop de audio, de su mismo largo: se repite sin cortes. Arrástralo a una pista de audio	The rhythm as an audio loop of its own length: it repeats seamlessly. Drag it to an audio track
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar
