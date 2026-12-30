@@ -126,6 +126,16 @@ inline const std::vector<Kit>& kits()
     };
     return lista;
 }
+// Un ritmo de transicion no cambia los sonidos del kit: solo el patron que se ve y la fila 8, que recibe la subida o el impacto. 1-9 es la fuerza del golpe
+struct Transicion { int genero; const char* sonido; const char* pasos[kPads - 1]; };
+inline const std::vector<Transicion>& transiciones()
+{
+    static const std::vector<Transicion> lista {
+#include "Transiciones.inc"
+    };
+    return lista;
+}
 inline juce::String grupoKit (const Kit& k) { const auto s = juce::String::fromUTF8 (k.nombre); return s.getTrailingIntValue() > 0 ? s.upToLastOccurrenceOf (" ", false, false) : juce::String(); }
+inline int generoKit (const Kit& k) { auto g = grupoKit (k); if (g == "Perreo" || g == tx ("Reguetón clásico")) g = tx ("Reguetón"); if (g == "Disco house") g = "House"; for (int i = 0; i < kCuantosGeneros; ++i) if (g == tx (kGeneros[i])) return i; return -1; } // -1: los basicos
 inline juce::String nombreKit (const Kit& k) { const auto g = grupoKit (k); return g.isEmpty() ? tx (k.nombre) : tx (g.toRawUTF8()) + " " + juce::String (juce::String::fromUTF8 (k.nombre).getTrailingIntValue()); }
 }

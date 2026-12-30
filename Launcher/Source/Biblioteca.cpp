@@ -40,7 +40,7 @@ unsigned estilosDe (const String& inst, const String& f, const String& n, int c)
 }
 unsigned estilosKit (const String& n)
 {
-    if (n == "Funk") return bit (eFunk); if (n == tx ("Reguetón clásico") || n == "Perreo") return bit (eUrbano); if (n == "Disco house") return bit (eElectronica) | bit (eHouse) | bit (eFunk); if (n == "Progressive") return bit (eElectronica) | bit (eProgresivo); if (n == "Pop") return bit (ePop); if (n == tx ("Reguetón")) return bit (eUrbano); if (n == "Trap") return bit (eUrbano) | bit (eTrap); if (n == "Synthwave") return bit (eOchentas) | bit (eElectronica) | bit (eSynthwave); if (n == "Rock") return bit (eRock); if (n == "Lo-fi") return bit (eLofi) | bit (eJazz); if (n == "Boom bap") return bit (eLofi) | bit (eUrbano); if (n == "House") return bit (eElectronica) | bit (eFunk) | bit (eHouse); return bit (eElectronica);
+    if (n == "Funk") return bit (eFunk); if (n == tx ("Reguetón clásico") || n == "Perreo") return bit (eUrbano); if (n == "Disco house") return bit (eElectronica) | bit (eHouse) | bit (eFunk); if (n == "Progressive") return bit (eElectronica) | bit (eProgresivo); if (n == "Pop") return bit (ePop); if (n == tx ("Reguetón")) return bit (eUrbano); if (n == "Trap") return bit (eUrbano) | bit (eTrap); if (n == "Synthwave") return bit (eOchentas) | bit (eElectronica) | bit (eSynthwave); if (n == "Rock") return bit (eRock); if (n == "Lo-fi") return bit (eLofi) | bit (eJazz); if (n == "Boom bap" || n == "Hip hop") return bit (eLofi) | bit (eUrbano); if (n == "House") return bit (eElectronica) | bit (eFunk) | bit (eHouse); return bit (eElectronica);
 }
 std::vector<Timbre> hacer()
 {

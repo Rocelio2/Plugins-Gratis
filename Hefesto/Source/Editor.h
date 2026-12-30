@@ -71,19 +71,26 @@ public:
     ListaSonidos()
     {
         lista.setModel (this); lista.setRowHeight (25); lista.setColour (juce::ListBox::backgroundColourId, col::panel); addAndMakeVisible (lista); fuera.setButtonText ("Cerrar"); fuera.onClick = [this] { setVisible (false); }; addAndMakeVisible (fuera);
-        buscar.setTextToShowWhenEmpty (tx ("Buscar un sonido"), col::tenue); buscar.onTextChange = [this] { armar(); lista.getViewport()->setViewPosition (0, 0); }; buscar.onEscapeKey = [this] { setVisible (false); }; addAndMakeVisible (buscar); armar();
+        buscar.setTextToShowWhenEmpty (tx ("Buscar un sonido"), col::tenue); buscar.onTextChange = [this] { armar(); lista.getViewport()->setViewPosition (0, 0); }; buscar.onEscapeKey = [this] { setVisible (false); }; addAndMakeVisible (buscar);
+        genero.addItem (tx ("Todos los géneros"), 1); for (int i = 0; i < kCuantosGeneros; ++i) genero.addItem (tx (kGeneros[i]), i + 2); genero.addItem (tx ("Básicos"), kBasicos + 2); genero.setSelectedId (1, juce::dontSendNotification); genero.onChange = [this] { armar(); lista.getViewport()->setViewPosition (0, 0); }; addAndMakeVisible (genero); armar();
     }
     ~ListaSonidos() override { lista.setModel (nullptr); }
     void abrir (int tipo, const juce::String& nombre)
     {
-        buscar.setText ({}, false); int cual = -1; for (int i = 0; i < (int) sonidos().size(); ++i) if (nombreSonido (sonidos()[(size_t) i]) == nombre) { cual = i; const auto& s = sonidos()[(size_t) i]; if (s.numero > 0) abiertos.insert (grupo (s.familia, s.genero)); }
-        armar(); int en = 0; for (int k = 0; k < (int) filas.size(); ++k) if (filas[(size_t) k] == (cual >= 0 ? cual : cabeza (tipo))) en = k; setVisible (true); toFront (false); lista.getViewport()->setViewPosition (0, juce::jmax (0, en - (cual >= 0 ? 4 : 0)) * lista.getRowHeight()); if (cual >= 0) lista.selectRow (en, true); else lista.deselectAllRows();
+        buscar.setText ({}, false); int cual = -1; for (int i = 0; i < (int) sonidos().size(); ++i) if (nombreSonido (sonidos()[(size_t) i]) == nombre) { cual = i; const auto& s = sonidos()[(size_t) i]; abiertos.insert (grupoDe (s)); if (! delGenero (s)) genero.setSelectedId (1, juce::dontSendNotification); }
+        armar(); int en = 0; for (int k = 0; k < (int) filas.size(); ++k) if (filas[(size_t) k] == (cual >= 0 ? cual : cabeza (esBarrido (tipo) ? (int) kSeccionTransicion : tipo))) en = k; setVisible (true); toFront (false); lista.getViewport()->setViewPosition (0, juce::jmax (0, en - (cual >= 0 ? 4 : 0)) * lista.getRowHeight()); if (cual >= 0) lista.selectRow (en, true); else lista.deselectAllRows();
     }
     std::function<void (int)> oir, usar;
     int cuantas() const { return (int) filas.size(); }
     void filtrar (const juce::String& s) { buscar.setText (s, false); armar(); }
     void plegar (int g) { if (! abiertos.insert (g).second) abiertos.erase (g); armar(); }
-    static int grupo (int familia, int genero) { return familia * 100 + genero; }
+    void soloGenero (int g) { genero.setSelectedId (g + 2, juce::dontSendNotification); armar(); } // -1: todos
+    static constexpr int kBasicos = kCuantosGeneros; // los sonidos sueltos de siempre van en su propio grupo
+    static int grupo (int familia, int genero) { return (familia >= kTransicion ? (int) kTransicion : familia) * 100 + genero; }
+    static constexpr int kTransicion = 11, kSeccionTransicion = kTipos; // de la familia 11 en adelante: subida, bajada e impacto
+    static int seccion (const Sonido& s) { return esBarrido (s.tipo) || s.familia >= kTransicion ? kSeccionTransicion : s.tipo; }
+    static int grupoDe (const Sonido& s) { return s.numero > 0 ? grupo (s.familia, s.genero) : (100 + seccion (s)) * 100 + kBasicos; }
+    bool delGenero (const Sonido& s) const { const int g = genero.getSelectedId() - 2; return g < 0 || g == (s.numero > 0 ? s.genero : kBasicos); }
 private:
     // Filas: un sonido (0 o mas), la cabeza de un tipo o un grupo plegable de un genero
     static int cabeza (int tipo) { return -1 - tipo; } static bool esGrupo (int q) { return q <= -1000; } static int filaGrupo (int g) { return -1000 - g; }
@@ -91,10 +98,10 @@ private:
     {
         filas.clear(); juce::StringArray pide; pide.addTokens (buscar.getText().toLowerCase(), " ", {}); pide.removeEmptyStrings();
         auto vale = [&] (const Sonido& s) { const auto n = nombreSonido (s).toLowerCase(); for (auto& x : pide) if (! n.contains (x)) return false; return true; };
-        for (int t = 0; t < kTipos; ++t)
+        for (int t = 0; t <= kSeccionTransicion; ++t)
         {
-            if (t == tSample) continue; std::vector<int> l; std::map<int, std::vector<int>> por; for (int i = 0; i < (int) sonidos().size(); ++i) { const auto& s = sonidos()[(size_t) i]; if (s.tipo == t && vale (s)) (s.numero > 0 ? por[grupo (s.familia, s.genero)] : l).push_back (i); }
-            if (l.empty() && por.empty()) continue; filas.push_back (cabeza (t)); filas.insert (filas.end(), l.begin(), l.end());
+            if (t == tSample) continue; std::map<int, std::vector<int>> por; for (int i = 0; i < (int) sonidos().size(); ++i) { const auto& s = sonidos()[(size_t) i]; if (seccion (s) == t && delGenero (s) && vale (s)) por[grupoDe (s)].push_back (i); }
+            if (por.empty()) continue; filas.push_back (cabeza (t));
             for (auto& [id, los] : por) { cuantos[id] = (int) los.size(); filas.push_back (filaGrupo (id)); if (! pide.isEmpty() || abiertos.count (id) > 0) filas.insert (filas.end(), los.begin(), los.end()); }
         }
         lista.updateContent(); lista.repaint();
@@ -104,15 +111,15 @@ private:
     void paintListBoxItem (int i, juce::Graphics& g, int w, int h, bool el) override
     {
         if (i < 0 || i >= (int) filas.size()) return; const int q = filas[(size_t) i]; g.setFont (juce::FontOptions (13.f, q < 0 ? juce::Font::bold : juce::Font::plain));
-        if (esGrupo (q)) { const int id = -1000 - q; const bool abierto = abiertos.count (id) > 0 || buscar.getText().isNotEmpty(); g.setColour (col::fondo); g.fillRoundedRectangle (1.f, 1.f, (float) w - 2.f, (float) h - 2.f, 4.f); juce::Path p; const float y = (float) h * 0.5f; if (abierto) p.addTriangle (9.f, y - 3.f, 19.f, y - 3.f, 14.f, y + 4.f); else p.addTriangle (11.f, y - 5.f, 11.f, y + 5.f, 18.f, y); g.setColour (col::crema); g.fillPath (p); g.drawText (tx (kFamilias[id / 100].nombre) + " " + tx (kGeneros[id % 100]) + "  (" + juce::String (cuantos[id]) + ")", 28, 0, w - 34, h, juce::Justification::centredLeft); return; }
-        if (q < 0) { g.setColour (col::luz); g.drawText (nombreTipo (-1 - q), 8, 0, w - 10, h, juce::Justification::centredLeft); return; }
+        if (esGrupo (q)) { const int id = -1000 - q; const bool abierto = abiertos.count (id) > 0 || buscar.getText().isNotEmpty(); g.setColour (col::fondo); g.fillRoundedRectangle (1.f, 1.f, (float) w - 2.f, (float) h - 2.f, 4.f); juce::Path p; const float y = (float) h * 0.5f; if (abierto) p.addTriangle (9.f, y - 3.f, 19.f, y - 3.f, 14.f, y + 4.f); else p.addTriangle (11.f, y - 5.f, 11.f, y + 5.f, 18.f, y); g.setColour (col::crema); g.fillPath (p); g.drawText ((id % 100 == kBasicos ? tx ("Básicos") : (id / 100 == kTransicion ? tx ("Transición") : tx (kFamilias[id / 100].nombre)) + " " + tx (kGeneros[id % 100])) + "  (" + juce::String (cuantos[id]) + ")", 28, 0, w - 34, h, juce::Justification::centredLeft); return; }
+        if (q < 0) { g.setColour (col::luz); g.drawText (-1 - q == kSeccionTransicion ? tx ("Transiciones") : nombreTipo (-1 - q), 8, 0, w - 10, h, juce::Justification::centredLeft); return; }
         g.setColour (el ? col::panel.brighter (0.3f) : col::panel.brighter (0.08f)); g.fillRoundedRectangle (1.f, 1.f, (float) w - 2.f, (float) h - 2.f, 4.f); juce::Path p; const float y = (float) h * 0.5f; p.addTriangle (11.f, y - 6.f, 11.f, y + 6.f, 21.f, y); g.setColour (col::luz); g.fillPath (p); g.setColour (col::crema); g.drawText (nombreSonido (sonidos()[(size_t) q]), 31, 0, w - 100, h, juce::Justification::centredLeft); g.setColour (juce::Colour (0xff3f9c86)); g.fillRoundedRectangle ((float) w - 60.f, 3.f, 54.f, (float) h - 6.f, 4.f); g.setColour (col::crema); g.drawText ("Poner", w - 60, 0, 54, h, juce::Justification::centred);
     }
     void listBoxItemClicked (int i, const juce::MouseEvent& m) override { const int q = fila (i); if (esGrupo (q)) { plegar (-1000 - q); return; } if (q < 0) return; if (m.x > lista.getVisibleRowWidth() - 62) { if (usar) usar (q); setVisible (false); } else if (oir) oir (q); }
     void listBoxItemDoubleClicked (int i, const juce::MouseEvent&) override { const int q = fila (i); if (q < 0) return; if (usar) usar (q); setVisible (false); }
     void paint (juce::Graphics& g) override { g.setColour (col::fondo); g.fillRoundedRectangle (getLocalBounds().toFloat(), 8.f); g.setColour (col::crema); g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (0.75f), 8.f, 1.5f); }
-    void resized() override { auto r = getLocalBounds().reduced (8); auto a = r.removeFromTop (24); fuera.setBounds (a.removeFromRight (74)); a.removeFromRight (6); buscar.setBounds (a); r.removeFromTop (6); lista.setBounds (r); }
-    std::vector<int> filas; std::set<int> abiertos; std::map<int, int> cuantos; juce::ListBox lista; juce::TextButton fuera; juce::TextEditor buscar;
+    void resized() override { auto r = getLocalBounds().reduced (8); auto a = r.removeFromTop (24); fuera.setBounds (a.removeFromRight (74)); a.removeFromRight (6); genero.setBounds (a.removeFromRight (130)); a.removeFromRight (6); buscar.setBounds (a); r.removeFromTop (6); lista.setBounds (r); }
+    std::vector<int> filas; std::set<int> abiertos; std::map<int, int> cuantos; juce::ListBox lista; juce::TextButton fuera; juce::TextEditor buscar; juce::ComboBox genero;
 };
 
 // Se arrastra a la playlist del DAW o a una pista de Olimpo y deja alli el ritmo
@@ -158,8 +165,8 @@ public:
         for (int i = 0; i < 3; ++i) { static const char* const n[] { "Tono", "Ruido", "Salida" }; boton (paginas[(size_t) i], tx (n[i]), [this, i] { pagina = i; refrescar(); }); paginas[(size_t) i].setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f9c86)); }
         for (int s = 0; s < kPads; ++s) { auto& f = niveles[(size_t) s]; f.setSliderStyle (juce::Slider::LinearHorizontal); f.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0); f.setPopupDisplayEnabled (true, true, this); f.setTooltip (tx ("Volumen de esta pista. Doble clic: como estaba")); f.setColour (juce::Slider::trackColourId, colorPad (s)); f.setColour (juce::Slider::thumbColourId, col::crema); addAndMakeVisible (f); uniones[(size_t) s] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.arbol, Procesador::id (s, aNivel), f); f.setDoubleClickReturnValue (true, 0); }
         for (auto* c : { &kit, &tipo }) c->setWantsKeyboardFocus (false);
-        kit.setTextWhenNothingSelected ("Elegir kit y ritmo"); { std::vector<std::pair<juce::String, juce::PopupMenu>> g; for (int i = 0; i < (int) kits().size(); ++i) { const auto& k = kits()[(size_t) i]; const auto n = grupoKit (k); if (n.isEmpty()) { kit.addItem (nombreKit (k), i + 1); continue; } if (g.empty() || g.back().first != n) g.push_back ({ n, {} }); g.back().second.addItem (i + 1, nombreKit (k)); } kit.addSeparator(); for (auto& x : g) kit.getRootMenu()->addSubMenu (tx (x.first.toRawUTF8()), x.second); }
-        kit.onChange = [this] { if (kit.getSelectedId() > 0) { p.ponerKit (kit.getSelectedId() - 1); kit.setSelectedId (0, juce::dontSendNotification); elegir (elegido); } }; addAndMakeVisible (kit);
+        kit.setTextWhenNothingSelected ("Elegir kit y ritmo"); armarKits();
+        kit.onChange = [this] { if (const int k = kit.getSelectedId(); k > 0) { if (k >= kIdTransicion) p.ponerTransicion (k - kIdTransicion); else p.ponerKit (k - 1); kit.setSelectedId (0, juce::dontSendNotification); elegir (elegido); } }; addAndMakeVisible (kit);
         boton (sonido, "", [this] { if (sonidosLista.isVisible()) sonidosLista.setVisible (false); else sonidosLista.abrir ((int) p.valor (elegido, aTipo), p.nombre (elegido)); }); sonido.setTooltip (tx ("Ver la lista de sonidos y escucharlos antes de elegir"));
         sonidosLista.oir = [this] (int i) { p.escuchar (i); }; sonidosLista.usar = [this] (int i) { p.ponerSonido (elegido, sonidos()[(size_t) i]); refrescar(); }; addChildComponent (sonidosLista);
         for (int t = 0; t < kTipos; ++t) tipo.addItem (nombreTipo (t), t + 1);
@@ -203,6 +210,18 @@ public:
     {
         const auto& r = olimpo::ritmosBateria()[(size_t) cual]; const auto q = (size_t) p.patron.load(); const int l = p.largos[q];
         for (int s = 0; s < 6; ++s) { const int n = (int) std::strlen (r.pads[s]); for (int i = 0; i < kPasos; ++i) { const char c = n > 0 && i < l ? r.pads[s][i % n] : (char) 46; p.pasos[q][(size_t) s][(size_t) i] = (juce::uint8) (c == 120 ? 110 : c == 111 ? 60 : 0); } }
+    }
+    // Primero el genero; dentro, sus ritmos y sus transiciones
+    static constexpr int kIdTransicion = 10000;
+    void armarKits()
+    {
+        auto& m = *kit.getRootMenu(); juce::PopupMenu basicos; for (int i = 0; i < (int) kits().size(); ++i) if (generoKit (kits()[(size_t) i]) < 0) basicos.addItem (i + 1, nombreKit (kits()[(size_t) i])); m.addSubMenu (tx ("Básicos"), basicos);
+        for (int g = 0; g < kCuantosGeneros; ++g)
+        {
+            juce::PopupMenu de, tr; std::vector<std::pair<juce::String, juce::PopupMenu>> l; for (int i = 0; i < (int) kits().size(); ++i) { const auto& k = kits()[(size_t) i]; if (generoKit (k) != g) continue; const auto n = grupoKit (k); if (l.empty() || l.back().first != n) l.push_back ({ n, {} }); l.back().second.addItem (i + 1, nombreKit (k)); }
+            for (auto& x : l) de.addSubMenu (l.size() > 1 ? x.first : tx ("Ritmos"), x.second);
+            int n = 0; for (int i = 0; i < (int) transiciones().size(); ++i) if (transiciones()[(size_t) i].genero == g) tr.addItem (kIdTransicion + i, tx ("Transición") + " " + juce::String (++n)); de.addSubMenu (tx ("Transiciones"), tr); m.addSubMenu (tx (kGeneros[g]), de);
+        }
     }
     void menuRitmos()
     {

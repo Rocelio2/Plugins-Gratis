@@ -369,7 +369,7 @@ Transiciones, bajos de jazz, efectos	Transitions, jazz basses, effects
 Libre	Free
 Acordes mayores normales; el cromatismo va en la melodía.	Normal major chords; the chromaticism goes in the melody.
 Quinta	Fifth
-Básicos	Basic
+Básicos	Basics
 Neutro y potente: ni alegre ni triste.	Neutral and powerful: neither happy nor sad.
 Con distorsión, donde los acordes completos se embarran. También para doblar un bajo.	With distortion, where full chords get muddy. Also for doubling a bass.
 Añade la octava para darle más cuerpo.	Add the octave to give it more body.
@@ -4164,6 +4164,40 @@ Entrada suave	Fade in
 ~Plato Progressive 	Cymbal Progressive 
 ~Plato Pop 	Cymbal Pop 
 ~Plato Synthwave 	Cymbal Synthwave 
+Todos los géneros	All genres
+~Básicos 	Basics 
+~Subida Trap 	Riser Trap 
+~Subida Hip hop 	Riser Hip hop 
+~Subida Reguetón 	Riser Reggaeton 
+~Subida House 	Riser House 
+~Subida Progressive 	Riser Progressive 
+~Subida Pop 	Riser Pop 
+~Subida Synthwave 	Riser Synthwave 
+~Bajada Trap 	Downlifter Trap 
+~Bajada Hip hop 	Downlifter Hip hop 
+~Bajada Reguetón 	Downlifter Reggaeton 
+~Bajada House 	Downlifter House 
+~Bajada Progressive 	Downlifter Progressive 
+~Bajada Pop 	Downlifter Pop 
+~Bajada Synthwave 	Downlifter Synthwave 
+~Impacto Trap 	Impact Trap 
+~Impacto Hip hop 	Impact Hip hop 
+~Impacto Reguetón 	Impact Reggaeton 
+~Impacto House 	Impact House 
+~Impacto Progressive 	Impact Progressive 
+~Impacto Pop 	Impact Pop 
+~Impacto Synthwave 	Impact Synthwave 
+~Transición Trap 	Transition Trap 
+~Transición Hip hop 	Transition Hip hop 
+~Transición Reguetón 	Transition Reggaeton 
+~Transición House 	Transition House 
+~Transición Progressive 	Transition Progressive 
+~Transición Pop 	Transition Pop 
+~Transición Synthwave 	Transition Synthwave 
+Transición	Transition
+~Transición 	Transition 
+Transiciones	Transitions
+Impacto	Impact
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar

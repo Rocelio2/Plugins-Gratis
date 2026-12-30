@@ -94,6 +94,16 @@ public:
             pasos[(size_t) q][(size_t) p][(size_t) i] = (juce::uint8) (c == 'x' ? 110 : c == 'o' ? 60 : 0);
         }
     }
+    void ponerTransicion (int t)
+    {
+        const auto& x = transiciones()[(size_t) t]; const auto q = (size_t) patron.load(); int largo = 16; for (auto* s : x.pasos) if (std::strlen (s) > 16) largo = kPasos; largos[q] = largo;
+        ponerSonido (kPads - 1, juce::String::fromUTF8 (x.sonido)); if (esBarrido ((int) valor (kPads - 1, aTipo))) poner (id (kPads - 1, aLargo), largo > 16 ? 2.f : 1.f); // la subida dura lo mismo que el patron
+        for (int p = 0; p < kPads; ++p) for (int i = 0; i < kPasos; ++i)
+        {
+            const char* s = p < kPads - 1 ? x.pasos[p] : "x"; const int n = (int) std::strlen (s), j = p == kPads - 1 ? i : n > 0 ? i % n : 0; const char c = i < largo && j < n ? s[j] : '.';
+            pasos[q][(size_t) p][(size_t) i] = (juce::uint8) (c == 'x' ? 110 : c == 'o' ? 60 : c >= '1' && c <= '9' ? 15 + 11 * (c - '0') : 0);
+        }
+    }
     juce::String nombre (int pad) const { const juce::ScopedLock l (nombresLock); return nombres[(size_t) pad]; }
 
     bool cargarSample (int pad, const juce::File& f)
