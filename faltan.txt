@@ -1,0 +1,59 @@
+HEFESTO
+Play
+Kick Synthwave
+Clap 80s
+Kick
++3.0 st
+340 ms
+22 ms
+4.0 kHz
+Reverb 80s
+-6.0 dB
+0 ms
+1.5 kHz
+100.0 BPM
+Tempo
+260 ms
+0.0 dB
+Audio
+0.0 st
+10.0 kHz
+-15.0 dB
+Kick Pop
+Kick Disco
+Kick Boom bap
+Kick Rock
+Kick Drum & bass
+Kick Drill
+Kick Trap 29
+Kick Trap 30
+Kick Trap 31
+Kick Trap 20
+Kick Trap 21
+Kick Trap 22
+Kick Trap 23
+Kick Trap 24
+Kick Trap 25
+Kick Trap 26
+Kick Trap 27
+Kick Trap 28
+Clap
+Clap Trap  (99)
++1.4 st
+127 ms
+4 ms
+7 ms
+117 ms
+x0.97
+x5.17
+15 ms
+2 ms
+Kick Techno
+Clap House
+-1.0 st
+400 ms
+20 ms
+3.0 kHz
+134.0 BPM
+Suelta aquí para cambiar «Hat cerrado»
+Suelta aquí para cambiar «Hat abierto»
