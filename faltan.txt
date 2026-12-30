@@ -1,0 +1,14 @@
+BAJO HADES
+PREAMPLIFICADOR
+MUTE
+SLAP
+Mute
+Slap
+50 ms
+2 st
+0.0 dB
++2.0 dB
+700 Hz
++1.7 dB
+-3.0 dB
+0.0 ct
