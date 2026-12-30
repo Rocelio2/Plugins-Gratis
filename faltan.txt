@@ -1,0 +1,10 @@
+APOLO
+Funk
+120 ms
+2 st
+32 ms
+0.0 dB
+800 Hz
+-14.0 dB
+-3.0 dB
+0.0 ct
