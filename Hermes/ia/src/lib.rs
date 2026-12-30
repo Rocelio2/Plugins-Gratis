@@ -18,7 +18,9 @@ pub struct Ia {
 pub extern "C" fn hermes_ia_crear(canales: u32) -> *mut Ia {
     catch_unwind(|| {
         let canales = canales as usize;
-        let red = DfTract::new(DfParams::default(), &RuntimeParams::default_with_ch(canales)).ok()?;
+        // Sin umbrales: si se salta pasos cuando la voz suena limpia, su memoria se descoloca y se come trozos de voz.
+        let ajustes = RuntimeParams::default_with_ch(canales).with_thresholds(-1e3, 1e3, 1e3);
+        let red = DfTract::new(DfParams::default(), &ajustes).ok()?;
         if red.hop_size != TROZO || red.sr != 48000 {
             return None;
         }

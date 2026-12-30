@@ -51,7 +51,6 @@ jobs:
         if: always()
         shell: bash
         run: |
-          cp Hermes/ia/Cargo.lock capturas/ || true
           cd capturas
           git init -q -b vista-previa-hermes
           git config user.name "Hermes"
