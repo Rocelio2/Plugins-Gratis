@@ -1,0 +1,48 @@
+HERMES
+Presets
+Vocoder
+Talk box
+Original
+Play
+Español
+Otra mia
+-24.0 st
+0 cent
+0.0 st
+Natural
+5.5 Hz
+0.0 dB
+40 ms
+prueba
+0.0 / 4.2 s
+Primary Sound Capture Driver
+-5.0 st
+-3.5 st
+1.8 / 4.2 s
+2.2 / 4.2 s
+2.0 ms
+5.0 ms
+0.0 ms
+Vibrato
+2.6 / 4.2 s
+60 ms
+3.0 / 4.2 s
+Lo-fi
+60 Hz
++5.0 dB
++2.0 dB
+5.0 Hz
+120 ms
+3.4 / 4.2 s
+Reverb
+Delay
+420 ms
+3.8 / 4.2 s
+80 Hz
++1.5 dB
+-3.0 dB
++2.5 dB
+4.2 / 4.2 s
+65 ms
+0.4 / 4.2 s
+hermes-ventana.mp3
