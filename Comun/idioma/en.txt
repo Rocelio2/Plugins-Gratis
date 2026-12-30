@@ -4198,6 +4198,7 @@ Transición	Transition
 ~Transición 	Transition 
 Transiciones	Transitions
 Impacto	Impact
+Toms, percusión y platos	Toms, percussion and cymbals
 ~Izq 	Left 
 ~Der 	Right 
 ~ compás	 bar

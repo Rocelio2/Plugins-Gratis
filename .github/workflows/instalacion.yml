@@ -1,0 +1,29 @@
+# Al subir la rama para-instalar junta las ultimas compilaciones aprobadas de version-2 en la rama instalacion, sin publicar una version
+name: Instalacion
+on:
+  push:
+    branches: ['para-instalar']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  juntar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          set -euo pipefail
+          mkdir -p sal && cd sal
+          for x in zeus:Zeus synth-atenea:SynthAtenea retro-loki:RetroLoki hefesto:Hefesto olimpo:Olimpo; do
+            run=$(gh run list -w "${x%%:*}.yml" -b version-2 -c "$GITHUB_SHA" -s success -L 1 --json databaseId -q '.[0].databaseId')
+            [ -n "$run" ] || { echo "::error::sin compilar: $x"; exit 1; }
+            gh run download "$run" -n "${x##*:}-Windows" -D "${x##*:}"
+            [ "${x##*:}" = Olimpo ] || rm -rf "${x##*:}/Standalone"
+            rm -f "${x##*:}"/VST3/*.exp "${x##*:}"/VST3/*.lib
+          done
+          find . -type f -exec sha256sum {} + > ../sumas.txt && mv ../sumas.txt .
+          git init -q -b instalacion && git config user.name Olimpo && git config user.email noreply@users.noreply.github.com
+          git add . && git commit -q -m "Compilacion $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/$GH_REPO.git" instalacion
