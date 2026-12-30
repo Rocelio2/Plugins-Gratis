@@ -1,0 +1,491 @@
+OLIMPO
+▶  Play
+Piano roll
+Mixer
+VST
+Synth Atenea
+Zeus
+Apolo
+Retro Loki
+Dioniso
+Hefesto
+120.0 BPM
+tono
+Polytheist
++ fx
+0.0 dB
+Prueba - Zeus
+Prueba - Hefesto
+Prueba - Retro Loki
+Prueba - Synth Atenea
+Prueba - Audio
+Master
+Audio
+Deep house
+Soul
+Blues
+So what
+Hermes
+ZEUS
+LFO
+VCO-1
+VCO-2
+HPF
+VCF
+VCA
+ENV-1
+PORTAMENTO
+5.0 Hz
+0.0 s
+Manual
+Sync
+0 st
+6.0 ct
+VCO 1 - 2
+156 Hz
+24 dB
+12 dB
+ENV-2
+45 ms
+Decay
+700 ms
+350 ms
+20 ms
+600 ms
+300 ms
+Solo
+Unison
+Poly 1
+Poly 2
+Dual
+Split
+8.0 Hz
+1/8 T
+1/16 T
+Hold
+100 ms
+Portamento
+2.0 st
+0.0 ct
+-3.0 dB
+Play
+seno
+6.0 dB
+Audio 2
+Grande
+Mi disco *
+a 5 Grupo
+Zeus 2
+Grupo
+-18.1 dB
+-6.0 dB
+1.0 dB
+WAV
+C:\Users\RUNNER~1\AppData\Local\Temp\olimpo-prueba\Pc\Exportaciones\Mi disco
+seno   4.0 s
+seno.wav
+Bombos
+uno.wav
+Cajas
+Rock
+EDM
+Funk
+Lo-fi
+Podcast
+Mi disco
+DIONISO
+0.0 st
+1.0 ms
+60 ms
+HEFESTO
+Kick EDM
+Clap EDM
+Kick
+450 ms
+24 ms
+6.0 kHz
+Reverb 80s
+-5.0 dB
+0 ms
+1.5 kHz
+128.0 BPM
+Tempo
+260 ms
+POLYTHEIST
+Español
+Reverb
+0 dB
+3.00 s
+Ducking
+Presets
+trozos
+HERMES
+Vocoder
+Talk box
+Original
+0 cent
+Natural
+5.5 Hz
+40 ms
+S LFO Velocidad
+S LFO Retardo
+S LFO Onda
+S Mod LFO
+S Mod ENV-1
+S Mod Destino
+S Mod Ancho pulso
+S Mod Lo mueve
+S VCO-1 Mod. cruzada
+S VCO-1 Octava
+S VCO-1 Onda
+S VCO-2 Sync
+S VCO-2 Modo
+S VCO-2 Tono
+S VCO-2 Afinar
+S VCO-2 Onda
+S Mezcla VCO 1 - 2
+S HPF Corte
+S VCF Corte
+S VCF Resonancia
+S VCF Pendiente
+S VCF Envolvente
+S VCF Cuál
+S VCF LFO
+S VCF Teclado
+S VCA Nivel
+S VCA LFO
+S ENV-1 Ataque
+S ENV-1 Decay
+S ENV-1 Sostener
+S ENV-1 Soltar
+S ENV-1 Teclado
+S ENV-1 Polaridad
+S ENV-2 Ataque
+S ENV-2 Decay
+S ENV-2 Sostener
+S ENV-2 Soltar
+S ENV-2 Teclado
+S Teclas Teclas
+I LFO Velocidad
+I LFO Retardo
+I LFO Onda
+I Mod LFO
+I Mod ENV-1
+I Mod Destino
+I Mod Ancho pulso
+I Mod Lo mueve
+I VCO-1 Mod. cruzada
+I VCO-1 Octava
+I VCO-1 Onda
+I VCO-2 Sync
+I VCO-2 Modo
+I VCO-2 Tono
+I VCO-2 Afinar
+I VCO-2 Onda
+I Mezcla VCO 1 - 2
+I HPF Corte
+I VCF Corte
+I VCF Resonancia
+I VCF Pendiente
+I VCF Envolvente
+I VCF Cuál
+I VCF LFO
+I VCF Teclado
+I VCA Nivel
+I VCA LFO
+I ENV-1 Ataque
+I ENV-1 Decay
+I ENV-1 Sostener
+I ENV-1 Soltar
+I ENV-1 Teclado
+I ENV-1 Polaridad
+I ENV-2 Ataque
+I ENV-2 Decay
+I ENV-2 Sostener
+I ENV-2 Soltar
+I ENV-2 Teclado
+I Teclas Teclas
+Portamento Tiempo
+Portamento
+Hold
+Bypass
+Clavi
+Pizzicato
+Gong
+S LFO Velocidad
+S LFO Retardo
+S LFO Onda
+S Mod LFO
+S Mod ENV-1
+S Mod Destino
+S Mod Ancho pulso
+S Mod Lo mueve
+S VCO-1 Mod. cruzada
+S VCO-1 Octava
+S VCO-1 Onda
+S VCO-2 Sync
+S VCO-2 Modo
+S VCO-2 Tono
+S VCO-2 Afinar
+S VCO-2 Onda
+S Mezcla VCO 1 - 2
+S HPF Corte
+S VCF Corte
+S VCF Resonancia
+S VCF Pendiente
+S VCF Envolvente
+S VCF Cuál
+S VCF LFO
+S VCF Teclado
+S VCA Nivel
+S VCA LFO
+S ENV-1 Ataque
+S ENV-1 Decay
+S ENV-1 Sostener
+S ENV-1 Soltar
+S ENV-1 Teclado
+S ENV-1 Polaridad
+S ENV-2 Ataque
+S ENV-2 Decay
+S ENV-2 Sostener
+S ENV-2 Soltar
+S ENV-2 Teclado
+S Teclas Teclas
+I LFO Velocidad
+I LFO Retardo
+I LFO Onda
+I Mod LFO
+I Mod ENV-1
+I Mod Destino
+I Mod Ancho pulso
+I Mod Lo mueve
+I VCO-1 Mod. cruzada
+I VCO-1 Octava
+I VCO-1 Onda
+I VCO-2 Sync
+I VCO-2 Modo
+I VCO-2 Tono
+I VCO-2 Afinar
+I VCO-2 Onda
+I Mezcla VCO 1 - 2
+I HPF Corte
+I VCF Corte
+I VCF Resonancia
+I VCF Pendiente
+I VCF Envolvente
+I VCF Cuál
+I VCF LFO
+I VCF Teclado
+I VCA Nivel
+I VCA LFO
+I ENV-1 Ataque
+I ENV-1 Decay
+I ENV-1 Sostener
+I ENV-1 Soltar
+I ENV-1 Teclado
+I ENV-1 Polaridad
+I ENV-2 Ataque
+I ENV-2 Decay
+I ENV-2 Sostener
+I ENV-2 Soltar
+I ENV-2 Teclado
+I Teclas Teclas
+Portamento Tiempo
+Portamento
+Hold
+Bypass
+Clavi
+Pizzicato
+Gong
+Piano
+Tono uno
+Tono dos
+Audio 3
+Zeus 3
+Zeus 4
+Rap
+R&B
+Indie
+Jazz
+Pads
+Clavi
+Pizzicato
+Gong
+Marimba
+Aurora
+Koto
+Estudio 57
+Boogaloo
+Rumba
+Kit EDM
+Kit House
+Kit Techno
+Kit Reguetón
+Kit Hardcore
+Kit Trap
+Kit Boom bap
+Kit Synthwave
+Kit Rock
+Kit Drum & bass
+Kit Lo-fi
+Kit Trap 1
+Kit Trap 2
+Kit Trap 3
+Kit Trap 4
+Kit Trap 5
+Kit Trap 6
+Kit Trap 7
+Kit Trap 8
+Kit Trap 9
+Kit Trap 10
+Kit Trap 11
+Kit Trap 12
+Kit Trap 13
+Kit Trap 14
+Kit Reguetón clásico 1
+Kit Reguetón clásico 2
+Kit Reguetón clásico 3
+Kit Reguetón clásico 4
+Kit Reguetón clásico 5
+Kit Reguetón clásico 6
+Kit Reguetón clásico 7
+Kit Reguetón clásico 8
+Kit Reguetón clásico 9
+Kit Reguetón clásico 10
+Kit Perreo 1
+Kit Perreo 2
+Kit Perreo 3
+Kit Perreo 4
+Kit Perreo 5
+Kit Perreo 6
+Kit Perreo 7
+Kit Perreo 8
+Kit Perreo 9
+Kit Perreo 10
+Kit Perreo 11
+Kit Perreo 12
+Kit Perreo 13
+Kit Perreo 14
+Kit Perreo 15
+Kit Perreo 16
+Kit Perreo 17
+Kit Perreo 18
+Kit Perreo 19
+Kit Perreo 20
+Kit Perreo 21
+Kit Perreo 22
+Kit Perreo 23
+Kit Perreo 24
+Kit Perreo 25
+Kit Perreo 26
+Kit Perreo 27
+Kit Perreo 28
+Kit Perreo 29
+Kit Perreo 30
+Kit Perreo 31
+Kit Perreo 32
+Kit Perreo 33
+Kit Perreo 34
+Kit Perreo 35
+Kit Perreo 36
+Kit Perreo 37
+Kit Perreo 38
+Kit Perreo 39
+Kit Perreo 40
+Kit Perreo 41
+Kit Perreo 42
+Kit Perreo 43
+Kit Perreo 44
+Kit Perreo 45
+Kit Perreo 46
+Kit Disco house 1
+Kit Disco house 2
+Kit Disco house 3
+Kit Disco house 4
+Kit Disco house 5
+Kit Disco house 6
+Kit Disco house 7
+Kit Progressive 1
+Kit Progressive 2
+Kit Progressive 3
+Kit Progressive 4
+Kit Progressive 5
+Kit Progressive 6
+Kit Progressive 7
+Kit Progressive 8
+Kit Pop 1
+Kit Pop 2
+Kit Pop 3
+Kit Pop 4
+Kit Pop 5
+Kit Pop 6
+Kit Pop 7
+Kit Pop 8
+Kit Pop 9
+Kit Pop 10
+Kit Hip hop 1
+Kit Hip hop 2
+Kit Hip hop 3
+Kit Hip hop 4
+Kit Hip hop 5
+Kit Hip hop 6
+Kit Hip hop 7
+Kit Hip hop 8
+Kit Hip hop 9
+Kit Hip hop 10
+Kit Synthwave 1
+Kit Synthwave 2
+Kit Synthwave 3
+Kit Synthwave 4
+Kit Synthwave 5
+Kit Synthwave 6
+Kit Synthwave 7
+Kit Synthwave 8
+Kit Synthwave 9
+Kit Synthwave 10
+Robot
+ADSR
+SoundFonts
+Do-2 a Mi2
+Fa2 a Sol8
+Prueba mia
+Olimpo
+-5.0 st
+-3.5 st
+-12 st
+7.0 ct
+181 Hz
+30 ms
+500 ms
+400 ms
+10.0 ms
+RETRO LOKI
+VIBRATO
+FM 88
+CD 95
+Ocarina
++6.0 ct
+30 Hz
+Vibrato
++0.2 st
+6 Hz
+1000 ms
+150 ms
+0.0 oct
+200 ms
+2 st
++3.4 dB
+9.0 ct
+3.8 kHz
+3.0 ms
+5.5 ms
+BAJO HADES
+PREAMPLIFICADOR
+MUTE
+SLAP
+Mute
+Slap
+70 ms
++3.0 dB
+600 Hz
+-2.2 dB
