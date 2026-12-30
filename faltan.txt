@@ -1,0 +1,159 @@
+POLYTHEIST
+Español
+Reverb
+0 dB
+3.00 s
+Ducking
+Presets
+0.0 dB
+7.50 s
+0 ms
+Delay
+375 ms
+Overdrive
+0.60 Hz
+0.80 Hz
+Sidechain
+Pitch
+Sampler
+De-esser
+Glitch
+15 ms
+1.00 x
+120 Hz
+12.0 kHz
+Shimmer
++12 st
+Auto
+200 Hz
+1.0 kHz
+5.0 kHz
+250 ms
+10k
+-6.0 dB
+-30.0 dB
+6 cents
+Bits
+-19.2 dB
+Plate
+-14.4 dB
+-5.8 dB
+0.40 Hz
+0.80 s
+0.30 s
+G  0 dB
+M  -2.0 dB
+A  -2.4 dB
+-5 st
+0 cents
+2 ms
+150 ms
+-4.0 dB
+140 Hz
+150 Hz
+Ping-pong
+126 Hz
+24 dB
+-8.0 dB
+9.0 dB
+2.3 kHz
+3.2 kHz
+48 dB
+5.0 dB
+1000 Hz
+0.70 Q
+400 Hz
+-4.9 dB
+M  -4.3 dB
+A  -4.5 dB
+60 ms
+16.0 kHz
+40 Hz
+100 Hz
+4.0 dB
+0.80 Q
+3.0 kHz
+-5.0 dB
+10.0 kHz
+3.0 dB
+-16.0 dB
+20 ms
+8.0 dB
+-1.0 dB
+100 ms
+25 Hz
+1.0 dB
+-14.0 dB
+30 ms
+200 ms
+0.5 dB
+2.0 dB
+-9.2 dB
+M  -1.9 dB
+A  -3.4 dB
+-22.0 dB
+-20.0 dB
+-24.0 dB
+60 Hz
+400 ms
+300 ms
+-3 st
+1.8 kHz
+Vibrato
+12 cents
+temp_b3f8d689.wav
+350 Hz
+0.30 Hz
+140 ms
+A E I O U
+1.5 kHz
+300 Hz
+20.0 kHz
+220 Hz
+1.6 kHz
+-12.1 dB
+0.05 ms
+50 ms
+-11.8 dB
+1.00 ms
+-9.3 dB
+-11.9 dB
+0.30 ms
+Vintage 70s-80s
+12.00 s
+5.5 kHz
+-10.0 dB
+7.0 dB
+-41.5 dB
+180 ms
+500 Hz
+Mifila 1
+Mi master
+Natural
+90 ms
+0 st
+-4 st
+1 Hz
+7 ms
+2.50 s
+110 ms
+350 ms
++5 st
+Mi pedalera
+Wah
+Tempo
+media
+-18.7 LUFS
+pareja
+22 Hz
+50 Hz
+1.5 dB
+280 Hz
+-2.0 dB
+-16.7 dB
+35 ms
+10.7 dB
+-22.5 dB
+-7.2 dB
+2.10 s
+40 ms
